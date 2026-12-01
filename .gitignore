@@ -256,3 +256,6 @@ paket-files/
 # MACOS
 .DS_STORE
 Sample/Helpdesk.Wolverine/Helpdesk.Api/Internal/Generated/
+
+# Coding agent session markers
+.agents/.cache/
