@@ -6,6 +6,5 @@ namespace MeetingsSearch.IntegrationTests.Meetings;
 public static class MeetingRequests
 {
     public static TestStep FindMeetings(string name) =>
-        Request((client, ctx) => client.GetAsync(
-            $"{MeetingsSearchApi.MeetingsUrl}?filter={Uri.EscapeDataString(name)}", ctx.CancellationToken));
+        Get(MeetingsSearchApi.MeetingsUrl, new() { Query = new { filter = name } });
 }

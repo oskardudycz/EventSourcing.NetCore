@@ -8,6 +8,7 @@ using Xunit.v3;
 
 [assembly: TestFramework(typeof(Helpdesk.Api.Tests.AssemblyFixture))]
 [assembly: AssemblyFixture(typeof(Helpdesk.Api.Tests.TestPostgres))]
+[assembly: AssemblyFixture(typeof(Helpdesk.Api.Tests.HelpdeskApi))]
 
 namespace Helpdesk.Api.Tests;
 

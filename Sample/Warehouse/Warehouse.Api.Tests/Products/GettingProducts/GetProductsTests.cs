@@ -1,6 +1,4 @@
-using System.Text.Json;
 using Ogooreck.API;
-using Shouldly;
 using Warehouse.Products.RegisteringProduct;
 using Xunit;
 using static System.Net.HttpStatusCode;
@@ -33,53 +31,35 @@ public class GetProductsTests
     [Fact]
     public Task ListingProducts_ReturnsTheRegisteredProducts() =>
         api.Given(RegisteredProducts)
-            .When(GetProducts($"?filter={skuNumber}"))
+            .When(GetProducts(new { filter = skuNumber }))
             .Then([
                 ExpectResponse(OK,
-                    Body(products.Select(product => new { Sku = product.SKU, product.Name }).ToArray()),
-                    Satisfying(async response =>
-                    {
-                        using var body = JsonDocument.Parse(
-                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-                        body.RootElement.EnumerateArray().Select(product => product.GetProperty("id").GetGuid())
-                            .ShouldBe(productIds);
-                    }))
+                    Body(_ => products.Select((product, i) => new { Id = productIds[i], Sku = product.SKU, product.Name })
+                        .ToArray()))
             ], TestContext.Current.CancellationToken);
 
     [Fact]
     public Task FilteringProducts_ReturnsOnlyTheMatchingProduct() =>
         api.Given(RegisteredProducts)
-            .When(GetProducts($"?filter={products[0].SKU![1..]}"))
+            .When(GetProducts(new { filter = products[0].SKU![1..] }))
             .Then([
                 ExpectResponse(OK,
-                    Body(new[] { new { Sku = products[0].SKU, products[0].Name } }),
-                    Satisfying(async response =>
-                    {
-                        using var body = JsonDocument.Parse(
-                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-                        body.RootElement[0].GetProperty("id").GetGuid().ShouldBe(productIds[0]);
-                    }))
+                    Body(_ => new[] { new { Id = productIds[0], Sku = products[0].SKU, products[0].Name } }))
             ], TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ReadingTheSecondPage_ReturnsTheSecondProduct() =>
         api.Given(RegisteredProducts)
-            .When(GetProducts($"?filter={skuNumber}&page=2&pageSize=1"))
+            .When(GetProducts(new { filter = skuNumber, page = 2, pageSize = 1 }))
             .Then([
                 ExpectResponse(OK,
-                    Body(new[] { new { Sku = products[1].SKU, products[1].Name } }),
-                    Satisfying(async response =>
-                    {
-                        using var body = JsonDocument.Parse(
-                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-                        body.RootElement[0].GetProperty("id").GetGuid().ShouldBe(productIds[1]);
-                    }))
+                    Body(_ => new[] { new { Id = productIds[1], Sku = products[1].SKU, products[1].Name } }))
             ], TestContext.Current.CancellationToken);
 
     [Fact]
     public Task ReadingANegativePage_IsRejected() =>
         api.Given()
-            .When(GetProducts("?page=-20"))
+            .When(GetProducts(new { page = -20 }))
             .Then([ExpectError(BadRequest)], TestContext.Current.CancellationToken);
 
     [Theory]
@@ -87,6 +67,6 @@ public class GetProductsTests
     [InlineData(-20)]
     public Task ReadingWithANonpositivePageSize_IsRejected(int pageSize) =>
         api.Given()
-            .When(GetProducts($"?pageSize={pageSize}"))
+            .When(GetProducts(new { pageSize }))
             .Then([ExpectError(BadRequest)], TestContext.Current.CancellationToken);
 }

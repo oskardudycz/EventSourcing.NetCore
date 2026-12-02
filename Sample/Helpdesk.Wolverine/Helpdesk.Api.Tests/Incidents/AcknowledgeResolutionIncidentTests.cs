@@ -1,29 +1,32 @@
-using Alba;
 using Helpdesk.Api.Incidents;
-using Helpdesk.Api.Incidents.AcknowledgingResolution;
-using Helpdesk.Api.Tests.Incidents.Fixtures;
+using Helpdesk.Api.Incidents.GettingDetails;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Helpdesk.Api.Tests.Incidents.Fixtures.Scenarios;
+using static Helpdesk.Api.Tests.Incidents.IncidentRequests;
+using static Ogooreck.API.ApiSpecification;
 
 namespace Helpdesk.Api.Tests.Incidents;
 
-public class AcknowledgeResolutionIncidentTests(AppFixture fixture): ApiWithResolvedIncident(fixture)
+public class AcknowledgeResolutionIncidentTests(HelpdeskApi api)
 {
+    private readonly Guid customerId = Guid.CreateVersion7();
+    private readonly Guid agentId = Guid.CreateVersion7();
+
     [Fact]
     [Trait("Category", "Acceptance")]
-    public async Task ResolveCommand_Succeeds()
-    {
-        await Host.Scenario(x =>
-        {
-            x.Post.Json(new AcknowledgeResolution(Incident.Id, Incident.CustomerId, Incident.Version))
-                .ToUrl($"/api/customers/{Incident.CustomerId}/incidents/{Incident.Id}/acknowledge");
+    public Task AcknowledgingAResolution_Succeeds() =>
+        api.Given(ResolvedIncident(customerId, agentId))
+            .When(AcknowledgeIncident(customerId, 2))
+            .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
 
-            x.StatusCodeShouldBeOk();
-        });
-
-        await Host.IncidentDetailsShouldBe(Incident with
-        {
-            Status = IncidentStatus.ResolutionAcknowledgedByCustomer,
-            Version = 3
-        });
-    }
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingAnAcknowledgedIncident_ShowsTheAcknowledgement() =>
+        api.Given(ResolvedIncident(customerId, agentId), AcknowledgeIncident(customerId, 2))
+            .When(GetIncident())
+            .Then([
+                ExpectResponse(OK,
+                    Body(ctx => new IncidentDetails(ctx.CreatedId<Guid>(), customerId, IncidentStatus.ResolutionAcknowledgedByCustomer, [], null, null, null, 3)))
+            ], TestContext.Current.CancellationToken);
 }

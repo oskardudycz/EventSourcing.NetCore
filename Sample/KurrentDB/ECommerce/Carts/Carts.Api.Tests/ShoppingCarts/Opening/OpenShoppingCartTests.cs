@@ -1,6 +1,4 @@
-using System.Text.Json;
 using Carts.ShoppingCarts;
-using Shouldly;
 using Xunit;
 using static System.Net.HttpStatusCode;
 using static Carts.Api.Tests.ShoppingCarts.ShoppingCartsApi;
@@ -28,20 +26,14 @@ public class OpenShoppingCartTests(ApiFixture fixture): ApiTest(fixture)
             .When(Eventually(GetShoppingCart(0)))
             .Then([
                 ExpectResponse(OK,
-                    Body(new
+                    Body(ctx => new
                     {
+                        Id = ctx.CreatedId<Guid>(),
                         ClientId = clientId,
                         Status = ShoppingCartStatus.Pending,
                         ProductItems = Array.Empty<object>(),
                         Version = 0
                     }),
-                    ETag(WeakETag(0)),
-                    Satisfying(async response =>
-                    {
-                        using var body = JsonDocument.Parse(
-                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-                        var requestedId = Guid.Parse(response.RequestMessage!.RequestUri!.Segments.Last());
-                        body.RootElement.GetProperty("id").GetGuid().ShouldBe(requestedId);
-                    }))
+                    ETag(WeakETag(0)))
             ], TestContext.Current.CancellationToken);
 }

@@ -1,7 +1,5 @@
-using System.Text.Json;
 using Helpdesk.Api.Incidents;
 using Helpdesk.Api.Incidents.GetIncidentDetails;
-using Shouldly;
 using Xunit;
 using static System.Net.HttpStatusCode;
 using static Helpdesk.Api.Tests.Incidents.Fixtures.Scenarios;
@@ -30,22 +28,6 @@ public class RecordCustomerResponseToIncidentTests(HelpdeskApi api)
             .When(GetIncident())
             .Then([
                 ExpectResponse(OK,
-                    Body(new
-                    {
-                        CustomerId = customerId,
-                        Status = IncidentStatus.Pending,
-                        Notes = new IncidentNote[] { new IncidentNote(IncidentNoteType.FromCustomer, customerId, Content, true) },
-                        Category = (IncidentCategory?)null,
-                        Priority = (IncidentPriority?)null,
-                        AgentId = (Guid?)null,
-                        Version = 2
-                    }),
-                    Satisfying(async response =>
-                    {
-                        using var body = JsonDocument.Parse(
-                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-                        var requestedId = Guid.Parse(response.RequestMessage!.RequestUri!.Segments.Last());
-                        body.RootElement.GetProperty("id").GetGuid().ShouldBe(requestedId);
-                    }))
+                    Body(ctx => new IncidentDetails(ctx.CreatedId<Guid>(), customerId, IncidentStatus.Pending, [new IncidentNote(IncidentNoteType.FromCustomer, customerId, Content, true)], null, null, null, 2)))
             ], TestContext.Current.CancellationToken);
 }

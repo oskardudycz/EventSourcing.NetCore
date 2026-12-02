@@ -80,6 +80,8 @@ Then lists the expectations of the When step, run in order; the first that fails
 | Outcome | Expectation |
 |---|---|
 | Status and body | `ExpectResponse(OK, Body(new { ... }))`: `Body` matches the given fields, allows others; array order and length matter |
+| Body with server-generated ids or values captured in Given or When | `Body(ctx => new { ... })`, or a typed record: `Body(ctx => new Cart(ctx.CreatedId(), [], CartStatus.Open, 0))` |
+| Custom assertions on a JSON body | `Body<T>(body => ...)` inside `ExpectResponse` |
 | Headers | `Location(...)`, `ETag(WeakETag(n))`, `Headers(...)` inside `ExpectResponse` |
 | Redirect or HTML page | `RedirectsTo(...)`, `HtmlContaining(...)` inside `ExpectResponse`; redirects aren't followed |
 | Anything else about the response | `Satisfying(response => ...)` inside `ExpectResponse` |
@@ -107,27 +109,25 @@ Telemetry is an output too: when alerts, dashboards or an investigation need a s
 1. Name the test `Scenario_Outcome`, in the words of its reader, so the scenario and the outcome stand apart. The scenario is the action, and the state it starts from when that matters: `CheckingOutACheckedOutCart`, or `AddingTheFirstProduct` for the initial state. The outcome is what the reader can observe, stated as a fact in the present tense: `IsAConflict`, `PlacesTheOrder`. Start with the action or the subject itself, without an article: `ConsumerFailure_FailsTheStep`, not `AConsumerFailure_FailsTheStep`. Leave out the method or API under test, test data such as product names or prices, and filler words such as "Should", "Test" and "When". For example: `CheckingOutACheckedOutCart_IsAConflict`, `CheckingOutWithAnOutdatedVersion_IsRejected`.
 2. Write each request once, as a step function in one class per module, and reuse it in Given and When.
 3. Give each test new ids (`Guid.NewGuid()`), so tests share one app and one database and run in parallel. Never rely on another test's data.
-4. Pass `TestContext.Current.CancellationToken` (xUnit v3) to `Then` and to each request.
+4. Pass `TestContext.Current.CancellationToken` (xUnit v3) to `Then`, and to each request you write with `Request(...)`. `Get`, `Post` and the other request steps use the token given to `Then`.
 5. Never add `Task.Delay`, polling or retries. If the next step doesn't see a result, the app's consumer isn't caught up: add the plugin, or a catch-up of your own. Use `Eventually` only for an app with no idle signal.
 
 ### Requests as steps
 
+Send plain requests with `Get(path)`, `Head(path)`, `Delete(path)`, and `Post(path, body)`, `Put(path, body)`, `Patch(path, body)` or `Query(path, body)` (the HTTP QUERY method). The path is a string, or `ctx => ...` for an id from an earlier step: `Get(ctx => $"/carts/{ctx.CreatedId()}")`. The body is optional; Ogooreck sends it as JSON serialized with the app's JSON settings. Each helper also takes an optional `RequestOptions` last, with nullable `Query`, `Headers` and `Configure`, as Playwright's API requests do: `Get("/products", new() { Query = new { filter = "socks", page = 2 } })`, `Put(path, body, new() { Headers = [("If-Match", etag)] })`, or `Post(path, new() { Headers = ... })` for a request without a body. `Query` takes an object's properties or a dictionary's entries, escapes them, repeats a list and leaves out nulls. A body header such as `Content-Type` replaces the JSON body's one. `Configure = (request, ctx) => ...` changes the request before it's sent, for example a header built from an earlier response. Use `Request(client => ...)` only when the step also has to read the response, such as capturing a created id.
+
 ```cs
 public static TestStep CreateCart() =>
-    Request(client => client.PostAsync("/carts", null,
-        TestContext.Current.CancellationToken));
+    Post("/carts");
 
 public static TestStep AddProduct(Guid cartId, string product) =>
-    Request(client => client.PostAsJsonAsync($"/carts/{cartId}/products",
-        new { product }, TestContext.Current.CancellationToken));
+    Post($"/carts/{cartId}/products", new { product });
 
 public static TestStep GetCart(Guid cartId) =>
-    Request(client => client.GetAsync($"/carts/{cartId}",
-        TestContext.Current.CancellationToken));
+    Get($"/carts/{cartId}");
 
 public static TestStep CheckOut(Guid cartId) =>
-    Request(client => client.PostAsync($"/carts/{cartId}/checkout", null,
-        TestContext.Current.CancellationToken));
+    Post($"/carts/{cartId}/checkout");
 
 public static TestStep CheckOut(Guid cartId, long version) =>
     Request(client =>
@@ -229,15 +229,43 @@ public Task RemovingOneOfTwoProducts_TakesItOutOfTheCart() =>
 
 The table in [Checking the Then](#checking-the-then) lists the checks these samples use.
 
+`Body(expected)` uses the app's response JSON settings, including string enums, naming policies and custom converters. Field names are compared using the inherited `PropertyNameCaseInsensitive` setting, including inside nested objects and arrays. Prefer it for comparisons of known fields. Use `Body<T>(body => ...)` for checks that need a typed value; it deserializes with the same settings. `api.With(spec => spec.Json(options))` overrides those settings for that specification.
+
+`Body(new { ... })` builds its object when the test defines Then, before Given and When run. For values known only after them, use `Body(ctx => ...)`: it builds the expected body when Then checks the response, with the same matching as `Body(new { ... })`. It sees ids the server generated, through `ctx.CreatedId()` or `ctx.CreatedId<T>()`, and values the test captured in fields while Given and When ran. To check a server-generated id and null or optional fields, return the app's typed record, for example `Body(ctx => new IncidentDetails(ctx.CreatedId<Guid>(), customerId, IncidentStatus.Pending, [], null, null, null, 1))`. A record states every field, so each null field must be null in the response, and no cast such as `(IncidentStatus?)null` is needed.
+
+Keep `Satisfying` for checks on the raw HTTP response that `Body`, `Headers`, `Location` and the other expectations can't make. `Satisfying` must not parse the body JSON, and must not check again fields that `Body` can check. Calling `response.GetResultFromJson<T>()` or `ReadFromJsonAsync<T>()` there also uses web defaults, not the app's settings. Do not copy the app's JSON configuration into a test to work around that.
+
+When Ogooreck can't express a check you need, stop and report it as a gap in Ogooreck: name the check and the test that needs it. Don't write a workaround, such as parsing JSON in `Satisfying`, comparing with the last segment of the request URI, or copying the app's JSON settings.
+
+```cs
+[Fact]
+public async Task CheckingATypedBody_UsesTheAppsStringEnums()
+{
+    var cartId = Guid.NewGuid();
+
+    await api.Given(AddProduct(cartId, "socks"), CheckOut(cartId))
+        .When(GetOrder(cartId))
+        .Then([
+            ExpectResponse(OK, Body<Order>(order =>
+            {
+                Assert.Equal(cartId.ToString(), order.Id);
+                Assert.Equal(OrderStatus.Placed, order.Status);
+            }))
+        ], TestContext.Current.CancellationToken);
+}
+```
+
 ### Ids the server generated
 
 ```cs
 [Fact]
 public Task ReadingACreatedCartByItsId_ShowsItOpen() =>
     api.Given(CreateCart())
-        .When(Request((client, ctx) =>
-            client.GetAsync($"/carts/{ctx.CreatedId()}", ct)))
-        .Then([ExpectResponse(OK, Body(new { status = "Open" }))], ct);
+        .When(Get(ctx => $"/carts/{ctx.CreatedId()}"))
+        .Then([
+            ExpectResponse(OK, Body(ctx =>
+                new Cart(ctx.CreatedId(), [], CartStatus.Open, 0)))
+        ], ct);
 ```
 
 ### Errors and scenarios
@@ -443,6 +471,8 @@ Measurements without a trace id (observable instruments, counters outside a requ
 ## Troubleshooting
 
 Start from the failure message and the spans, not from the code. If the MCP server is configured, run the tests through `ogooreck_test_run`, on a project with a filter or on a whole solution in one call; it sets `OTEL_EXPORTER_OTLP_ENDPOINT`, so Ogooreck exports the spans with no telemetry code in the tests (`OGOORECK_OTLP_EXPORT=false` turns it off). Every Ogooreck span names its test in `test.case.name`.
+
+The MCP server reads TRX results for runner outcomes, skipped tests, timings and cleanup errors; spans explain the work inside the tests. The test projects need no extra package for it: VSTest has a TRX logger, and on Microsoft.Testing.Platform the server passes `--report-trx` when the projects use `Microsoft.Testing.Extensions.TrxReport`, or xUnit v3's own `--report-xunit-trx`. Without a TRX option shared by all projects of the run, the result has `ResultsFrom` set to `dotnet test output`, and `LostDetails` says what is missing. See the [migration guide](https://github.com/oskardudycz/Ogooreck/blob/main/docs/migration.md) when upgrading from 0.x.
 
 ### A failing test
 

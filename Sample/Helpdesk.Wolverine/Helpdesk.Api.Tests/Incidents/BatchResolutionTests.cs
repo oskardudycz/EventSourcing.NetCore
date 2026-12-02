@@ -1,106 +1,67 @@
 using System.Collections.Immutable;
-using Alba;
 using Helpdesk.Api.Incidents;
 using Helpdesk.Api.Incidents.ResolutionBatch;
-using Helpdesk.Api.Tests.Incidents.Fixtures;
-using Shouldly;
-using Wolverine.Http;
-using Wolverine.Tracking;
+using Ogooreck.API;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Helpdesk.Api.Tests.Incidents.Fixtures.Scenarios;
+using static Helpdesk.Api.Tests.Incidents.IncidentRequests;
+using static Ogooreck.API.ApiSpecification;
 
 namespace Helpdesk.Api.Tests.Incidents;
 
-public class BatchResolutionTests(AppFixture fixture): IntegrationContext(fixture)
+public class BatchResolutionTests(HelpdeskApi api)
 {
-    [Fact]
-    public async Task InitiateBatch_ShouldSucceed()
-    {
-        // Given
-        List<Guid> incidents =
-        [
-            (await Host.LoggedIncident()).Id,
-            (await Host.LoggedIncident()).Id,
-            (await Host.LoggedIncident()).Id
-        ];
-
-        // When
-        var result = await Host.Scenario(x =>
-        {
-            x.Post.Json(new InitiateIncidentsBatchResolution(incidents, agentId, resolution))
-                .ToUrl($"/api/agents/{agentId}/incidents/resolve");
-
-            x.StatusCodeShouldBe(201);
-        });
-
-        // Then
-        // Check the HTTP Response
-        var response = await result.ReadAsJsonAsync<CreationResponse>();
-        response.ShouldNotBeNull();
-        response!.Url.ShouldStartWith("/api/incidents/resolution/");
-
-        // Check if details are available
-        result = await Host.Scenario(x =>
-        {
-            x.Get.Url(response.Url);
-
-            x.StatusCodeShouldBeOk();
-        });
-
-        var updated = await result.ReadAsJsonAsync<IncidentsBatchResolution>();
-        updated.ShouldBeEquivalentTo(
-            new IncidentsBatchResolution(
-                response.GetCreatedId("/api/incidents/resolution/"),
-                incidents.ToImmutableDictionary(ks => ks, _ => ResolutionStatus.Pending),
-                ResolutionStatus.Pending,
-                1
-            )
-        );
-    }
-
-    [Fact]
-    public async Task Batch_ShouldComplete()
-    {
-        // Given
-        List<Guid> incidents =
-        [
-            (await Host.LoggedIncident()).Id,
-            (await Host.LoggedIncident()).Id,
-            (await Host.LoggedIncident()).Id
-        ];
-
-        var (session, result) = await TrackedHttpCall(x =>
-        {
-            x.Post.Json(new InitiateIncidentsBatchResolution(incidents, agentId, resolution))
-                .ToUrl($"/api/agents/{agentId}/incidents/resolve");
-
-            x.StatusCodeShouldBe(201);
-        });
-        var creationResponse = await result.ReadAsJsonAsync<CreationResponse>();
-        var batchId = creationResponse!.GetCreatedId("/api/incidents/resolution/");
-
-        // Then
-        session.Status.ShouldBe(TrackingStatus.Completed);
-
-        // Check if details are available
-        result = await Host.Scenario(x =>
-        {
-            x.Get.Url($"/api/incidents/resolution/{batchId}");
-
-            x.StatusCodeShouldBeOk();
-        });
-
-        var updated = await result.ReadAsJsonAsync<IncidentsBatchResolution>();
-        updated.ShouldNotBeNull();
-        updated.ShouldBeEquivalentTo(
-            new IncidentsBatchResolution(
-                batchId,
-                incidents.ToImmutableDictionary(ks => ks, _ => ResolutionStatus.Resolved),
-                ResolutionStatus.Resolved,
-                incidents.Count + 2 // for initiated and completed
-            )
-        );
-    }
-
+    private readonly Guid customerId = Guid.CreateVersion7();
     private readonly Guid agentId = Guid.CreateVersion7();
     private readonly ResolutionType resolution = ResolutionType.Permanent;
+    private readonly List<Guid> incidentIds = [];
+    private Guid batchId;
+
+    private TestStep[] ThreeLoggedIncidents =>
+    [
+        ..LoggedIncident(customerId, incidentIds.Add),
+        ..LoggedIncident(customerId, incidentIds.Add),
+        ..LoggedIncident(customerId, incidentIds.Add)
+    ];
+
+    private TestStep InitiatedBatchResolution =>
+        InitiateBatchResolution(agentId, incidentIds, resolution, id => batchId = id);
+
+    [Fact]
+    public Task InitiatingABatchResolution_ReturnsItsLocation() =>
+        api.Given(ThreeLoggedIncidents)
+            .When(InitiatedBatchResolution)
+            .Then([
+                ExpectResponse(Created,
+                    Location(location => location.StartsWith($"/api/incidents/resolution/{batchId}", StringComparison.Ordinal)))
+            ], TestContext.Current.CancellationToken);
+
+    [Fact]
+    public Task ReadingTheReturnedLocation_ShowsTheBatchResolutionAsInitiated() =>
+        api.Given(ThreeLoggedIncidents, InitiatedBatchResolution)
+            .When(GetCreatedLocation())
+            .Then([
+                ExpectResponse(OK,
+                    Body(_ => new IncidentsBatchResolution(
+                        batchId,
+                        incidentIds.ToImmutableDictionary(id => id, _ => ResolutionStatus.Pending),
+                        ResolutionStatus.Pending,
+                        1
+                    )))
+            ], TestContext.Current.CancellationToken);
+
+    [Fact]
+    public Task ReadingAnInitiatedBatchResolution_ShowsEveryIncidentResolved() =>
+        api.Given(ThreeLoggedIncidents, InitiatedBatchResolution)
+            .When(GetBatchResolution(() => batchId))
+            .Then([
+                ExpectResponse(OK,
+                    Body(_ => new IncidentsBatchResolution(
+                        batchId,
+                        incidentIds.ToImmutableDictionary(id => id, _ => ResolutionStatus.Resolved),
+                        ResolutionStatus.Resolved,
+                        incidentIds.Count + 2
+                    )))
+            ], TestContext.Current.CancellationToken);
 }

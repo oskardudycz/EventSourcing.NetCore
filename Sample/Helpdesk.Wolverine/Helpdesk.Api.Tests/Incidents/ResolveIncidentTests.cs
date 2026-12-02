@@ -1,47 +1,57 @@
-using Alba;
 using Bogus;
 using Helpdesk.Api.Incidents;
-using Helpdesk.Api.Incidents.Resolving;
-using Helpdesk.Api.Tests.Incidents.Fixtures;
+using Helpdesk.Api.Incidents.GettingDetails;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Helpdesk.Api.Tests.Incidents.Fixtures.Scenarios;
+using static Helpdesk.Api.Tests.Incidents.IncidentRequests;
+using static Ogooreck.API.ApiSpecification;
 
 namespace Helpdesk.Api.Tests.Incidents;
 
-public class ResolveIncidentTests(AppFixture fixture): ApiWithLoggedIncident(fixture)
+public class ResolveIncidentTests(HelpdeskApi api)
 {
-    [Fact]
-    [Trait("Category", "Acceptance")]
-    public async Task ResolveCommand_Succeeds()
-    {
-        await Host.Scenario(x =>
-        {
-            x.Post.Json(new ResolveIncident(Incident.Id, agentId, resolutionType, Incident.Version))
-                .ToUrl($"/api/agents/{agentId}/incidents/{Incident.Id}/resolve");
-
-            x.StatusCodeShouldBeOk();
-        });
-
-        await Host.IncidentDetailsShouldBe(Incident with { Status = IncidentStatus.Resolved, Version = 2 });
-    }
-    [Fact]
-    [Trait("Category", "Acceptance")]
-    public async Task ResolvingTwiceTheSame_Incident_Succeeds()
-    {
-        var version = Incident.Version;
-        Action<Scenario> resolve = x =>
-        {
-            x.Post.Json(new ResolveIncident(Incident.Id, agentId, resolutionType, version))
-                .ToUrl($"/api/agents/{agentId}/incidents/{Incident.Id}/resolve");
-
-            x.StatusCodeShouldBeOk();
-        };
-        await Host.Scenario(resolve);
-        version++;
-
-        await Host.Scenario(resolve);
-        await Host.IncidentDetailsShouldBe(Incident with { Status = IncidentStatus.Resolved, Version = 2 });
-    }
-
+    private readonly Guid customerId = Guid.CreateVersion7();
     private readonly Guid agentId = Guid.CreateVersion7();
     private readonly ResolutionType resolutionType = new Faker().PickRandom<ResolutionType>();
+
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ResolvingAnIncident_Succeeds() =>
+        api.Given(LoggedIncident(customerId))
+            .When(ResolveIncident(agentId, resolutionType, 1))
+            .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
+
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingAResolvedIncident_ShowsItResolved() =>
+        api.Given(LoggedIncident(customerId), ResolveIncident(agentId, resolutionType, 1))
+            .When(GetIncident())
+            .Then([
+                ExpectResponse(OK,
+                    Body(ctx => new IncidentDetails(ctx.CreatedId<Guid>(), customerId, IncidentStatus.Resolved, [],
+                        null, null, null, 2)))
+            ], TestContext.Current.CancellationToken);
+
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ResolvingAResolvedIncident_Succeeds() =>
+        api.Given(LoggedIncident(customerId), ResolveIncident(agentId, resolutionType, 1))
+            .When(ResolveIncident(agentId, resolutionType, 2))
+            .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
+
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingAnIncidentResolvedTwice_ShowsItResolvedOnce() =>
+        api.Given(
+                LoggedIncident(customerId),
+                ResolveIncident(agentId, resolutionType, 1),
+                ResolveIncident(agentId, resolutionType, 2)
+            )
+            .When(GetIncident())
+            .Then([
+                ExpectResponse(OK,
+                    Body(ctx => new IncidentDetails(ctx.CreatedId<Guid>(), customerId, IncidentStatus.Resolved, [],
+                        null, null, null, 2)))
+            ], TestContext.Current.CancellationToken);
 }

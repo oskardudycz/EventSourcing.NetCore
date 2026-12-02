@@ -1,26 +1,32 @@
-using Alba;
-using Helpdesk.Api.Incidents.AssigningAgent;
-using Helpdesk.Api.Tests.Incidents.Fixtures;
+using Helpdesk.Api.Incidents;
+using Helpdesk.Api.Incidents.GettingDetails;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Helpdesk.Api.Tests.Incidents.Fixtures.Scenarios;
+using static Helpdesk.Api.Tests.Incidents.IncidentRequests;
+using static Ogooreck.API.ApiSpecification;
 
 namespace Helpdesk.Api.Tests.Incidents;
 
-public class AssignAgentToIncidentTests(AppFixture fixture): ApiWithLoggedIncident(fixture)
+public class AssignAgentToIncidentTests(HelpdeskApi api)
 {
+    private readonly Guid customerId = Guid.CreateVersion7();
+    private readonly Guid agentId = Guid.CreateVersion7();
+
     [Fact]
     [Trait("Category", "Acceptance")]
-    public async Task AssignAgentCommand_ChangesIncidentCategory()
-    {
-        await Host.Scenario(x =>
-        {
-            x.Post.Json(new AssignAgentToIncident(Incident.Id, Incident.Version))
-                .ToUrl($"/api/agents/{agentId}/incidents/{Incident.Id}/assign");
+    public Task AssigningAnAgent_Succeeds() =>
+        api.Given(LoggedIncident(customerId))
+            .When(AssignAgent(agentId, 1))
+            .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
 
-            x.StatusCodeShouldBeOk();
-        });
-
-        await Host.IncidentDetailsShouldBe(Incident with { AgentId = agentId, Version = 2 });
-    }
-
-    private readonly Guid agentId = Guid.CreateVersion7();
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingAnAssignedIncident_ShowsTheAgent() =>
+        api.Given(LoggedIncident(customerId), AssignAgent(agentId, 1))
+            .When(GetIncident())
+            .Then([
+                ExpectResponse(OK,
+                    Body(ctx => new IncidentDetails(ctx.CreatedId<Guid>(), customerId, IncidentStatus.Pending, [], null, null, agentId, 2)))
+            ], TestContext.Current.CancellationToken);
 }
