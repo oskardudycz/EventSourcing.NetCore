@@ -50,9 +50,7 @@ public abstract class MartenTest(
     public virtual ValueTask InitializeAsync()
     {
         if (shouldCreateSession)
-        {
             session = CreateSession();
-        }
 
         return ValueTask.CompletedTask;
     }
@@ -60,9 +58,7 @@ public abstract class MartenTest(
     public virtual async ValueTask DisposeAsync()
     {
         if (session != null)
-        {
             await session.DisposeAsync();
-        }
 
         var sql = $"DROP SCHEMA IF EXISTS {SchemaName} CASCADE;";
 

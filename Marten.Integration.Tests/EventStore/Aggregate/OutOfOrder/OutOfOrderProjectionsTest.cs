@@ -2,7 +2,6 @@ using Core.Testing.Fixtures;
 using JasperFx;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
-using Marten.Events.Projections;
 using Marten.Integration.Tests.TestsInfrastructure;
 using Shouldly;
 using Xunit;
@@ -42,9 +41,7 @@ public class OutOfOrderProjectionsTest(PostgresContainerFixture postgres): Marte
         public void Apply(IssueUpdated @event)
         {
             if (!Issues.ContainsKey(@event.IssueId))
-            {
                 return;
-            }
 
             Issues[@event.IssueId] = Issues[@event.IssueId]
                 with

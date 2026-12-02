@@ -1,5 +1,3 @@
-
-using System;
 using static PointOfSales.CashierShifts.CashierShiftEvent;
 
 namespace PointOfSales.CashierShifts;

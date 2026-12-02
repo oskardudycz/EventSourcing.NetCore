@@ -1,6 +1,5 @@
 using Marten;
 using Microsoft.AspNetCore.Mvc;
-using ProjectManagement.Api.Core.Users;
 using ProjectManagement.Scenarios.WorkspaceCreation;
 using ProjectManagement.Workspaces;
 

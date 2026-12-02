@@ -90,16 +90,12 @@ public class GroupCheckoutProcessManager: ProcessManager, IVersioned
     public void Handle(GroupCheckoutInitiated @event)
     {
         if (status != CheckoutStatus.Initiated)
-        {
             return;
-        }
 
         foreach (var guestStayAccountId in @event.GuestStayIds)
         {
             if (guestStayCheckouts[guestStayAccountId] != CheckoutStatus.Pending)
-            {
                 continue;
-            }
 
             guestStayCheckouts[guestStayAccountId] = CheckoutStatus.Initiated;
 
@@ -110,9 +106,7 @@ public class GroupCheckoutProcessManager: ProcessManager, IVersioned
     public void Handle(GuestCheckedOut @event)
     {
         if (guestStayCheckouts[@event.GuestStayId] == CheckoutStatus.Completed)
-        {
             return;
-        }
 
         guestStayCheckouts[@event.GuestStayId] = CheckoutStatus.Completed;
 
@@ -122,9 +116,7 @@ public class GroupCheckoutProcessManager: ProcessManager, IVersioned
     public void Handle(GuestCheckoutFailed @event)
     {
         if (guestStayCheckouts[@event.GuestStayId] == CheckoutStatus.Failed)
-        {
             return;
-        }
 
         guestStayCheckouts[@event.GuestStayId] = CheckoutStatus.Failed;
 
@@ -134,9 +126,7 @@ public class GroupCheckoutProcessManager: ProcessManager, IVersioned
     private void TryFinishCheckout(DateTimeOffset now)
     {
         if (AreAnyOngoingCheckouts())
-        {
             return;
-        }
 
         if (AreAnyFailedCheckouts())
         {

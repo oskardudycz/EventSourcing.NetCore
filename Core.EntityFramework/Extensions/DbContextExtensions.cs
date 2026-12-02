@@ -10,8 +10,6 @@ public static class DbContextExtensions
         var entry = dbContext.Entry(entity);
 
         if (entry.State == EntityState.Detached)
-        {
             dbSet.Add(entity);
-        }
     }
 }

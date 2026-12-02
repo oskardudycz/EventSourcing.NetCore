@@ -12,9 +12,7 @@ public record InstallMotionSensor(
     )
     {
         if (motionSensorId == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(motionSensorId));
-        }
 
         return new InstallMotionSensor(motionSensorId);
     }

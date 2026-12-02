@@ -8,7 +8,6 @@ using Core.WebApi.OptimisticConcurrency;
 using Core.WebApi.Swagger;
 using JasperFx;
 using Marten.Events.Daemon;
-using Marten.Exceptions;
 using Microsoft.OpenApi;
 using Payments;
 

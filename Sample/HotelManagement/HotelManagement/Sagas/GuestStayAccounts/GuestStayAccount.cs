@@ -54,9 +54,7 @@ public record GuestStayAccount(
     public ChargeRecorded RecordCharge(decimal amount, DateTimeOffset now)
     {
         if (Status != GuestStayAccountStatus.Opened)
-        {
             throw new InvalidOperationException("Cannot record charge for not opened account");
-        }
 
         return new ChargeRecorded(Id, amount, now);
     }
@@ -64,9 +62,7 @@ public record GuestStayAccount(
     public PaymentRecorded RecordPayment(decimal amount, DateTimeOffset now)
     {
         if (Status != GuestStayAccountStatus.Opened)
-        {
             throw new InvalidOperationException("Cannot record charge for not opened account");
-        }
 
         return new PaymentRecorded(Id, amount, now);
     }

@@ -9,9 +9,7 @@ public class PostgresSubscriptionCheckpointSetup(NpgsqlDataSource dataSource): I
     public async ValueTask EnsureStoreExists(CancellationToken ct)
     {
         if (wasCreated)
-        {
             return;
-        }
 
         try
         {

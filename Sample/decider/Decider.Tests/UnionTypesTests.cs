@@ -14,16 +14,14 @@ public class FileProcessor
     public Either<FileStream, FileOpeningError> ReadFile(string fileName)
     {
         if (File.Exists(fileName))
-        {
             return new Either<FileStream, FileOpeningError>(FileOpeningError.FileDoesNotExist);
-        }
 
         return new Either<FileStream, FileOpeningError>(File.Open(fileName, FileMode.Open));
     }
 }
 
 
-public class TextFormatter
+public static class TextFormatter
 {
     public abstract record FormattedValue
     {

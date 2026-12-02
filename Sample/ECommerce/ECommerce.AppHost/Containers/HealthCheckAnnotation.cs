@@ -16,14 +16,10 @@ public class HealthCheckAnnotation(Func<IResource, CancellationToken, Task<IHeal
         new(async (resource, token) =>
         {
             if (resource is not IResourceWithConnectionString c)
-            {
                 return null;
-            }
 
             if (await c.GetConnectionStringAsync(token) is not string cs)
-            {
                 return null;
-            }
 
             return connectionStringFactory(cs);
         });

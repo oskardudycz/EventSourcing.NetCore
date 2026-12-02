@@ -15,9 +15,7 @@ public static class TypeProvider
             .Select(a => a.FullName);
 
         if (referencedAssemblies == null)
-        {
             return null;
-        }
 
         return AppDomain.CurrentDomain.GetAssemblies()
             .Where(a => referencedAssemblies.Contains(a.FullName))

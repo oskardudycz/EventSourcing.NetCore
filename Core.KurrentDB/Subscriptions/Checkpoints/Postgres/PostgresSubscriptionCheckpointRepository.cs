@@ -1,6 +1,5 @@
 using System.Data;
 using Npgsql;
-using Polly;
 
 using static Core.KurrentDB.Subscriptions.Checkpoints.ISubscriptionCheckpointRepository;
 
@@ -17,9 +16,7 @@ public class PostgresSubscriptionCheckpointRepository(
     public async ValueTask<Checkpoint> Load(string subscriptionId, CancellationToken ct)
     {
         if (connection.State != ConnectionState.Open)
-        {
             await connection.OpenAsync(ct).ConfigureAwait(false);
-        }
 
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -29,9 +26,7 @@ public class PostgresSubscriptionCheckpointRepository(
         await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
 
         if (!await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
             return Checkpoint.None;
-        }
 
         var value = reader.GetValue(0);
 
@@ -48,9 +43,7 @@ public class PostgresSubscriptionCheckpointRepository(
     )
     {
         if (connection.State == ConnectionState.Closed)
-        {
             await connection.OpenAsync(ct).ConfigureAwait(false);
-        }
 
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;

@@ -102,9 +102,7 @@ public class MultipleTransformationsWithDifferentEventTypes
             var eventType = typeof(TEvent);
 
             foreach (var typeName in typeNames)
-            {
                 mappings.Add(typeName, eventType);
-            }
 
             return this;
         }

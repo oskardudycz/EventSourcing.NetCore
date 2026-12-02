@@ -34,9 +34,7 @@ public class ShoppingCart: Aggregate
         ProductItem productItem)
     {
         if (Status != ShoppingCartStatus.Pending)
-        {
             throw new InvalidOperationException($"Adding product for the cart in '{Status}' status is not allowed.");
-        }
 
         var pricedProductItem = productPriceCalculator.Calculate(productItem).Single();
 
@@ -47,16 +45,12 @@ public class ShoppingCart: Aggregate
         PricedProductItem productItemToBeRemoved)
     {
         if (Status != ShoppingCartStatus.Pending)
-        {
             throw new InvalidOperationException($"Removing product from the cart in '{Status}' status is not allowed.");
-        }
 
         var existingProductItem = FindProductItemMatchingWith(productItemToBeRemoved) ?? throw new InvalidOperationException($"Product with id `{productItemToBeRemoved.ProductId}` and price '{productItemToBeRemoved.UnitPrice}' was not found in cart.");
 
         if (!existingProductItem.HasEnough(productItemToBeRemoved.Quantity))
-        {
             throw new InvalidOperationException($"Cannot remove {productItemToBeRemoved.Quantity} items of Product with id `{productItemToBeRemoved.ProductId}` as there are only ${existingProductItem.Quantity} items in card");
-        }
 
         Enqueue(ProductRemoved.Create(Id, productItemToBeRemoved));
     }
@@ -64,14 +58,10 @@ public class ShoppingCart: Aggregate
     public void Confirm()
     {
         if (Status != ShoppingCartStatus.Pending)
-        {
             throw new InvalidOperationException($"Confirming cart in '{Status}' status is not allowed.");
-        }
 
         if (ProductItems.Count == 0)
-        {
             throw new InvalidOperationException($"Confirming empty cart is not allowed.");
-        }
 
         Enqueue(ShoppingCartConfirmed.Create(Id, DateTime.UtcNow));
     }
@@ -79,9 +69,7 @@ public class ShoppingCart: Aggregate
     public void Cancel()
     {
         if (Status != ShoppingCartStatus.Pending)
-        {
             throw new InvalidOperationException($"Canceling cart in '{Status}' status is not allowed.");
-        }
 
         Enqueue(ShoppingCartCanceled.Create(Id, DateTime.UtcNow));
     }
@@ -100,31 +88,21 @@ public class ShoppingCart: Aggregate
                 var newProductItem = productAdded.ProductItem;
                 var existing = FindProductItemMatchingWith(newProductItem);
                 if (existing is null)
-                {
                     ProductItems.Add(newProductItem);
-                }
                 else
-                {
                     ProductItems.Replace(existing, existing.MergeWith(newProductItem));
-                }
 
                 break;
             case ProductRemoved productRemoved:
                 var toRemove = productRemoved.ProductItem;
                 var found = FindProductItemMatchingWith(toRemove);
                 if (found == null)
-                {
                     break;
-                }
 
                 if (found.HasTheSameQuantity(toRemove))
-                {
                     ProductItems.Remove(found);
-                }
                 else
-                {
                     ProductItems.Replace(found, found.Subtract(toRemove));
-                }
 
                 break;
             case ShoppingCartConfirmed:

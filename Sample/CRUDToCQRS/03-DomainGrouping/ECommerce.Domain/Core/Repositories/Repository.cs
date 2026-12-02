@@ -9,9 +9,7 @@ public abstract class Repository<TEntity>(DbContext dbContext): IRepository<TEnt
     public void Add(TEntity entity)
     {
         if (entity == null)
-        {
             throw new ArgumentNullException(nameof(entity));
-        }
 
         dbContext.Add(entity);
     }
@@ -19,9 +17,7 @@ public abstract class Repository<TEntity>(DbContext dbContext): IRepository<TEnt
     public void Update(TEntity entity)
     {
         if (entity == null)
-        {
             throw new ArgumentNullException(nameof(entity));
-        }
 
         dbContext.Update(entity);
     }
@@ -29,9 +25,7 @@ public abstract class Repository<TEntity>(DbContext dbContext): IRepository<TEnt
     public void Delete(TEntity entity)
     {
         if (entity == null)
-        {
             throw new ArgumentNullException(nameof(entity));
-        }
 
         dbContext.Remove(entity);
     }

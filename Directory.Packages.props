@@ -66,6 +66,7 @@
     <PackageVersion Include="Polly" Version="8.9.0" />
     <PackageVersion Include="PublicApiGenerator" Version="11.5.4" />
     <PackageVersion Include="Quartz" Version="4.7.2" />
+    <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
     <PackageVersion Include="Scrutor" Version="7.0.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="Simple.Migrations" Version="0.9.21" />

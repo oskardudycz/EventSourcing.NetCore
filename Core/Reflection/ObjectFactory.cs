@@ -8,14 +8,10 @@ public static class ObjectFactory<T>
     {
         var t = typeof(T);
         if (t == typeof(string))
-        {
             return Expression.Lambda<Func<T>>(Expression.Constant(string.Empty)).Compile();
-        }
 
         if (t.HasDefaultConstructor())
-        {
             return Expression.Lambda<Func<T>>(Expression.New(t)).Compile();
-        }
 
         return () => (T)RuntimeHelpers.GetUninitializedObject(t);
     }

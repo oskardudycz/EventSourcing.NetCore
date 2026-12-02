@@ -72,9 +72,7 @@ internal static class IncidentService
     public static IncidentCategorised Handle(Incident current, CategoriseIncident command)
     {
         if (current.Status == IncidentStatus.Closed)
-        {
             throw new InvalidOperationException("Incident is already closed");
-        }
 
         var (incidentId, incidentCategory, categorisedBy, now) = command;
 
@@ -84,9 +82,7 @@ internal static class IncidentService
     public static IncidentPrioritised Handle(Incident current, PrioritiseIncident command)
     {
         if (current.Status == IncidentStatus.Closed)
-        {
             throw new InvalidOperationException("Incident is already closed");
-        }
 
         var (incidentId, incidentPriority, prioritisedBy, now) = command;
 
@@ -96,9 +92,7 @@ internal static class IncidentService
     public static AgentAssignedToIncident Handle(Incident current, AssignAgentToIncident command)
     {
         if (current.Status == IncidentStatus.Closed)
-        {
             throw new InvalidOperationException("Incident is already closed");
-        }
 
         var (incidentId, agentId, now) = command;
 
@@ -111,9 +105,7 @@ internal static class IncidentService
     )
     {
         if (current.Status == IncidentStatus.Closed)
-        {
             throw new InvalidOperationException("Incident is already closed");
-        }
 
         var (incidentId, response, now) = command;
 
@@ -126,9 +118,7 @@ internal static class IncidentService
     )
     {
         if (current.Status == IncidentStatus.Closed)
-        {
             throw new InvalidOperationException("Incident is already closed");
-        }
 
         var (incidentId, response, now) = command;
 
@@ -141,14 +131,10 @@ internal static class IncidentService
     )
     {
         if (current.Status is IncidentStatus.Resolved or IncidentStatus.Closed)
-        {
             throw new InvalidOperationException("Cannot resolve already resolved or closed incident");
-        }
 
         if (current.HasOutstandingResponseToCustomer)
-        {
             throw new InvalidOperationException("Cannot resolve incident that has outstanding responses to customer");
-        }
 
         var (incidentId, resolution, resolvedBy, now) = command;
 
@@ -161,9 +147,7 @@ internal static class IncidentService
     )
     {
         if (current.Status is not IncidentStatus.Resolved)
-        {
             throw new InvalidOperationException("Only resolved incident can be acknowledged");
-        }
 
         var (incidentId, acknowledgedBy, now) = command;
 
@@ -176,14 +160,10 @@ internal static class IncidentService
     )
     {
         if (current.Status is not IncidentStatus.ResolutionAcknowledgedByCustomer)
-        {
             throw new InvalidOperationException("Only incident with acknowledged resolution can be closed");
-        }
 
         if (current.HasOutstandingResponseToCustomer)
-        {
             throw new InvalidOperationException("Cannot close incident that has outstanding responses to customer");
-        }
 
         var (incidentId, acknowledgedBy, now) = command;
 

@@ -31,9 +31,7 @@ public class EventTypeMapper
         var type = TypeProvider.GetFirstMatchingTypeFromCurrentDomainAssembly(eventTypeName);
 
         if (type == null)
-        {
             return null;
-        }
 
         typeNameMap.TryAdd(type, eventTypeName);
 

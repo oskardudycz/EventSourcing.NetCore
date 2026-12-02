@@ -3,7 +3,6 @@ using JasperFx;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
 using Marten.Events.Aggregation;
-using Marten.Events.Projections;
 using Marten.Integration.Tests.TestsInfrastructure;
 using Shouldly;
 using Xunit;

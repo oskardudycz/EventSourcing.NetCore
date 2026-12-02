@@ -13,9 +13,7 @@ public static class EventEnvelopeExtensions
         var eventType = TypeProvider.GetTypeFromAnyReferencingAssembly(message.Message.Key);
 
         if (eventType == null)
-        {
             return null;
-        }
 
         var eventEnvelopeType = typeof(EventEnvelope<>).MakeGenericType(eventType);
 

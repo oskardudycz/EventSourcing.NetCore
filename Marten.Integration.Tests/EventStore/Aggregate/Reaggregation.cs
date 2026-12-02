@@ -1,6 +1,5 @@
 using Core.Testing.Fixtures;
 using JasperFx.Events.Projections;
-using Marten.Events.Projections;
 using Marten.Integration.Tests.TestsInfrastructure;
 using Shouldly;
 using Xunit;

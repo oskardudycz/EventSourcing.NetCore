@@ -52,9 +52,7 @@ public class ExplicitSerializationTests
         ).ToArray();
 
         for (var i = 0; i < deserializedEvents.Length; i++)
-        {
             deserializedEvents[i].Equals(events[i]).ShouldBeTrue();
-        }
     }
 
 

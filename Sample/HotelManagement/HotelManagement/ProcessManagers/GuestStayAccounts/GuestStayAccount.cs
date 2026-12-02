@@ -60,9 +60,7 @@ public class GuestStayAccount: Aggregate, IVersioned
     public void RecordCharge(decimal amount, DateTimeOffset now)
     {
         if (status != GuestStayAccountStatus.Opened)
-        {
             throw new InvalidOperationException("Cannot record charge for not opened account");
-        }
 
         balance -= amount;
     }
@@ -70,9 +68,7 @@ public class GuestStayAccount: Aggregate, IVersioned
     public void RecordPayment(decimal amount, DateTimeOffset now)
     {
         if (status != GuestStayAccountStatus.Opened)
-        {
             throw new InvalidOperationException("Cannot record charge for not opened account");
-        }
 
         balance += amount;
     }

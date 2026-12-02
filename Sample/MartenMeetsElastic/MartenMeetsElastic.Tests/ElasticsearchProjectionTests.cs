@@ -3,7 +3,6 @@ using Core.Testing.Fixtures;
 using Elastic.Clients.Elasticsearch;
 using Elastic.Clients.Elasticsearch.QueryDsl;
 using JasperFx.Core;
-using JasperFx.Events;
 using Marten;
 using Marten.Events;
 using MartenMeetsElastic.Projections;

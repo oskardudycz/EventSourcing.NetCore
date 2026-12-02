@@ -2,11 +2,8 @@ using System.Text.Json.Serialization;
 using Core.Testing.Fixtures;
 using JasperFx;
 using JasperFx.Events.Projections;
-using Marten.Events.Projections;
 using Marten.Integration.Tests.TestsInfrastructure;
-using Marten.Schema;
 using Shouldly;
-using Weasel.Core;
 using Xunit;
 
 namespace Marten.Integration.Tests.CompositeIds;
@@ -19,14 +16,10 @@ public class StronglyTypedValue<T>(T value): IEquatable<StronglyTypedValue<T>>
     public bool Equals(StronglyTypedValue<T>? other)
     {
         if (other is null)
-        {
             return false;
-        }
 
         if (ReferenceEquals(this, other))
-        {
             return true;
-        }
 
         return EqualityComparer<T>.Default.Equals(Value, other.Value);
     }
@@ -34,19 +27,13 @@ public class StronglyTypedValue<T>(T value): IEquatable<StronglyTypedValue<T>>
     public override bool Equals(object? obj)
     {
         if (obj is null)
-        {
             return false;
-        }
 
         if (ReferenceEquals(this, obj))
-        {
             return true;
-        }
 
         if (obj.GetType() != GetType())
-        {
             return false;
-        }
 
         return Equals((StronglyTypedValue<T>)obj);
     }
@@ -72,9 +59,7 @@ public class ReservationNumber: StronglyTypedValue<string>
     public ReservationNumber(string value) : base(value)
     {
         if (string.IsNullOrEmpty(value) || value.StartsWith("RES/") || value.Length <= 4)
-        {
             throw new ArgumentOutOfRangeException(nameof(value));
-        }
     }
 }
 

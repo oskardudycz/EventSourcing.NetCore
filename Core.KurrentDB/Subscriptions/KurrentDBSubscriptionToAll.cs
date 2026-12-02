@@ -89,9 +89,7 @@ public class KurrentDBSubscriptionToAll(
             var result = await ProcessBatch(batch, checkpoint, ct).ConfigureAwait(false);
 
             if (result is StoreResult.Success success)
-            {
                 checkpoint = success.Checkpoint;
-            }
         }
     }
 

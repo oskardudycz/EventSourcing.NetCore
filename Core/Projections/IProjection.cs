@@ -12,9 +12,7 @@ public interface IProjection<in TEvent>: IProjection where TEvent : class
     void IProjection.Apply(object @event)
     {
         if (@event is TEvent typedEvent)
-        {
             Apply(typedEvent);
-        }
     }
 }
 

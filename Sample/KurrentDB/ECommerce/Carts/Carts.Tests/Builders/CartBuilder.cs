@@ -24,9 +24,7 @@ internal class CartBuilder
         var cart = (ShoppingCart)Activator.CreateInstance(typeof(ShoppingCart), true)!;
 
         foreach (var @event in eventsToApply)
-        {
             cart.Apply(@event);
-        }
 
         return cart;
     }

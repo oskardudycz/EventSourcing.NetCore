@@ -1,6 +1,5 @@
 using Core.Testing.Fixtures;
 using JasperFx.CommandLine;
-using Xunit;
 using Xunit.Sdk;
 using Xunit.v3;
 

@@ -10,14 +10,10 @@ public record RemoveProductItemFromShoppingCart(
     public static RemoveProductItemFromShoppingCart From(Guid? cartId, PricedProductItem? productItem)
     {
         if (cartId == null || cartId == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(cartId));
-        }
 
         if (productItem == null)
-        {
             throw new ArgumentOutOfRangeException(nameof(productItem));
-        }
 
         return new RemoveProductItemFromShoppingCart(cartId.Value, productItem);
     }
@@ -30,9 +26,7 @@ public record RemoveProductItemFromShoppingCart(
         var (cartId, productItem) = command;
 
         if (shoppingCart.IsClosed)
-        {
             throw new InvalidOperationException($"Adding product item for cart in '{shoppingCart.Status}' status is not allowed.");
-        }
 
         shoppingCart.ProductItems.Remove(productItem);
 

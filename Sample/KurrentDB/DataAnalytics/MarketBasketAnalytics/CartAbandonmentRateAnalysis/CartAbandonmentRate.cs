@@ -13,7 +13,7 @@ public record CartAbandonmentRateCalculated(
     TimeSpan TotalTime
 );
 
-public class CartAbandonmentRate
+public static class CartAbandonmentRate
 {
     public static Task<CartAbandonmentRateCalculated> Handle(
         Func<Func<CartAbandonmentRateCalculated?, object, CartAbandonmentRateCalculated>, string, CancellationToken,

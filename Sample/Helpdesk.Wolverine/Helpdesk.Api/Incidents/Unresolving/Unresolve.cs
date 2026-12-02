@@ -16,14 +16,10 @@ public static class UnResolveEndpoint
     )
     {
         if (incident.Status is IncidentStatus.Closed)
-        {
             throw new InvalidOperationException("Cannot unresolve already closed incident");
-        }
 
         if (incident.HasOutstandingResponseToCustomer)
-        {
             throw new InvalidOperationException("Cannot resolve incident that has outstanding responses to customer");
-        }
 
         return (Ok(), [new IncidentUnresolved(incident.Id, command.Reason, command.AgentId, now)]);
     }

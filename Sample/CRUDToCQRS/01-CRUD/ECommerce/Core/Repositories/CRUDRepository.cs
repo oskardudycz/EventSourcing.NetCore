@@ -16,9 +16,7 @@ public class CRUDRepository<TEntity>: ICRUDRepository<TEntity>
     public TEntity Add(TEntity entity)
     {
         if (entity == null)
-        {
             throw new ArgumentNullException(nameof(entity));
-        }
 
         var entry = dbContext.Add(entity);
 
@@ -28,9 +26,7 @@ public class CRUDRepository<TEntity>: ICRUDRepository<TEntity>
     public TEntity Update(TEntity entity)
     {
         if (entity == null)
-        {
             throw new ArgumentNullException(nameof(entity));
-        }
 
         var entry = dbContext.Update(entity);
 
@@ -40,9 +36,7 @@ public class CRUDRepository<TEntity>: ICRUDRepository<TEntity>
     public TEntity Delete(TEntity entity)
     {
         if (entity == null)
-        {
             throw new ArgumentNullException(nameof(entity));
-        }
 
         var entry = dbContext.Remove(entity);
 

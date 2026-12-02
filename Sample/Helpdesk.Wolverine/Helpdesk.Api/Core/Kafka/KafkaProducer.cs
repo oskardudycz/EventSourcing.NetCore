@@ -24,9 +24,7 @@ public class KafkaProducer(IConfiguration configuration): SubscriptionBase
     )
     {
         foreach (var @event in eventRange.Events)
-        {
             await Publish(subscriptionController, @event, ct);
-        }
         return NullChangeListener.Instance;
     }
 

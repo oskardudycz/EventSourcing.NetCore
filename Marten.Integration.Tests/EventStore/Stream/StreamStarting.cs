@@ -1,6 +1,5 @@
 using Core.Testing.Fixtures;
 using JasperFx.Events;
-using Marten.Exceptions;
 using Marten.Integration.Tests.TestsInfrastructure;
 using Shouldly;
 using Xunit;

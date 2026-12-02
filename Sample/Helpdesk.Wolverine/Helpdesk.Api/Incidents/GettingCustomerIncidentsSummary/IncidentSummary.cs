@@ -62,9 +62,7 @@ public class CustomerIncidentsSummaryGrouper: IAggregateGrouper<Guid>
             .ToList();
 
         if (!filteredEvents.Any())
-        {
             return;
-        }
 
         var incidentIds = filteredEvents.Select(e => e.StreamId).ToList();
 

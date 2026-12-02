@@ -18,9 +18,7 @@ public record ProductItem
     public static ProductItem From(Guid? productId, int? quantity)
     {
         if (!productId.HasValue)
-        {
             throw new ArgumentNullException(nameof(productId));
-        }
 
         return quantity switch
         {
@@ -33,9 +31,7 @@ public record ProductItem
     public ProductItem MergeWith(ProductItem productItem)
     {
         if (!MatchesProduct(productItem))
-        {
             throw new ArgumentException("Product does not match.");
-        }
 
         return From(ProductId, Quantity + productItem.Quantity);
     }
@@ -43,9 +39,7 @@ public record ProductItem
     public ProductItem Subtract(ProductItem productItem)
     {
         if (!MatchesProduct(productItem))
-        {
             throw new ArgumentException("Product does not match.");
-        }
 
         return From(ProductId, Quantity - productItem.Quantity);
     }

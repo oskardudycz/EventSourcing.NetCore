@@ -25,9 +25,7 @@ public record PricedProductItem(
     public PricedProductItem MergeWith(PricedProductItem pricedProductItem)
     {
         if (!MatchesProductAndPrice(pricedProductItem))
-        {
             throw new ArgumentException("Product or price does not match.");
-        }
 
         return new PricedProductItem(ProductItem.MergeWith(pricedProductItem.ProductItem), UnitPrice);
     }
@@ -35,9 +33,7 @@ public record PricedProductItem(
     public PricedProductItem Substract(PricedProductItem pricedProductItem)
     {
         if (!MatchesProductAndPrice(pricedProductItem))
-        {
             throw new ArgumentException("Product or price does not match.");
-        }
 
         return new PricedProductItem(ProductItem.Substract(pricedProductItem.ProductItem), UnitPrice);
     }
