@@ -5,7 +5,7 @@ namespace SmartHome.Temperature.MotionSensors.GettingMotionSensor;
 
 public class GetMotionSensors
 {
-    private GetMotionSensors(){ }
+    private GetMotionSensors() { }
 
     public static GetMotionSensors Create() => new();
 }

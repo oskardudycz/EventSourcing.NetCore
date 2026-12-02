@@ -1,10 +1,11 @@
 using System.Text.Json;
+using IntroductionToEventSourcing.GettingStateFromEvents.Tools;
 using KurrentDB.Client;
 using Shouldly;
-using IntroductionToEventSourcing.GettingStateFromEvents.Tools;
 using Xunit;
 
 namespace IntroductionToEventSourcing.GettingStateFromEvents.Immutable;
+
 using static ShoppingCartEvent;
 
 // EVENTS
@@ -36,7 +37,7 @@ public abstract record ShoppingCartEvent
     ): ShoppingCartEvent;
 
     // This won't allow external inheritance
-    private ShoppingCartEvent(){}
+    private ShoppingCartEvent() { }
 }
 
 // VALUE OBJECTS
@@ -57,7 +58,7 @@ public record ShoppingCart(
 )
 {
     public static ShoppingCart Default() =>
-        new (Guid.Empty, Guid.Empty, default, []);
+        new(Guid.Empty, Guid.Empty, default, []);
 
     public static ShoppingCart Evolve(ShoppingCart shoppingCart, object @event) =>
         @event switch
@@ -75,7 +76,7 @@ public record ShoppingCart(
                     ProductItems = shoppingCart.ProductItems
                         .Concat([pricedProductItem])
                         .GroupBy(pi => pi.ProductId)
-                        .Select(group => group.Count() == 1?
+                        .Select(group => group.Count() == 1 ?
                             group.First()
                             : new PricedProductItem(
                                 group.Key,
@@ -89,9 +90,9 @@ public record ShoppingCart(
                 shoppingCart with
                 {
                     ProductItems = shoppingCart.ProductItems
-                        .Select(pi => pi.ProductId == pricedProductItem.ProductId?
+                        .Select(pi => pi.ProductId == pricedProductItem.ProductId ?
                             pi with { Quantity = pi.Quantity - pricedProductItem.Quantity }
-                            :pi
+                            : pi
                         )
                         .Where(pi => pi.Quantity > 0)
                         .ToArray(),

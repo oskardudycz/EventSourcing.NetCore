@@ -1,6 +1,6 @@
-using Core.Testing.Fixtures;
 using System.Collections.Concurrent;
 using System.Data;
+using Core.Testing.Fixtures;
 using Marten.Integration.Tests.TestsInfrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -9,13 +9,13 @@ namespace Marten.Integration.Tests.Tenancy;
 
 public interface ITenancyPerSchemaStoreFactory
 {
-    IDocumentStore Get(string? tenantId);
+    public IDocumentStore Get(string? tenantId);
 }
 
 public class TenancyPerSchemaStoreFactory(Action<string, StoreOptions> configure)
     : IDisposable, ITenancyPerSchemaStoreFactory
 {
-    private readonly ConcurrentDictionary<string, DocumentStore> stores = new ();
+    private readonly ConcurrentDictionary<string, DocumentStore> stores = new();
 
     public IDocumentStore Get(string? tenant) =>
         stores.GetOrAdd(tenant ?? "NO-TENANT", tenantId =>

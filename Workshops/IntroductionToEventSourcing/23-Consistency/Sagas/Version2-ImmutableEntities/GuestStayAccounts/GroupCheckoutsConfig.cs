@@ -1,4 +1,4 @@
-﻿using Consistency.Core;
+using Consistency.Core;
 
 namespace Consistency.Sagas.Version2_ImmutableEntities.GuestStayAccounts;
 

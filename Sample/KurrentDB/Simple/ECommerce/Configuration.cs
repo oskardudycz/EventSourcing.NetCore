@@ -1,4 +1,4 @@
-﻿using Core.Configuration;
+using Core.Configuration;
 using Core.EntityFramework.Projections;
 using Core.KurrentDB.Subscriptions.Checkpoints;
 using ECommerce.Pricing;

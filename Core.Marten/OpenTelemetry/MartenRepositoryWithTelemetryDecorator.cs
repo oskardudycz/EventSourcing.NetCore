@@ -1,4 +1,4 @@
-﻿using Core.Aggregates;
+using Core.Aggregates;
 using Core.Marten.OpenTelemetry;
 using Core.OpenTelemetry;
 using Marten;

@@ -1,7 +1,7 @@
-﻿namespace BusinessProcesses.Choreography.GuestStayAccounts;
+namespace BusinessProcesses.Choreography.GuestStayAccounts;
 
-using static GuestStayAccountEvent;
 using static GuestStayAccountCommand;
+using static GuestStayAccountEvent;
 
 public abstract record GuestStayAccountCommand
 {

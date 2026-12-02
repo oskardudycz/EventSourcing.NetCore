@@ -3,13 +3,13 @@ using ApplicationLogic.KurrentDB.Immutable.Pricing;
 using Core.Validation;
 using KurrentDB.Client;
 using Microsoft.AspNetCore.Mvc;
-using static Microsoft.AspNetCore.Http.TypedResults;
 using static System.DateTimeOffset;
+using static Microsoft.AspNetCore.Http.TypedResults;
 
 namespace ApplicationLogic.KurrentDB.Immutable.ShoppingCarts;
 
-using static ShoppingCartService;
 using static ShoppingCartCommand;
+using static ShoppingCartService;
 
 public static class Api
 {

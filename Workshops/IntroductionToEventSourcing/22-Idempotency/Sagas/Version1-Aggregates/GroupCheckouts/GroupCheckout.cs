@@ -45,7 +45,7 @@ public abstract record GroupCheckoutEvent
 public class GroupCheckOut: Aggregate<GroupCheckoutEvent, Guid>
 {
     [JsonInclude] private readonly Dictionary<Guid, CheckoutStatus> guestStayCheckouts = new();
-    [JsonInclude] private CheckoutStatus status;
+    [JsonInclude] private readonly CheckoutStatus status;
 
     [JsonConstructor]
     private GroupCheckOut(

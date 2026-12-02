@@ -2,13 +2,13 @@ using Core.ElasticSearch.Indices;
 using Core.Testing.Fixtures;
 using Elastic.Clients.Elasticsearch;
 using Elastic.Clients.Elasticsearch.QueryDsl;
-using Shouldly;
 using JasperFx.Core;
-using Marten;
 using JasperFx.Events;
+using Marten;
 using Marten.Events;
 using MartenMeetsElastic.Projections;
 using Polly;
+using Shouldly;
 using Xunit;
 
 namespace MartenMeetsElastic.Tests;

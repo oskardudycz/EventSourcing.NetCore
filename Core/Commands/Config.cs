@@ -1,10 +1,10 @@
-﻿namespace Core.Commands;
+namespace Core.Commands;
 
 public static class Config
 {
     public static IServiceCollection AddCommandHandler<TCommand, TCommandHandler>(
         this IServiceCollection services,
-        Func<IServiceProvider,TCommandHandler> create
+        Func<IServiceProvider, TCommandHandler> create
     ) where TCommandHandler : class, ICommandHandler<TCommand> =>
         services.AddTransient<TCommandHandler>()
             .AddTransient<ICommandHandler<TCommand>>(create);

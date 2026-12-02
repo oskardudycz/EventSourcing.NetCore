@@ -1,10 +1,10 @@
-﻿using Idempotency.Core;
+using Idempotency.Core;
 using Idempotency.Sagas.Version1_Aggregates.GuestStayAccounts;
 
 namespace Idempotency.Sagas.Version1_Aggregates.GroupCheckouts;
 
-using static GuestStayAccountEvent;
 using static GroupCheckoutCommand;
+using static GuestStayAccountEvent;
 using static SagaResult;
 
 public static class GroupCheckoutsConfig

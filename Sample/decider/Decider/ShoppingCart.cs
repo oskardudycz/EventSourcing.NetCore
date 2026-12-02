@@ -1,4 +1,4 @@
-﻿using static Decider.ShoppingCartEvent;
+using static Decider.ShoppingCartEvent;
 
 namespace Decider;
 
@@ -31,30 +31,30 @@ public abstract record ShoppingCart
     public static ShoppingCart Evolve(ShoppingCart state, ShoppingCartEvent @event) =>
         @event switch
         {
-            ShoppingCartOpened (var shoppingCartId, var clientId) =>
+            ShoppingCartOpened(var shoppingCartId, var clientId) =>
                 state is EmptyShoppingCart
                     ? new PendingShoppingCart(shoppingCartId, clientId, ProductItems.Empty)
                     : state,
-            ProductItemAddedToShoppingCart (_, var pricedProductItem) =>
+            ProductItemAddedToShoppingCart(_, var pricedProductItem) =>
                 state is PendingShoppingCart pendingShoppingCart
                     ? pendingShoppingCart with
                     {
                         ProductItems = pendingShoppingCart.ProductItems.Add(pricedProductItem)
                     }
                     : state,
-            ProductItemRemovedFromShoppingCart (_, var pricedProductItem) =>
+            ProductItemRemovedFromShoppingCart(_, var pricedProductItem) =>
                 state is PendingShoppingCart pendingShoppingCart
                     ? pendingShoppingCart with
                     {
                         ProductItems = pendingShoppingCart.ProductItems.Remove(pricedProductItem)
                     }
                     : state,
-            ShoppingCartConfirmed (_, var confirmedAt) =>
-                state is PendingShoppingCart (var shoppingCartId, var clientId, var productItems)
+            ShoppingCartConfirmed(_, var confirmedAt) =>
+                state is PendingShoppingCart(var shoppingCartId, var clientId, var productItems)
                     ? new ConfirmedShoppingCart(shoppingCartId, clientId, productItems, confirmedAt)
                     : state,
-            ShoppingCartCanceled (_, var canceledAt) =>
-                state is PendingShoppingCart (var shoppingCartId, var clientId, var productItems)
+            ShoppingCartCanceled(_, var canceledAt) =>
+                state is PendingShoppingCart(var shoppingCartId, var clientId, var productItems)
                     ? new CanceledShoppingCart(shoppingCartId, clientId, productItems, canceledAt)
                     : state,
             _ => state

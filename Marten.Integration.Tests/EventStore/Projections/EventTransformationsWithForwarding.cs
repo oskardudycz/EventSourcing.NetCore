@@ -1,5 +1,5 @@
-using Core.Testing.Fixtures;
 using Core.Testing;
+using Core.Testing.Fixtures;
 using JasperFx.Events;
 using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
@@ -62,7 +62,7 @@ public partial class ProjectInfoProjection: EventProjection
 
 public interface IMessagingSystem
 {
-    Task Publish(object[] messages, CancellationToken ct);
+    public Task Publish(object[] messages, CancellationToken ct);
 }
 
 public class MessagingSystemStub: IMessagingSystem

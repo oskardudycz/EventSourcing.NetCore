@@ -3,10 +3,11 @@ using KurrentDB.Client;
 using Microsoft.AspNetCore.Mvc;
 using OptimisticConcurrency.Core.KurrentDB;
 using OptimisticConcurrency.Mixed.Pricing;
-using static Microsoft.AspNetCore.Http.TypedResults;
 using static System.DateTimeOffset;
+using static Microsoft.AspNetCore.Http.TypedResults;
 
 namespace OptimisticConcurrency.Mixed.ShoppingCarts;
+
 public static class Api
 {
     public static WebApplication ConfigureMixedShoppingCarts(this WebApplication app)
@@ -116,7 +117,7 @@ public record ProductItemRequest(
     int? Quantity
 )
 {
-    public ProductItem ToProductItem() => new() { ProductId = ProductId.NotEmpty(), Quantity = Quantity.NotNull().Positive()};
+    public ProductItem ToProductItem() => new() { ProductId = ProductId.NotEmpty(), Quantity = Quantity.NotNull().Positive() };
 }
 
 public record AddProductRequest(

@@ -4,13 +4,13 @@ using Core.Validation;
 using Marten;
 using Marten.Schema.Identity;
 using Microsoft.AspNetCore.Mvc;
-using static Microsoft.AspNetCore.Http.TypedResults;
 using static System.DateTimeOffset;
+using static Microsoft.AspNetCore.Http.TypedResults;
 
 namespace ApplicationLogic.Marten.Immutable.ShoppingCarts;
 
-using static ShoppingCartService;
 using static ShoppingCartCommand;
+using static ShoppingCartService;
 
 public static class Api
 {

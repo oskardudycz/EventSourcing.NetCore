@@ -19,7 +19,7 @@ public record PaymentFailed(
         decimal amount,
         DateTime failedAt,
         PaymentFailReason failReason
-    ) => new (paymentId, orderId, amount, failedAt, failReason);
+    ) => new(paymentId, orderId, amount, failedAt, failReason);
 }
 
 

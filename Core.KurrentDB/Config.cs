@@ -6,8 +6,8 @@ using Core.KurrentDB.Subscriptions.Batch;
 using Core.KurrentDB.Subscriptions.Checkpoints;
 using Core.OpenTelemetry;
 using KurrentDB.Client;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Core.KurrentDB;
@@ -105,7 +105,8 @@ public static class KurrentDBConfigExtensions
                     sp.GetRequiredService<KurrentDBClient>(),
                     sp.GetRequiredService<IServiceScopeFactory>(),
                     sp.GetRequiredService<ILogger<KurrentDBSubscriptionToAll>>()
-                ) { Options = subscriptionOptions, GetHandlers = handlers };
+                )
+                { Options = subscriptionOptions, GetHandlers = handlers };
 
                 return subscription;
             });

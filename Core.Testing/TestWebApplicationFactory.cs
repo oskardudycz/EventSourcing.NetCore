@@ -1,13 +1,13 @@
 using Core.Events;
 using Core.Events.External;
 using Core.Requests;
-using Shouldly;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Open.ChannelExtensions;
 using Polly;
+using Shouldly;
 
 namespace Core.Testing;
 

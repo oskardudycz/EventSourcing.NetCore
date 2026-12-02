@@ -1,6 +1,6 @@
+using ApplicationLogic.KurrentDB.Core.KurrentDB;
 using ApplicationLogic.KurrentDB.Mutable.Pricing;
 using KurrentDB.Client;
-using ApplicationLogic.KurrentDB.Core.KurrentDB;
 
 namespace ApplicationLogic.KurrentDB.Mutable.ShoppingCarts;
 

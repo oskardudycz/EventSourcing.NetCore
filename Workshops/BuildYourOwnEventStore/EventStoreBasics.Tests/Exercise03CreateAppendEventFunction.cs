@@ -1,6 +1,6 @@
 using Dapper;
-using Shouldly;
 using Npgsql;
+using Shouldly;
 using Tools.Tools;
 using Xunit;
 
@@ -55,12 +55,12 @@ public class Exercise03CreateAppendEventFunction: IAsyncLifetime
         result.ShouldBeTrue();
 
         var wasStreamCreated = await databaseConnection.QuerySingleAsync<bool>(
-            "select exists (select 1 from streams where id = @streamId)", new {streamId}
+            "select exists (select 1 from streams where id = @streamId)", new { streamId }
         );
         wasStreamCreated.ShouldBeTrue();
 
         var wasEventAppended = await databaseConnection.QuerySingleAsync<bool>(
-            "select exists (select 1 from events where stream_id = @streamId)", new {streamId}
+            "select exists (select 1 from events where stream_id = @streamId)", new { streamId }
         );
         wasEventAppended.ShouldBeTrue();
     }

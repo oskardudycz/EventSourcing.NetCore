@@ -1,8 +1,8 @@
 using Core.Testing.Fixtures;
 using JasperFx.Events.Projections;
-using Shouldly;
 using Marten.Events.Projections;
 using Marten.Integration.Tests.TestsInfrastructure;
+using Shouldly;
 using Xunit;
 
 namespace Marten.Integration.Tests.EventStore.Aggregate;
@@ -39,9 +39,9 @@ public class InlineAggregationStorage(PostgresContainerFixture postgres): Marten
         {
             Issues[@event.IssueId] = Issues[@event.IssueId]
                 with
-                {
-                    Description = @event.Description
-                };
+            {
+                Description = @event.Description
+            };
         }
     }
 

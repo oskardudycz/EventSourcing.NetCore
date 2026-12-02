@@ -1,4 +1,4 @@
-﻿using Bogus;
+using Bogus;
 using Consistency.Core;
 using Consistency.Sagas.Version1_Aggregates.GroupCheckouts;
 using Consistency.Sagas.Version1_Aggregates.GuestStayAccounts;

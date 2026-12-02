@@ -1,7 +1,7 @@
 using Core.Testing.Fixtures;
-using Shouldly;
 using JasperFx;
 using Marten.Integration.Tests.TestsInfrastructure;
+using Shouldly;
 using Xunit;
 
 namespace Marten.Integration.Tests.General;

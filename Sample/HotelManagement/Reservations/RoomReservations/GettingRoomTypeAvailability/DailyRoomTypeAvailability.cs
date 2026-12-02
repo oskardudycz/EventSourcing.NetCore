@@ -17,7 +17,7 @@ public record DailyRoomTypeAvailability
     public int AvailableRooms => CapacityWithOverbooking - ReservedRooms;
 
     public int Overbooked => ReservedRooms - Capacity;
-    
+
     public int OverbookedOverTheLimit => ReservedRooms - CapacityWithOverbooking;
 }
 

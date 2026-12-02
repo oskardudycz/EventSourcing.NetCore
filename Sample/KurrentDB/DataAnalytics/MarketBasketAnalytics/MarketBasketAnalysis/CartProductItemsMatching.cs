@@ -1,4 +1,4 @@
-﻿using MarketBasketAnalytics.Carts;
+using MarketBasketAnalytics.Carts;
 using MarketBasketAnalytics.Carts.ProductItems;
 
 namespace MarketBasketAnalytics.MarketBasketAnalysis
@@ -40,13 +40,13 @@ namespace MarketBasketAnalytics.MarketBasketAnalysis
                 ShoppingCartInitialized =>
                     new Dictionary<Guid, int>(),
 
-                ProductItemAddedToShoppingCart (_, var productItem) =>
+                ProductItemAddedToShoppingCart(_, var productItem) =>
                     Add(
                         productItems!,
                         productItem
                     ),
 
-                ProductItemRemovedFromShoppingCart (_, var productItem) =>
+                ProductItemRemovedFromShoppingCart(_, var productItem) =>
                     Subtract(
                         productItems!,
                         productItem

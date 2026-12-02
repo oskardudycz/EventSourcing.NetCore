@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Warehouse.Api.Core.Commands;
 using Warehouse.Api.Core.Entities;
 using Warehouse.Api.Core.Queries;
@@ -24,5 +24,5 @@ internal static class Configuration
             .OwnsOne(p => p.Sku);
 
     public static ValueTask<bool> ProductWithSKUExists(this WarehouseDBContext dbContext, SKU productSKU, CancellationToken ct)
-        => new (dbContext.Set<Product>().AnyAsync(product => product.Sku.Value == productSKU.Value, ct));
+        => new(dbContext.Set<Product>().AnyAsync(product => product.Sku.Value == productSKU.Value, ct));
 }

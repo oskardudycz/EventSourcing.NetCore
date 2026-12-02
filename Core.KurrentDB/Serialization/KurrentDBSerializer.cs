@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Core.Events;
 using Core.KurrentDB.Events;
 using KurrentDB.Client;

@@ -1,6 +1,6 @@
-using Marten;
 using JasperFx.Events;
 using JasperFx.Events.Grouping;
+using Marten;
 using Marten.Events.Aggregation;
 using Marten.Events.Projections;
 

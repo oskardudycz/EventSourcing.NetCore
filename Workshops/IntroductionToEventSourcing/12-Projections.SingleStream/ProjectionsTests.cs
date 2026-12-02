@@ -1,5 +1,5 @@
-using Shouldly;
 using IntroductionToEventSourcing.GettingStateFromEvents.Tools;
+using Shouldly;
 using Xunit;
 
 namespace IntroductionToEventSourcing.GettingStateFromEvents;

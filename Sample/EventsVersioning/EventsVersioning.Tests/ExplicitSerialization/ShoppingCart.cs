@@ -14,16 +14,21 @@ public abstract class StronglyTypedValue<T>(T value): IEquatable<StronglyTypedVa
 
     public bool Equals(StronglyTypedValue<T>? other)
     {
-        if (ReferenceEquals(null, other)) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (other is null)
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return EqualityComparer<T>.Default.Equals(Value, other.Value);
     }
 
     public override bool Equals(object? obj)
     {
-        if (ReferenceEquals(null, obj)) return false;
-        if (ReferenceEquals(this, obj)) return true;
-        if (obj.GetType() != this.GetType()) return false;
+        if (obj is null)
+            return false;
+        if (ReferenceEquals(this, obj))
+            return true;
+        if (obj.GetType() != GetType())
+            return false;
         return Equals((StronglyTypedValue<T>)obj);
     }
 
@@ -39,7 +44,7 @@ public abstract class StronglyTypedValue<T>(T value): IEquatable<StronglyTypedVa
 
 public class ClientId: StronglyTypedValue<Guid>
 {
-    private ClientId(Guid value): base(value) { }
+    private ClientId(Guid value) : base(value) { }
 
     public static readonly ClientId Unknown = new(Guid.Empty);
 
@@ -56,7 +61,7 @@ public class ClientId: StronglyTypedValue<Guid>
 
 public class ProductId: StronglyTypedValue<Guid>
 {
-    private ProductId(Guid value): base(value) { }
+    private ProductId(Guid value) : base(value) { }
 
     public static readonly ProductId Unknown = new(Guid.Empty);
 
@@ -73,7 +78,7 @@ public class ProductId: StronglyTypedValue<Guid>
 
 public class ShoppingCartId: StronglyTypedValue<Guid>
 {
-    private ShoppingCartId(Guid value): base(value)
+    private ShoppingCartId(Guid value) : base(value)
     {
     }
 
@@ -99,7 +104,7 @@ public enum Currency
 
 public class Amount: StronglyTypedValue<int>, IComparable<Amount>
 {
-    private Amount(int value): base(value) { }
+    private Amount(int value) : base(value) { }
     public bool IsPositive => Value > 0;
 
     public int CompareTo(Amount? other) => Value.CompareTo(other?.Value);
@@ -109,7 +114,7 @@ public class Amount: StronglyTypedValue<int>, IComparable<Amount>
 
 public class Quantity: StronglyTypedValue<uint>, IComparable<Quantity>, IComparable<int>
 {
-    private Quantity(uint value): base(value) { }
+    private Quantity(uint value) : base(value) { }
 
     public int CompareTo(Quantity? other) => Value.CompareTo(other?.Value);
     public int CompareTo(int other) => Value.CompareTo(other);
@@ -141,7 +146,7 @@ public class Quantity: StronglyTypedValue<uint>, IComparable<Quantity>, ICompara
 
 public class LocalDateTime: StronglyTypedValue<DateTimeOffset>, IComparable<LocalDateTime>
 {
-    private LocalDateTime(DateTimeOffset value): base(value)
+    private LocalDateTime(DateTimeOffset value) : base(value)
     {
     }
 
@@ -220,19 +225,19 @@ public record ShoppingCart(
     public static ShoppingCart Evolve(ShoppingCart entity, object @event) =>
         @event switch
         {
-            ShoppingCartOpened (var cartId, var clientId) =>
+            ShoppingCartOpened(var cartId, var clientId) =>
                 new ShoppingCart(cartId, clientId, ShoppingCartStatus.Pending, new Dictionary<ProductId, Quantity>()),
 
-            ProductItemAddedToShoppingCart (_, var productItem) =>
+            ProductItemAddedToShoppingCart(_, var productItem) =>
                 entity with { ProductItems = entity.ProductItems.Add(productItem) },
 
-            ProductItemRemovedFromShoppingCart (_, var productItem) =>
+            ProductItemRemovedFromShoppingCart(_, var productItem) =>
                 entity with { ProductItems = entity.ProductItems.Remove(productItem) },
 
-            ShoppingCartConfirmed (_, var confirmedAt) =>
+            ShoppingCartConfirmed(_, var confirmedAt) =>
                 entity with { Status = ShoppingCartStatus.Confirmed },
 
-            ShoppingCartCanceled (_, var canceledAt) =>
+            ShoppingCartCanceled(_, var canceledAt) =>
                 entity with { Status = ShoppingCartStatus.Canceled },
             _ => entity
         };

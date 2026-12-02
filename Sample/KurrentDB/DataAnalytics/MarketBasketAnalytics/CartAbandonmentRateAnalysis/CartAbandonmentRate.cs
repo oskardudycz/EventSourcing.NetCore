@@ -1,4 +1,4 @@
-﻿using MarketBasketAnalytics.Carts;
+using MarketBasketAnalytics.Carts;
 
 namespace MarketBasketAnalytics.CartAbandonmentRateAnalysis
 {
@@ -26,24 +26,24 @@ namespace MarketBasketAnalytics.CartAbandonmentRateAnalysis
         public static CartAbandonmentRateCalculated Evolve(CartAbandonmentRateCalculated? lastEvent, object @event) =>
             @event switch
             {
-                ShoppingCartInitialized (var cartId, var clientId, var initializedAt) =>
+                ShoppingCartInitialized(var cartId, var clientId, var initializedAt) =>
                     new CartAbandonmentRateCalculated(cartId, clientId, 0, 0, initializedAt, default, TimeSpan.Zero),
 
-                ProductItemAddedToShoppingCart (_, var productItem) =>
+                ProductItemAddedToShoppingCart(_, var productItem) =>
                     lastEvent! with
                     {
                         ProductItemsCount = lastEvent.ProductItemsCount + 1,
                         TotalAmount = lastEvent.TotalAmount + productItem.TotalPrice
                     },
 
-                ProductItemRemovedFromShoppingCart (_, var productItem) =>
+                ProductItemRemovedFromShoppingCart(_, var productItem) =>
                     lastEvent! with
                     {
                         ProductItemsCount = lastEvent.ProductItemsCount - 1,
                         TotalAmount = lastEvent.TotalAmount - productItem.TotalPrice
                     },
 
-                ShoppingCartAbandoned (_, var abandonedAt) =>
+                ShoppingCartAbandoned(_, var abandonedAt) =>
                     lastEvent! with
                     {
                         AbandonedAt = abandonedAt,

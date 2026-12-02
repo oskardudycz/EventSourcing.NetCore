@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
 using Shouldly;
 using JsonSerializer = System.Text.Json.JsonSerializer;
 using V1 = ECommerce.V1;

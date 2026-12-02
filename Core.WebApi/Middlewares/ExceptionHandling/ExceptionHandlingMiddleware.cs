@@ -55,7 +55,7 @@ public static class ProblemDetailsExtensions
             ValidationException _ => StatusCodes.Status400BadRequest,
             UnauthorizedAccessException _ => StatusCodes.Status401Unauthorized,
             InvalidOperationException _ => StatusCodes.Status403Forbidden,
-            AggregateNotFoundException  => StatusCodes.Status404NotFound,
+            AggregateNotFoundException => StatusCodes.Status404NotFound,
             NotImplementedException _ => StatusCodes.Status501NotImplemented,
             _ => StatusCodes.Status500InternalServerError
         };

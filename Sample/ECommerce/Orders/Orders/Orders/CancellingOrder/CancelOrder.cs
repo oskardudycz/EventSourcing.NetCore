@@ -5,6 +5,7 @@ using Marten;
 using Orders.Orders.GettingPending;
 
 namespace Orders.Orders.CancellingOrder;
+
 using static TimeHasPassed;
 
 public record CancelOrder(

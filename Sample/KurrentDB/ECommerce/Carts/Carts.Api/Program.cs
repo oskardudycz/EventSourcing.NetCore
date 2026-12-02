@@ -1,9 +1,9 @@
 using Carts;
 using Core;
 using Core.Events;
+using Core.Exceptions;
 using Core.KurrentDB;
 using Core.KurrentDB.Subscriptions;
-using Core.Exceptions;
 using Core.OpenTelemetry;
 using Core.WebApi.Middlewares.ExceptionHandling;
 using Core.WebApi.OptimisticConcurrency;

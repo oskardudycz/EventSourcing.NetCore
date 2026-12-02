@@ -1,4 +1,4 @@
-﻿namespace Core.Validation;
+namespace Core.Validation;
 
 public static class ValidationExtensions
 {
@@ -24,7 +24,7 @@ public static class ValidationExtensions
         => !string.IsNullOrWhiteSpace(value) ? value : throw new ArgumentOutOfRangeException(paramName);
 
     public static Guid NotEmpty(this Guid? value, [CallerArgumentExpression("value")] string? paramName = null)
-        => value!= null && value != Guid.Empty ? value.Value : throw new ArgumentOutOfRangeException(paramName);
+        => value != null && value != Guid.Empty ? value.Value : throw new ArgumentOutOfRangeException(paramName);
 
 
     public static T NotEmpty<T>(this T value, [CallerArgumentExpression("value")] string? paramName = null)

@@ -85,7 +85,7 @@ public class GroupCheckOut: Aggregate<GroupCheckoutEvent, Guid>
         DateTimeOffset now
     )
     {
-        if (status != CheckoutStatus.Initiated || this.guestStayCheckouts[guestStayId] == CheckoutStatus.Completed)
+        if (status != CheckoutStatus.Initiated || guestStayCheckouts[guestStayId] == CheckoutStatus.Completed)
             return;
 
         var guestCheckoutCompleted = new GuestCheckoutCompleted(Id, guestStayId, now);
@@ -103,7 +103,7 @@ public class GroupCheckOut: Aggregate<GroupCheckoutEvent, Guid>
         DateTimeOffset now
     )
     {
-        if (status != CheckoutStatus.Initiated || this.guestStayCheckouts[guestStayId] == CheckoutStatus.Failed)
+        if (status != CheckoutStatus.Initiated || guestStayCheckouts[guestStayId] == CheckoutStatus.Failed)
             return;
 
         var guestCheckoutFailed = new GuestCheckOutFailed(Id, guestStayId, now);
@@ -147,32 +147,32 @@ public class GroupCheckOut: Aggregate<GroupCheckoutEvent, Guid>
         switch (@event)
         {
             case GroupCheckoutInitiated initiated:
-            {
-                Id = initiated.GroupCheckoutId;
-                guestStayCheckouts = initiated.GuestStayIds.ToDictionary(id => id, _ => CheckoutStatus.Initiated);
-                status = CheckoutStatus.Initiated;
-                break;
-            }
+                {
+                    Id = initiated.GroupCheckoutId;
+                    guestStayCheckouts = initiated.GuestStayIds.ToDictionary(id => id, _ => CheckoutStatus.Initiated);
+                    status = CheckoutStatus.Initiated;
+                    break;
+                }
             case GuestCheckoutCompleted guestCheckedOut:
-            {
-                guestStayCheckouts[guestCheckedOut.GuestStayId] = CheckoutStatus.Completed;
-                break;
-            }
+                {
+                    guestStayCheckouts[guestCheckedOut.GuestStayId] = CheckoutStatus.Completed;
+                    break;
+                }
             case GuestCheckOutFailed guestCheckedOutFailed:
-            {
-                guestStayCheckouts[guestCheckedOutFailed.GuestStayId] = CheckoutStatus.Failed;
-                break;
-            }
+                {
+                    guestStayCheckouts[guestCheckedOutFailed.GuestStayId] = CheckoutStatus.Failed;
+                    break;
+                }
             case GroupCheckoutCompleted:
-            {
-                status = CheckoutStatus.Completed;
-                break;
-            }
+                {
+                    status = CheckoutStatus.Completed;
+                    break;
+                }
             case GroupCheckoutFailed:
-            {
-                status = CheckoutStatus.Failed;
-                break;
-            }
+                {
+                    status = CheckoutStatus.Failed;
+                    break;
+                }
         }
     }
 }

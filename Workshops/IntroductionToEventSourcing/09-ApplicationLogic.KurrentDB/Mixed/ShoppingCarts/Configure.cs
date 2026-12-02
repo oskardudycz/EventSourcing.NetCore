@@ -1,12 +1,12 @@
+using ApplicationLogic.KurrentDB.Core.KurrentDB;
 using ApplicationLogic.KurrentDB.Mixed.Pricing;
 using KurrentDB.Client;
-using ApplicationLogic.KurrentDB.Core.KurrentDB;
 
 namespace ApplicationLogic.KurrentDB.Mixed.ShoppingCarts;
 
 public static class Configure
 {
-    public  static IServiceCollection AddMixedShoppingCarts(this IServiceCollection services) =>
+    public static IServiceCollection AddMixedShoppingCarts(this IServiceCollection services) =>
         services.AddSingleton<IProductPriceCalculator>(FakeProductPriceCalculator.Returning(100));
 
     public static Task GetAndUpdate(

@@ -1,5 +1,5 @@
-using Xunit;
 using Core.Structures;
+using Xunit;
 using static Core.Structures.EitherExtensions;
 
 namespace Decider;
@@ -90,11 +90,11 @@ public class UnionTypesTests
         TextFormatter.FormatV4(new TextFormatter.FormattedValue.DateTime(dateTime));
         TextFormatter.FormatV4(new TextFormatter.FormattedValue.Milliseconds(milliseconds));
 
-var events = new ShoppingCartEvent[]
-{
-    // (...)
-};
+        var events = new ShoppingCartEvent[]
+        {
+            // (...)
+        };
 
-var currentState = events.Aggregate(ShoppingCart.Empty, ShoppingCart.Evolve);
+        var currentState = events.Aggregate(ShoppingCart.Empty, ShoppingCart.Evolve);
     }
 }

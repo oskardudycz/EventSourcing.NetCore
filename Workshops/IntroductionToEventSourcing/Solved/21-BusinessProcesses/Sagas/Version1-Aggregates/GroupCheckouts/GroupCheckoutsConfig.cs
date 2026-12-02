@@ -1,10 +1,10 @@
-﻿using BusinessProcesses.Core;
+using BusinessProcesses.Core;
 using BusinessProcesses.Sagas.Version1_Aggregates.GuestStayAccounts;
 
 namespace BusinessProcesses.Sagas.Version1_Aggregates.GroupCheckouts;
 
-using static GuestStayAccountEvent;
 using static GroupCheckoutCommand;
+using static GuestStayAccountEvent;
 using static SagaResult;
 
 public static class GroupCheckoutsConfig

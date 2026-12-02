@@ -4,10 +4,11 @@ using Core.Validation;
 using Marten;
 using Marten.Schema.Identity;
 using Microsoft.AspNetCore.Mvc;
-using static Microsoft.AspNetCore.Http.TypedResults;
 using static System.DateTimeOffset;
+using static Microsoft.AspNetCore.Http.TypedResults;
 
 namespace ApplicationLogic.Marten.Mixed.ShoppingCarts;
+
 public static class Api
 {
     public static WebApplication ConfigureMixedShoppingCarts(this WebApplication app)
@@ -117,7 +118,7 @@ public record ProductItemRequest(
     int? Quantity
 )
 {
-    public ProductItem ToProductItem() => new() { ProductId = ProductId.NotEmpty(), Quantity = Quantity.NotNull().Positive()};
+    public ProductItem ToProductItem() => new() { ProductId = ProductId.NotEmpty(), Quantity = Quantity.NotNull().Positive() };
 }
 
 public record AddProductRequest(

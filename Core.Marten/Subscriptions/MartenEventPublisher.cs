@@ -1,4 +1,4 @@
-﻿using Core.Events;
+using Core.Events;
 using Core.OpenTelemetry;
 using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;

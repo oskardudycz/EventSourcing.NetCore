@@ -32,10 +32,7 @@ public static class DbContextExtensions
         where TEntity : class =>
         dbContext.HandleAndSaveChanges(async (db, _) =>
         {
-            var entity = await dbContext.FindById<TEntity>(id, ct);
-
-            if (entity == null)
-                throw new ArgumentOutOfRangeException(nameof(id));
+            var entity = await dbContext.FindById<TEntity>(id, ct) ?? throw new ArgumentOutOfRangeException(nameof(id));
 
             var updatedEntity = handle(entity);
             await db.UpdateAndSaveChanges(updatedEntity, ct);
@@ -45,10 +42,7 @@ public static class DbContextExtensions
         where TEntity : class =>
         dbContext.HandleAndSaveChanges(async (db, _) =>
         {
-            var entity = await dbContext.FindById<TEntity>(id, ct);
-
-            if (entity == null)
-                throw new ArgumentOutOfRangeException(nameof(id));
+            var entity = await dbContext.FindById<TEntity>(id, ct) ?? throw new ArgumentOutOfRangeException(nameof(id));
 
             db.Remove(entity);
         }, ct);

@@ -1,13 +1,13 @@
-﻿namespace Core.Projections;
+namespace Core.Projections;
 
 public interface IProjection
 {
-    void Apply(object @event);
+    public void Apply(object @event);
 }
 
 public interface IProjection<in TEvent>: IProjection where TEvent : class
 {
-    void Apply(TEvent @event);
+    public void Apply(TEvent @event);
 
     void IProjection.Apply(object @event)
     {

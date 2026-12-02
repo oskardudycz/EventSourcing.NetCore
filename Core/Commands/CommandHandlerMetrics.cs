@@ -61,7 +61,8 @@ public class CommandHandlerMetrics: IDisposable
             activeEventHandlingCounter.Add(-1, tags);
         }
 
-        if (!eventHandlingDuration.Enabled) return;
+        if (!eventHandlingDuration.Enabled)
+            return;
 
         var elapsed = timeProvider.GetElapsedTime(startingTimestamp);
 

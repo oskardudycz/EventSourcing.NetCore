@@ -26,7 +26,7 @@ public class PostgresSubscriptionCheckpointRepository(
 
         await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
 
-        if(!await reader.ReadAsync(ct).ConfigureAwait(false))
+        if (!await reader.ReadAsync(ct).ConfigureAwait(false))
             return Checkpoint.None;
 
         var value = reader.GetValue(0);

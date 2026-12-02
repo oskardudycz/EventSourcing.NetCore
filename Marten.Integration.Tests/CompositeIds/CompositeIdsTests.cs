@@ -1,12 +1,12 @@
+using System.Text.Json.Serialization;
 using Core.Testing.Fixtures;
-using Weasel.Core;
-using JasperFx.Events.Projections;
-using Shouldly;
 using JasperFx;
+using JasperFx.Events.Projections;
 using Marten.Events.Projections;
 using Marten.Integration.Tests.TestsInfrastructure;
 using Marten.Schema;
-using System.Text.Json.Serialization;
+using Shouldly;
+using Weasel.Core;
 using Xunit;
 
 namespace Marten.Integration.Tests.CompositeIds;
@@ -18,16 +18,21 @@ public class StronglyTypedValue<T>(T value): IEquatable<StronglyTypedValue<T>>
 
     public bool Equals(StronglyTypedValue<T>? other)
     {
-        if (ReferenceEquals(null, other)) return false;
-        if (ReferenceEquals(this, other)) return true;
+        if (other is null)
+            return false;
+        if (ReferenceEquals(this, other))
+            return true;
         return EqualityComparer<T>.Default.Equals(Value, other.Value);
     }
 
     public override bool Equals(object? obj)
     {
-        if (ReferenceEquals(null, obj)) return false;
-        if (ReferenceEquals(this, obj)) return true;
-        if (obj.GetType() != GetType()) return false;
+        if (obj is null)
+            return false;
+        if (ReferenceEquals(this, obj))
+            return true;
+        if (obj.GetType() != GetType())
+            return false;
         return Equals((StronglyTypedValue<T>)obj);
     }
 
@@ -49,7 +54,7 @@ public class SeatId(Guid value): StronglyTypedValue<Guid>(value);
 
 public class ReservationNumber: StronglyTypedValue<string>
 {
-    public ReservationNumber(string value): base(value)
+    public ReservationNumber(string value) : base(value)
     {
         if (string.IsNullOrEmpty(value) || value.StartsWith("RES/") || value.Length <= 4)
             throw new ArgumentOutOfRangeException(nameof(value));

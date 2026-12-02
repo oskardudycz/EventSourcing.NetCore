@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Data;
-using Dapper;
 using System.Text.Json;
+using Dapper;
 using Npgsql;
 using Tools.Tools;
 
@@ -20,7 +20,7 @@ public class EventStore(NpgsqlConnection databaseConnection): IDisposable, IEven
         CreateAppendEventFunction();
     }
 
-    public bool AppendEvent<TStream>(Guid streamId, object @event, long? expectedVersion = null) where TStream: notnull =>
+    public bool AppendEvent<TStream>(Guid streamId, object @event, long? expectedVersion = null) where TStream : notnull =>
         databaseConnection.QuerySingle<bool>(
             "SELECT append_event(@Id, @Data::jsonb, @Type, @StreamId, @StreamType, @ExpectedVersion)",
             new
@@ -35,7 +35,7 @@ public class EventStore(NpgsqlConnection databaseConnection): IDisposable, IEven
             commandType: CommandType.Text
         );
 
-    public T AggregateStream<T>(Guid streamId, long? atStreamVersion = null, DateTime? atTimestamp = null) where T: notnull
+    public T AggregateStream<T>(Guid streamId, long? atStreamVersion = null, DateTime? atTimestamp = null) where T : notnull
     {
         var aggregate = (T)Activator.CreateInstance(typeof(T), true)!;
 

@@ -2,12 +2,12 @@ namespace ApplicationLogic.Marten.Core.Entities;
 
 public interface IAggregate
 {
-    object[] DequeueUncommittedEvents();
+    public object[] DequeueUncommittedEvents();
 }
 
 public abstract class Aggregate<TEvent>: Aggregate<TEvent, Guid>;
 
-public abstract class Aggregate<TEvent, TId>: IAggregate where TId: notnull
+public abstract class Aggregate<TEvent, TId>: IAggregate where TId : notnull
 {
     public TId Id { get; protected set; } = default!;
 

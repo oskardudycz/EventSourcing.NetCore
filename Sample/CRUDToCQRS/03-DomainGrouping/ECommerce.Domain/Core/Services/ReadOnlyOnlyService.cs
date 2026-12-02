@@ -24,10 +24,7 @@ public abstract class ReadOnlyOnlyService<TEntity>(IReadonlyRepository<TEntity> 
 
     protected async Task<TEntity> GetEntityByIdAsync(Guid id, CancellationToken ct)
     {
-        var result = await repository.FindByIdAsync(id, ct);
-
-        if (result == null)
-            throw new ArgumentException($"{typeof(TEntity).Name} with id '{id}' was not found");
+        var result = await repository.FindByIdAsync(id, ct) ?? throw new ArgumentException($"{typeof(TEntity).Name} with id '{id}' was not found");
 
         return result;
     }

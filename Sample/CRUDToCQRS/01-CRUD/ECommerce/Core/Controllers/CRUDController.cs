@@ -22,7 +22,7 @@ public abstract class CRUDController(ICRUDService service): Controller
     protected async Task<IActionResult> UpdateAsync<TUpdateRequest, TUpdateResponse>(
         TUpdateRequest request,
         CancellationToken ct
-    ) where TUpdateRequest: IUpdateRequest
+    ) where TUpdateRequest : IUpdateRequest
     {
         var result = await service.UpdateAsync<TUpdateRequest, TUpdateResponse>(request, ct);
 

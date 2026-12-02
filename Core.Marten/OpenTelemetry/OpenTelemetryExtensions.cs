@@ -14,7 +14,8 @@ public static class OpenTelemetryExtensions
             ((session, key, value) => session.InjectTelemetryIntoDocumentSession(key, value, logger))
         );
 
-        if (!propagationContext.HasValue) return;
+        if (!propagationContext.HasValue)
+            return;
 
         documentSession.CorrelationId = propagationContext.Value.ActivityContext.TraceId.ToHexString();
         documentSession.CausationId = propagationContext.Value.ActivityContext.SpanId.ToHexString();

@@ -8,7 +8,7 @@ public class ElasticsearchContainerFixture: IAsyncLifetime
     private readonly string[] urlVariables;
     private ElasticsearchContainer? container;
 
-    public ElasticsearchContainerFixture(): this([])
+    public ElasticsearchContainerFixture() : this([])
     {
     }
 

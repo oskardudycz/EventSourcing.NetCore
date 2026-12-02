@@ -4,8 +4,8 @@ using Consistency.Sagas.Version1_Aggregates.GroupCheckouts;
 
 namespace Consistency.Sagas.Version1_Aggregates.GuestStayAccounts;
 
-using static GuestStayAccountCommand;
 using static GroupCheckoutCommand;
+using static GuestStayAccountCommand;
 
 public class GuestStayFacade(Database database, EventStore eventStore)
 {
@@ -36,7 +36,7 @@ public class GuestStayFacade(Database database, EventStore eventStore)
         account.RecordPayment(command.Amount, command.Now);
 
         await database.Store(command.GuestStayId, account, ct);
-        await eventStore.AppendToStream(command.GuestStayId.ToString(),  account.DequeueUncommittedEvents(), ct);
+        await eventStore.AppendToStream(command.GuestStayId.ToString(), account.DequeueUncommittedEvents(), ct);
     }
 
     public async ValueTask CheckOutGuest(CheckOutGuest command, CancellationToken ct = default)
@@ -47,11 +47,11 @@ public class GuestStayFacade(Database database, EventStore eventStore)
         account.CheckOut(command.Now, command.GroupCheckOutId);
 
         await database.Store(command.GuestStayId, account, ct);
-        await eventStore.AppendToStream(command.GuestStayId.ToString(),  account.DequeueUncommittedEvents(), ct);
+        await eventStore.AppendToStream(command.GuestStayId.ToString(), account.DequeueUncommittedEvents(), ct);
     }
 
     public ValueTask InitiateGroupCheckout(InitiateGroupCheckout command, CancellationToken ct = default) =>
-        eventStore.AppendToStream(command.GroupCheckoutId.ToString(),  [
+        eventStore.AppendToStream(command.GroupCheckoutId.ToString(), [
             new GroupCheckoutEvent.GroupCheckoutInitiated(
                 command.GroupCheckoutId,
                 command.ClerkId,

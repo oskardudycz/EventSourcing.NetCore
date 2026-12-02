@@ -1,12 +1,12 @@
+using ApplicationLogic.KurrentDB.Core.KurrentDB;
 using ApplicationLogic.KurrentDB.Immutable.Pricing;
 using KurrentDB.Client;
-using ApplicationLogic.KurrentDB.Core.KurrentDB;
 
 namespace ApplicationLogic.KurrentDB.Immutable.ShoppingCarts;
 
 public static class Configure
 {
-    public  static IServiceCollection AddImmutableShoppingCarts(this IServiceCollection services) =>
+    public static IServiceCollection AddImmutableShoppingCarts(this IServiceCollection services) =>
         services.AddSingleton<IProductPriceCalculator>(FakeProductPriceCalculator.Returning(100));
     public static Task GetAndUpdate(
         this KurrentDBClient eventStore,

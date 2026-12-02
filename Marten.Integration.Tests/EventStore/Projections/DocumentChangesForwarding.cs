@@ -1,5 +1,5 @@
-using Core.Testing.Fixtures;
 using Core.Testing;
+using Core.Testing.Fixtures;
 using JasperFx.Events;
 using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
@@ -48,7 +48,7 @@ public class ProjectInfoProjection: SingleStreamProjection<ProjectInfo, string>
 
 public interface IMessagingSystem
 {
-    Task Publish(object[] messages, CancellationToken ct);
+    public Task Publish(object[] messages, CancellationToken ct);
 }
 
 public class MessagingSystemStub: IMessagingSystem
@@ -160,8 +160,8 @@ public class DocumentChangesForwarding(PostgresContainerFixture postgres): Marte
     private IHostedService daemon = null!;
     private IServiceScope serviceScope = null!;
     private IDocumentSession documentSession = null!;
-    private EventListener eventListener = new();
-    private MessagingSystemStub messagingSystemStub = new();
+    private readonly EventListener eventListener = new();
+    private readonly MessagingSystemStub messagingSystemStub = new();
 
     public override async ValueTask DisposeAsync()
     {

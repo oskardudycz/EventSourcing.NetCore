@@ -4,13 +4,13 @@ namespace EventStoreBasics;
 
 public interface IEventStore
 {
-    void Init();
-    bool AppendEvent<TStream>(Guid streamId, object @event, long? expectedVersion = null);
+    public void Init();
+    public bool AppendEvent<TStream>(Guid streamId, object @event, long? expectedVersion = null);
 
-    T AggregateStream<T>(Guid streamId, long? atStreamVersion = null, DateTime? atTimestamp = null)
+    public T AggregateStream<T>(Guid streamId, long? atStreamVersion = null, DateTime? atTimestamp = null)
         where T : notnull;
-    StreamState? GetStreamState(Guid streamId);
-    IEnumerable GetEvents(Guid streamId, long? atStreamVersion = null, DateTime? atTimestamp = null);
+    public StreamState? GetStreamState(Guid streamId);
+    public IEnumerable GetEvents(Guid streamId, long? atStreamVersion = null, DateTime? atTimestamp = null);
 
-    bool Store<TStream>(TStream aggregate) where TStream : IAggregate;
+    public bool Store<TStream>(TStream aggregate) where TStream : IAggregate;
 }

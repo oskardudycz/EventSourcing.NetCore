@@ -1,8 +1,8 @@
 namespace PointOfSales.CashierShifts;
 
+using static CashierShift;
 using static CashierShiftCommand;
 using static CashierShiftEvent;
-using static CashierShift;
 
 public abstract record CashierShiftCommand
 {

@@ -1,4 +1,4 @@
-﻿using Bogus;
+using Bogus;
 using Idempotency.Core;
 using Idempotency.Sagas.Version2_ImmutableEntities.GroupCheckouts;
 using Idempotency.Sagas.Version2_ImmutableEntities.GuestStayAccounts;

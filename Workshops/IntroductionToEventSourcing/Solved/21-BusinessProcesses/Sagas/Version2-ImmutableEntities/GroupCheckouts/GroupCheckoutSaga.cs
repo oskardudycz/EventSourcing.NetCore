@@ -1,4 +1,4 @@
-﻿using BusinessProcesses.Sagas.Version2_ImmutableEntities.GuestStayAccounts;
+using BusinessProcesses.Sagas.Version2_ImmutableEntities.GuestStayAccounts;
 
 namespace BusinessProcesses.Sagas.Version2_ImmutableEntities.GroupCheckouts;
 

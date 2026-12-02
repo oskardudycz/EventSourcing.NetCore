@@ -1,4 +1,4 @@
-﻿using Idempotency.Core;
+using Idempotency.Core;
 using Database = Idempotency.Core.Database;
 
 namespace Idempotency.Sagas.Version1_Aggregates.GroupCheckouts;

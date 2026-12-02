@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using Core.EntityFramework.Extensions;
 using Core.Events;
 using Core.Reflection;

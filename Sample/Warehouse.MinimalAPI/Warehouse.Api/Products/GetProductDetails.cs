@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Warehouse.Api.Core.Primitives;
 using Warehouse.Api.Core.Queries;
 

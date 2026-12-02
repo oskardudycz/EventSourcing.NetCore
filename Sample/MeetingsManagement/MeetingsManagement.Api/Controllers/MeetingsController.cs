@@ -24,7 +24,7 @@ public class MeetingsController(ICommandBus commandBus, IQueryBus queryBus): Con
     }
 
     [HttpPost]
-    public async Task<IActionResult> Post([FromBody]CreateMeeting command)
+    public async Task<IActionResult> Post([FromBody] CreateMeeting command)
     {
         await commandBus.Send(command);
 
@@ -32,7 +32,7 @@ public class MeetingsController(ICommandBus commandBus, IQueryBus queryBus): Con
     }
 
     [HttpPost("{id}/schedule")]
-    public async Task<IActionResult> Post(Guid id, [FromBody]DateRange occurs)
+    public async Task<IActionResult> Post(Guid id, [FromBody] DateRange occurs)
     {
         var command = new ScheduleMeeting(id, occurs);
         await commandBus.Send(command);

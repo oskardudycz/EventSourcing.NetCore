@@ -28,7 +28,7 @@ public abstract class CRUDController<TEntity>(
     protected async Task<IActionResult> UpdateAsync<TUpdateRequest>(
         TUpdateRequest request,
         CancellationToken ct
-    ) where TUpdateRequest: IUpdateRequest
+    ) where TUpdateRequest : IUpdateRequest
     {
         await Service.UpdateAsync(request, ct);
 

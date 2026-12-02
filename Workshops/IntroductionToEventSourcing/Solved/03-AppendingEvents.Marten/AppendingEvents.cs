@@ -1,10 +1,11 @@
-using Shouldly;
 using IntroductionToEventSourcing.AppendingEvents.Tools;
-using Marten;
-using Xunit;
 using IntroductionToEventSourcing.Tools;
+using Marten;
+using Shouldly;
+using Xunit;
 
 namespace IntroductionToEventSourcing.AppendingEvents;
+
 using static ShoppingCartEvent;
 
 // EVENTS
@@ -36,7 +37,7 @@ public abstract record ShoppingCartEvent
     ): ShoppingCartEvent;
 
     // This won't allow external inheritance
-    private ShoppingCartEvent(){}
+    private ShoppingCartEvent() { }
 }
 
 // VALUE OBJECTS

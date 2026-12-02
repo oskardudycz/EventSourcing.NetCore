@@ -1,4 +1,4 @@
-﻿using Core.ElasticSearch.Repository;
+using Core.ElasticSearch.Repository;
 using Core.Events;
 using Core.KurrentDB.Events;
 using Elastic.Clients.Elasticsearch;

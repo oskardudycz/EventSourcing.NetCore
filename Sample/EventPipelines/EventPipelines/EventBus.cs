@@ -1,17 +1,17 @@
-﻿using System.Collections;
+using System.Collections;
 
 namespace EventPipelines;
 
 public interface IEventBus
 {
-    Task Publish(object @event, CancellationToken ct);
+    public Task Publish(object @event, CancellationToken ct);
 }
 
 public interface IEventHandler
 {
-    Type CanHandle { get; }
+    public Type CanHandle { get; }
 
-    ValueTask<object?> Handle(object @event, CancellationToken ct);
+    public ValueTask<object?> Handle(object @event, CancellationToken ct);
 }
 
 public interface IEventHandler<in TEvent>: IEventHandler
@@ -24,7 +24,7 @@ public interface IEventHandler<in TEvent>: IEventHandler
         return @event;
     }
 
-    ValueTask Handle(TEvent @event, CancellationToken ct);
+    public ValueTask Handle(TEvent @event, CancellationToken ct);
 }
 
 public class EventHandlerWrapper<TEvent>: IEventHandler<TEvent>
@@ -49,14 +49,14 @@ public class EventHandlerWrapper<TEvent>: IEventHandler<TEvent>
         handler(@event, ct);
 }
 
-public interface IEventTransformation<in TEvent, TTransformedEvent> : IEventHandler
+public interface IEventTransformation<in TEvent, TTransformedEvent>: IEventHandler
 {
     Type IEventHandler.CanHandle => typeof(TEvent);
 
     async ValueTask<object?> IEventHandler.Handle(object @event, CancellationToken ct) =>
         await Handle((TEvent)@event, ct);
 
-    ValueTask<TTransformedEvent> Handle(TEvent @event, CancellationToken ct);
+    public ValueTask<TTransformedEvent> Handle(TEvent @event, CancellationToken ct);
 }
 
 
@@ -93,7 +93,7 @@ public class EventTransformationWrapper<TEvent>: EventTransformationWrapper<TEve
     }
 }
 
-public interface IEventFilter<in TEvent> : IEventHandler
+public interface IEventFilter<in TEvent>: IEventHandler
 {
     Type IEventHandler.CanHandle => typeof(TEvent);
 
@@ -104,7 +104,7 @@ public interface IEventFilter<in TEvent> : IEventHandler
         return matches ? @event : null;
     }
 
-    ValueTask<bool> Handle(TEvent @event, CancellationToken ct);
+    public ValueTask<bool> Handle(TEvent @event, CancellationToken ct);
 }
 
 public class EventFilterWrapper<TEvent>: IEventFilter<TEvent>
@@ -153,7 +153,7 @@ public class EventBus: IEventBus
         {
             var result = await handler.Handle(@event, ct);
 
-            if(result == null)
+            if (result == null)
                 break;
 
             if (result == @event)

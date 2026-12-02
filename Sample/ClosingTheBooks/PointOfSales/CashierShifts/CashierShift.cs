@@ -72,5 +72,5 @@ public abstract record CashierShiftEvent
         DateTimeOffset ClosedAt
     ): CashierShiftEvent;
 
-    private CashierShiftEvent(){}
+    private CashierShiftEvent() { }
 }

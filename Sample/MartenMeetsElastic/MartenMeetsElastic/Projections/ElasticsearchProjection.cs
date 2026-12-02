@@ -2,10 +2,10 @@ using Core.ElasticSearch.Indices;
 using Core.Reflection;
 using Elastic.Clients.Elasticsearch;
 using Elastic.Clients.Elasticsearch.QueryDsl;
-using Marten;
 using JasperFx.Events;
 using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
+using Marten;
 using Marten.Subscriptions;
 using Polly;
 

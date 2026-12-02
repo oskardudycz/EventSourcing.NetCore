@@ -8,11 +8,11 @@ using GroupCheckoutCommand = Idempotency.Sagas.Version1_Aggregates.GroupCheckout
 
 namespace Idempotency.Sagas.Version1_Aggregates;
 
-using static GuestStayAccountEvent;
-using static GuestStayAccountCommand;
-using static GroupCheckoutsConfig;
-using static GuestStayAccountsConfig;
 using static GroupCheckoutCommand;
+using static GroupCheckoutsConfig;
+using static GuestStayAccountCommand;
+using static GuestStayAccountEvent;
+using static GuestStayAccountsConfig;
 
 public class BusinessProcessTests
 {

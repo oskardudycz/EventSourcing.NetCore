@@ -1,4 +1,4 @@
-﻿using Idempotency.Core;
+using Idempotency.Core;
 using Database = Idempotency.Core.Database;
 
 namespace Idempotency.Sagas.Version2_ImmutableEntities.GroupCheckouts;
@@ -11,7 +11,7 @@ public class GroupCheckOutFacade(Database database, EventStore eventStore)
     {
         if (await database.Get<GroupCheckOut>(command.GroupCheckoutId, ct) != null)
             return;
-        
+
         var @event = GroupCheckOut.Initiate(
             command.GroupCheckoutId,
             command.ClerkId,

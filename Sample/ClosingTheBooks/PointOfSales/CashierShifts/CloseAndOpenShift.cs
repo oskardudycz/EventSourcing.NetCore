@@ -2,9 +2,9 @@ using Marten;
 
 namespace PointOfSales.CashierShifts;
 
-using static CashierShiftEvent;
 using static CashierShiftCommand;
 using static CashierShiftDecider;
+using static CashierShiftEvent;
 using CommandResult = (CashierShiftId StreamId, CashierShiftEvent[] Events);
 
 public record CloseAndOpenCommand(
@@ -26,9 +26,7 @@ public static class CloseAndOpenShift
         var openResult = Decide(new OpenShift(currentShiftId, cashierId, now), currentShift);
 
         // double check if it was actually
-        var opened = openResult.OfType<ShiftOpened>().SingleOrDefault();
-        if (opened == null)
-            throw new InvalidOperationException("Cannot open new shift!");
+        var opened = openResult.OfType<ShiftOpened>().SingleOrDefault() ?? throw new InvalidOperationException("Cannot open new shift!");
 
         return ((currentShiftId, closingResult), (opened.CashierShiftId, openResult));
     }

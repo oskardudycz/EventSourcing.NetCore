@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Data;
-using Dapper;
 using System.Text.Json;
+using Dapper;
 using Npgsql;
 
 namespace EventStoreBasics;

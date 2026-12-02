@@ -1,8 +1,8 @@
 using System.Linq.Expressions;
 using Dapper;
 using Dapper.Contrib.Extensions;
-using Shouldly;
 using Npgsql;
+using Shouldly;
 using SimpleMigrations;
 using SimpleMigrations.DatabaseProvider;
 using Tools.Tools;

@@ -1,10 +1,10 @@
 using Core.Testing.Fixtures;
-using JasperFx.Events.Projections;
-using Shouldly;
 using JasperFx;
 using JasperFx.Events;
+using JasperFx.Events.Projections;
 using Marten.Events.Projections;
 using Marten.Integration.Tests.TestsInfrastructure;
+using Shouldly;
 using Xunit;
 
 namespace Marten.Integration.Tests.EventStore.Aggregate.OutOfOrder;
@@ -45,7 +45,8 @@ public class OutOfOrderProjectionsTest(PostgresContainerFixture postgres): Marte
                 return;
 
             Issues[@event.IssueId] = Issues[@event.IssueId]
-                with {Description = @event.Description};
+                with
+            { Description = @event.Description };
         }
     }
 

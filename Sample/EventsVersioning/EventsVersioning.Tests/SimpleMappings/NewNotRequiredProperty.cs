@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Shouldly;
 using V1 = ECommerce.V1;
 

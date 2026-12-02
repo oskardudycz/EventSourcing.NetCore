@@ -1,4 +1,4 @@
-﻿using Core.Events;
+using Core.Events;
 using Core.KurrentDB.Serialization;
 using Core.Projections;
 using KurrentDB.Client;

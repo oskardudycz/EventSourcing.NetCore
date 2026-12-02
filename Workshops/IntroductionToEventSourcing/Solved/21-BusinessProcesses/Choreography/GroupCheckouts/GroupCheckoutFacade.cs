@@ -1,11 +1,11 @@
-﻿using BusinessProcesses.Choreography.GuestStayAccounts;
+using BusinessProcesses.Choreography.GuestStayAccounts;
 using BusinessProcesses.Core;
 
 namespace BusinessProcesses.Choreography.GroupCheckouts;
 
 using static GroupCheckoutCommand;
-using static GuestStayAccountEvent;
 using static GuestStayAccountCommand;
+using static GuestStayAccountEvent;
 
 public class GroupCheckOutFacade(EventStore eventStore)
 {
@@ -37,7 +37,7 @@ public class GroupCheckOutFacade(EventStore eventStore)
         var events =
             groupCheckout.RecordGuestCheckoutCompletion(guestCheckedOut.GuestStayId, guestCheckedOut.CheckedOutAt);
 
-        await eventStore.AppendToStream(groupCheckout.Id.ToString(), [..events], ct);
+        await eventStore.AppendToStream(groupCheckout.Id.ToString(), [.. events], ct);
     }
 
     public async ValueTask GuestCheckOutFailed(GuestCheckOutFailed checkOutFailed, CancellationToken ct = default)
@@ -49,7 +49,7 @@ public class GroupCheckOutFacade(EventStore eventStore)
 
         var events = groupCheckout.RecordGuestCheckoutFailure(checkOutFailed.GuestStayId, checkOutFailed.FailedAt);
 
-        await eventStore.AppendToStream(groupCheckout.Id.ToString(), [..events], ct);
+        await eventStore.AppendToStream(groupCheckout.Id.ToString(), [.. events], ct);
     }
 
     private async ValueTask<GroupCheckOut> GetGroupCheckOut(Guid guestStayId, CancellationToken ct)

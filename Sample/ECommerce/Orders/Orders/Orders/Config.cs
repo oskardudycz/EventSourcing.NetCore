@@ -17,6 +17,7 @@ using Orders.Shipments.SendingPackage;
 using Orders.ShoppingCarts.FinalizingCart;
 
 namespace Orders.Orders;
+
 using static OrderEvent;
 using static TimeHasPassed;
 

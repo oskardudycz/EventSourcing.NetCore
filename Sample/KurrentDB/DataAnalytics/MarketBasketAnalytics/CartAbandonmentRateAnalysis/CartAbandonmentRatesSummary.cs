@@ -1,4 +1,4 @@
-﻿using MarketBasketAnalytics.Carts;
+using MarketBasketAnalytics.Carts;
 
 namespace MarketBasketAnalytics.CartAbandonmentRateAnalysis
 {

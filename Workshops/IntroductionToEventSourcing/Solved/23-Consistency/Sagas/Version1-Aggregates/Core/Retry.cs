@@ -1,4 +1,4 @@
-﻿using Polly;
+using Polly;
 using Polly.Retry;
 
 namespace Consistency.Sagas.Version1_Aggregates.Core;

@@ -1,9 +1,10 @@
-using Shouldly;
 using IntroductionToEventSourcing.GettingStateFromEvents.Tools;
 using Marten;
+using Shouldly;
 using Xunit;
 
 namespace IntroductionToEventSourcing.GettingStateFromEvents.Immutable.SingleApply;
+
 using static ShoppingCartEvent;
 
 // EVENTS
@@ -35,7 +36,7 @@ public abstract record ShoppingCartEvent
     ): ShoppingCartEvent;
 
     // This won't allow external inheritance
-    private ShoppingCartEvent(){}
+    private ShoppingCartEvent() { }
 }
 
 // VALUE OBJECTS
@@ -107,7 +108,7 @@ public record ShoppingCart(
             _ => this
         };
 
-    private ShoppingCart(): this(Guid.Empty, Guid.Empty, ShoppingCartStatus.Pending, []) {} // Let's make Marten happy
+    private ShoppingCart() : this(Guid.Empty, Guid.Empty, ShoppingCartStatus.Pending, []) { } // Let's make Marten happy
 }
 
 public enum ShoppingCartStatus

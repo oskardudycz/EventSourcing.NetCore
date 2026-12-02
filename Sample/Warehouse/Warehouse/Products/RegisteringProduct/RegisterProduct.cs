@@ -1,4 +1,4 @@
-﻿using Warehouse.Core.Commands;
+using Warehouse.Core.Commands;
 using Warehouse.Products.Primitives;
 
 namespace Warehouse.Products.RegisteringProduct;
@@ -27,7 +27,7 @@ internal class HandleRegisterProduct(
 
 public record RegisterProduct
 {
-    public Guid ProductId { get;}
+    public Guid ProductId { get; }
 
     public SKU SKU { get; }
 
@@ -45,10 +45,14 @@ public record RegisterProduct
 
     public static RegisterProduct Create(Guid? id, string? sku, string? name, string? description)
     {
-        if (!id.HasValue || id == Guid.Empty) throw new ArgumentOutOfRangeException(nameof(id));
-        if (string.IsNullOrEmpty(sku)) throw new ArgumentOutOfRangeException(nameof(sku));
-        if (string.IsNullOrEmpty(name)) throw new ArgumentOutOfRangeException(nameof(name));
-        if (description is "") throw new ArgumentOutOfRangeException(nameof(name));
+        if (!id.HasValue || id == Guid.Empty)
+            throw new ArgumentOutOfRangeException(nameof(id));
+        if (string.IsNullOrEmpty(sku))
+            throw new ArgumentOutOfRangeException(nameof(sku));
+        if (string.IsNullOrEmpty(name))
+            throw new ArgumentOutOfRangeException(nameof(name));
+        if (description is "")
+            throw new ArgumentOutOfRangeException(nameof(name));
 
         return new RegisterProduct(id.Value, SKU.Create(sku), name, description);
     }

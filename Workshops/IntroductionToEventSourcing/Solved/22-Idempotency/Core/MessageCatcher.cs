@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Shouldly;
 
 namespace Idempotency.Core;

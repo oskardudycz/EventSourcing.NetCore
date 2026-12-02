@@ -41,11 +41,11 @@ public static class TelemetryExtensions
                     metrics.AddAspNetCoreInstrumentation()
                         .AddHttpClientInstrumentation()
                         .AddRuntimeInstrumentation()
-                        // .SetResourceBuilder(
-                        //     ResourceBuilder.CreateDefault()
-                        //         .AddService(serviceName)
-                        //         .AddTelemetrySdk()
-                        // )
+                // .SetResourceBuilder(
+                //     ResourceBuilder.CreateDefault()
+                //         .AddService(serviceName)
+                //         .AddTelemetrySdk()
+                // )
                 )
             )
             .WithTracing(tracing =>
@@ -113,13 +113,13 @@ public class OpenTelemetryOptions
 
     public OpenTelemetryOptions WithTracing(Func<TracerProviderBuilder, TracerProviderBuilder> configure)
     {
-        this.ConfigureTracerProvider = configure;
+        ConfigureTracerProvider = configure;
         return this;
     }
 
     public OpenTelemetryOptions WithMetrics(Func<MeterProviderBuilder, MeterProviderBuilder> configure)
     {
-        this.ConfigureMeterProvider = configure;
+        ConfigureMeterProvider = configure;
         return this;
     }
 

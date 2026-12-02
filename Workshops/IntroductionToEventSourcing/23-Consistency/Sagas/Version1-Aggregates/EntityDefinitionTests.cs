@@ -8,9 +8,9 @@ using Database = Consistency.Core.Database;
 
 namespace Consistency.Sagas.Version1_Aggregates;
 
-using static GuestStayAccountEvent;
-using static GuestStayAccountCommand;
 using static GroupCheckoutCommand;
+using static GuestStayAccountCommand;
+using static GuestStayAccountEvent;
 
 public class EntityDefinitionTests
 {

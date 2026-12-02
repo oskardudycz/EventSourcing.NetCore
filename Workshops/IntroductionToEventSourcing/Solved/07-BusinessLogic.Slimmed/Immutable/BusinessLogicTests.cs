@@ -4,9 +4,9 @@ using Xunit;
 
 namespace IntroductionToEventSourcing.BusinessLogic.Slimmed.Immutable;
 
-using static ShoppingCart.Event;
-using static ShoppingCart.Command;
 using static ShoppingCart;
+using static ShoppingCart.Command;
+using static ShoppingCart.Event;
 
 public class BusinessLogicTests
 {

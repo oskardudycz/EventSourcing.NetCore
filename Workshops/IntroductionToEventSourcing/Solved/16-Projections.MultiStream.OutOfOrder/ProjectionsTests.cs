@@ -1,5 +1,5 @@
-using Shouldly;
 using IntroductionToEventSourcing.Projections.MultiStream.OutOfOrder.Tools;
+using Shouldly;
 using Xunit;
 
 namespace IntroductionToEventSourcing.Projections.MultiStream.OutOfOrder;
@@ -112,12 +112,9 @@ public class PaymentVerificationProjection(Database database, EventStore eventSt
         var hasFraudCheck = item.FraudStatus != VerificationStatus.Pending;
         var hasPaymentData = item.OrderId.HasValue && item.Amount.HasValue;
 
-        if (hasPaymentData && hasMerchantCheck && hasFraudCheck)
-            item.DataQuality = DataQuality.Complete;
-        else if (hasMerchantCheck || hasFraudCheck)
-            item.DataQuality = DataQuality.Sufficient;
-        else
-            item.DataQuality = DataQuality.Partial;
+        item.DataQuality = hasPaymentData && hasMerchantCheck && hasFraudCheck
+            ? DataQuality.Complete
+            : hasMerchantCheck || hasFraudCheck ? DataQuality.Sufficient : DataQuality.Partial;
 
         if (!hasPaymentData || !hasMerchantCheck || !hasFraudCheck)
             return item;

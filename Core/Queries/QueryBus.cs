@@ -19,7 +19,7 @@ public class QueryBus(
         return activityScope.Run(
             activityName,
             (_, token) => retryPolicy.ExecuteAsync(c => queryHandler.Handle(query, c), token),
-            new StartActivityOptions { Tags = {{ TelemetryTags.QueryHandling.Query, queryName }}},
+            new StartActivityOptions { Tags = { { TelemetryTags.QueryHandling.Query, queryName } } },
             ct
         );
     }

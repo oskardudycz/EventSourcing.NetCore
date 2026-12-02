@@ -4,9 +4,9 @@ using GroupCheckoutEvent = BusinessProcesses.Version1_Aggregates.GroupCheckouts.
 
 namespace BusinessProcesses.Version2_ImmutableEntities;
 
+using static GroupCheckoutCommand;
 using static GuestStayAccountCommand;
 using static GuestStayAccountEvent;
-using static GroupCheckoutCommand;
 
 public class GuestStayFacade(EventStore eventStore)
 {
@@ -42,15 +42,15 @@ public class GuestStayFacade(EventStore eventStore)
         switch (account.CheckOut(command.Now, command.GroupCheckOutId))
         {
             case GuestCheckedOut checkedOut:
-            {
-                await eventStore.AppendToStream(command.GuestStayId.ToString(), [checkedOut], ct);
-                return;
-            }
+                {
+                    await eventStore.AppendToStream(command.GuestStayId.ToString(), [checkedOut], ct);
+                    return;
+                }
             case GuestCheckOutFailed checkOutFailed:
-            {
-                await eventStore.AppendToStream(command.GuestStayId.ToString(), [checkOutFailed], ct);
-                return;
-            }
+                {
+                    await eventStore.AppendToStream(command.GuestStayId.ToString(), [checkOutFailed], ct);
+                    return;
+                }
         }
     }
 

@@ -6,9 +6,9 @@ using Xunit;
 
 namespace BusinessProcesses.Version1_Aggregates;
 
+using static GroupCheckoutCommand;
 using static GuestStayAccountCommand;
 using static GuestStayAccountEvent;
-using static GroupCheckoutCommand;
 
 public class BusinessProcessTests
 {

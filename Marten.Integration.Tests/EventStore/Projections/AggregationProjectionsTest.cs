@@ -1,11 +1,11 @@
 using Core.Testing.Fixtures;
-using Shouldly;
 using JasperFx;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
 using Marten.Events.Aggregation;
 using Marten.Events.Projections;
 using Marten.Integration.Tests.TestsInfrastructure;
+using Shouldly;
 using Xunit;
 
 namespace Marten.Integration.Tests.EventStore.Projections;
@@ -30,7 +30,7 @@ public class AggregationProjectionsTest(PostgresContainerFixture postgres): Mart
     public class IssuesList
     {
         public string Id { get; set; } = null!;
-        public Dictionary<string, Issue> Issues { get; set;  } = new();
+        public Dictionary<string, Issue> Issues { get; set; } = new();
 
         public void Apply(IssueCreated @event)
         {
@@ -42,9 +42,9 @@ public class AggregationProjectionsTest(PostgresContainerFixture postgres): Mart
         {
             Issues[@event.IssueId] = Issues[@event.IssueId]
                 with
-                {
-                    Description = @event.Description
-                };
+            {
+                Description = @event.Description
+            };
         }
     }
 

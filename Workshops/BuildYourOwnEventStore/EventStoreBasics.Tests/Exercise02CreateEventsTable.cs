@@ -48,7 +48,7 @@ namespace EventStoreBasics.Tests;
 /// Class provides set of tests verifying if <see cref="EventStore.Init()"/> method initializes <c>Events</c> table properly.
 /// </para>
 /// </remarks>
-public class Exercise02CreateEventsTable : IAsyncLifetime
+public class Exercise02CreateEventsTable: IAsyncLifetime
 {
     private readonly PostgresSchemaProvider schemaProvider;
     private readonly EventStore eventStore;

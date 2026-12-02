@@ -1,13 +1,14 @@
 using Core.Validation;
 using KurrentDB.Client;
 using Microsoft.AspNetCore.Mvc;
-using OptimisticConcurrency.Core.KurrentDB;
 using OptimisticConcurrency.Core.Http;
+using OptimisticConcurrency.Core.KurrentDB;
 using OptimisticConcurrency.Mixed.Pricing;
-using static Microsoft.AspNetCore.Http.TypedResults;
 using static System.DateTimeOffset;
+using static Microsoft.AspNetCore.Http.TypedResults;
 
 namespace OptimisticConcurrency.Mixed.ShoppingCarts;
+
 using static ETagExtensions;
 
 public static class Api

@@ -1,4 +1,4 @@
-﻿using BusinessProcesses.Core;
+using BusinessProcesses.Core;
 using BusinessProcesses.ProcessManagers.GuestStayAccounts;
 
 namespace BusinessProcesses.ProcessManagers.GroupCheckouts;

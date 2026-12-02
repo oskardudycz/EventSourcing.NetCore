@@ -1,11 +1,11 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Warehouse.Core.Queries;
 
 public interface IQueryHandler<in T, TResult>
 {
-    ValueTask<TResult> Handle(T query, CancellationToken ct);
+    public ValueTask<TResult> Handle(T query, CancellationToken ct);
 }
 
 public static class QueryHandlerConfiguration
@@ -13,7 +13,7 @@ public static class QueryHandlerConfiguration
     public static IServiceCollection AddQueryHandler<T, TResult, TQueryHandler>(
         this IServiceCollection services,
         Func<IServiceProvider, TQueryHandler>? configure = null
-    ) where TQueryHandler: class, IQueryHandler<T, TResult>
+    ) where TQueryHandler : class, IQueryHandler<T, TResult>
     {
 
         if (configure == null)
