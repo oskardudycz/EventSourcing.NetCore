@@ -61,7 +61,7 @@ Shared skills live in `.agents/skills/<name>/SKILL.md`. That file is the canonic
 
 Codex and OpenCode read `.agents/skills/` directly. Claude Code uses the thin pointers in `.claude/commands/<name>.md`. OpenCode also has pointers in `.opencode/commands/<name>.md` for slash commands. When adding a shared skill, add both command pointers.
 
-The brainstorm, specification, planning, implementation and review workflows are copied from EventSourcing.JVM; they are shared with Ogooreck. Use them for the workflows they describe. A routine edit does not need a new specification and plan. The Ogooreck test skill is supplied by its NuGet package rather than maintained here: `.agents/skills/ogooreck-tests` is read by Codex and OpenCode, and `.claude/skills/ogooreck-tests` by Claude Code. Do not edit these installed skill bodies by hand.
+The `ogooreck-tests` skill comes from the Ogooreck NuGet package, in `.agents/skills/ogooreck-tests` and `.claude/skills/ogooreck-tests`. Do not edit it by hand.
 
 See `.agents/README.md` for hook setup, manual checks and limitations. Run hook and plugin tests from the root with:
 
