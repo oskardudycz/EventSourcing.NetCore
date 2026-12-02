@@ -138,9 +138,7 @@ public class EntityFrameworkProjection<TView, TId, TDbContext>: EntityFrameworkP
             var existingViews = await GetExistingViews(dbSet, ids, ct);
 
             foreach (var (eventEnvelope, id) in eventWithViewIds)
-            {
                 ProcessEvent(eventEnvelope, id, existingViews, dbSet);
-            }
         }, token);
 
 
@@ -154,9 +152,7 @@ public class EntityFrameworkProjection<TView, TId, TDbContext>: EntityFrameworkP
         if (result == null)
         {
             if (current != null)
-            {
                 dbSet.Remove(current);
-            }
 
             return;
         }
@@ -164,9 +160,7 @@ public class EntityFrameworkProjection<TView, TId, TDbContext>: EntityFrameworkP
         DbContext.AddOrUpdate(result);
 
         if (current == null)
-        {
             existingViews.Add(viewId(result), result);
-        }
     }
 
     protected virtual TView GetDefault() =>

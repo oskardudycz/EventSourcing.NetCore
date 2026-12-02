@@ -1,7 +1,3 @@
-using System.Diagnostics;
-using Core.OpenTelemetry;
-using Microsoft.Extensions.Logging;
-
 namespace Core.Events;
 
 public class EventBusBatchHandler(
@@ -13,9 +9,7 @@ public class EventBusBatchHandler(
     public async Task Handle(IEventEnvelope[] eventInEnvelopes, CancellationToken ct)
     {
         foreach (var @event in eventInEnvelopes)
-        {
             await HandleEvent(@event, ct).ConfigureAwait(false);
-        }
     }
 
     private async Task HandleEvent(

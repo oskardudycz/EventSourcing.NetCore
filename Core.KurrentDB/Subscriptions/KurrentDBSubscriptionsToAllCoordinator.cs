@@ -1,5 +1,4 @@
 using Core.KurrentDB.Subscriptions.Checkpoints;
-using KurrentDB.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Polly;
 

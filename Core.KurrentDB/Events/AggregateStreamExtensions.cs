@@ -22,9 +22,7 @@ public static class AggregateStreamExtensions
         );
 
         if (await readResult.ReadState.ConfigureAwait(false) == ReadState.StreamNotFound)
-        {
             return null;
-        }
 
         var aggregate = (T)Activator.CreateInstance(typeof(T), true)!;
 

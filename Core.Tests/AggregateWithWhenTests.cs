@@ -124,9 +124,7 @@ public class AggregateWithWhenTests
 
         // 3. Apply each event on the entity.
         foreach (var @event in events)
-        {
             invoice.Apply(@event);
-        }
 
         invoice.Id.ShouldBe(invoiceInitiated.Number);
         invoice.Amount.ShouldBe(invoiceInitiated.Amount);

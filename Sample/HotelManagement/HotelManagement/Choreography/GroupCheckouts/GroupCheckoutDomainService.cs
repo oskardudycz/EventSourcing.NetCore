@@ -61,9 +61,7 @@ public class GuestStayDomainService(IDocumentSession documentSession, IAsyncComm
             if (result is not null)
             {
                 foreach (var guestAccountId in @event.GuestStayIds)
-                {
                     yield return Command(new CheckOutGuest(guestAccountId, @event.GroupCheckOutId));
-                }
 
                 yield return Event(result);
             }
@@ -75,9 +73,7 @@ public class GuestStayDomainService(IDocumentSession documentSession, IAsyncComm
     public Task Handle(GuestStayAccounts.GuestCheckedOut @event, CancellationToken ct)
     {
         if (!@event.GroupCheckOutId.HasValue)
-        {
             return Task.CompletedTask;
-        }
 
         return documentSession.GetAndUpdate<GroupCheckout>(@event.GroupCheckOutId.Value.ToString(),
             groupCheckout => groupCheckout.RecordGuestCheckoutCompletion(@event.GuestStayId, @event.CheckedOutAt),
@@ -89,9 +85,7 @@ public class GuestStayDomainService(IDocumentSession documentSession, IAsyncComm
     public Task Handle(Choreography.GuestStayAccounts.GuestCheckoutFailed @event, CancellationToken ct)
     {
         if (!@event.GroupCheckOutId.HasValue)
-        {
             return Task.CompletedTask;
-        }
 
         return documentSession.GetAndUpdate<GroupCheckout>(@event.GroupCheckOutId.Value.ToString(),
             groupCheckout =>

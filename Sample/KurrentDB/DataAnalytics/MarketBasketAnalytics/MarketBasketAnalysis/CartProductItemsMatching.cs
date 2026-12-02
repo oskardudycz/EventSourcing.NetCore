@@ -82,9 +82,7 @@ public static class CartProductItemsMatching
         result[productId] -= quantity;
 
         if (result[productId] == 0)
-        {
             result.Remove(productId);
-        }
 
         return result;
     }

@@ -21,9 +21,7 @@ public static class KafkaProducerConfigExtensions
         var kafkaProducerConfig = configuration.GetRequiredConfig<KafkaProducerConfig>(DefaultConfigKey);
 
         if (connectionString == null)
-        {
             return kafkaProducerConfig;
-        }
 
         kafkaProducerConfig.ProducerConfig ??= new ProducerConfig();
         kafkaProducerConfig.ProducerConfig.BootstrapServers = connectionString;

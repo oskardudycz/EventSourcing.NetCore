@@ -8,7 +8,6 @@ using JasperFx.Events;
 using JasperFx.Events.Daemon;
 using JasperFx.OpenTelemetry;
 using Marten;
-using Marten.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -83,9 +82,7 @@ public static class MartenConfigExtensions
         }
 
         if (useExternalBus)
-        {
             services.AddMartenAsyncCommandBus();
-        }
 
         return config;
     }

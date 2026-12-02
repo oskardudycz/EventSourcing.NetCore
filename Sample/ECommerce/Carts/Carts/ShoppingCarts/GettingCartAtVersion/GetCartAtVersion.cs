@@ -13,14 +13,10 @@ public record GetCartAtVersion(
     public static GetCartAtVersion Create(Guid? cartId, long? version)
     {
         if (cartId == null || cartId == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(cartId));
-        }
 
         if (version is null or < 0)
-        {
             throw new ArgumentOutOfRangeException(nameof(version));
-        }
 
         return new GetCartAtVersion(cartId.Value, version.Value);
     }

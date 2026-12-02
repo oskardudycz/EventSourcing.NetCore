@@ -16,9 +16,7 @@ public static class RecordAgentResponseEndpoint
     )
     {
         if (incident.Status == IncidentStatus.Closed)
-        {
             throw new InvalidOperationException("Incident is already closed");
-        }
 
         var response = new IncidentResponse.FromAgent(
             command.AgentId, command.Content, command.VisibleToCustomer

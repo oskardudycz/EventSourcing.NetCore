@@ -13,9 +13,7 @@ public class ExpectedResourceVersionProvider: IExpectedResourceVersionProvider
     public bool TrySet(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
-        {
             return false;
-        }
 
         Value = value;
         return true;
@@ -36,9 +34,7 @@ public class NextResourceVersionProvider: INextResourceVersionProvider
     public bool TrySet(string newValue)
     {
         if (string.IsNullOrWhiteSpace(newValue))
-        {
             return false;
-        }
 
         Value = newValue;
         return true;

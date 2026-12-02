@@ -11,9 +11,7 @@ public record CompletePayment(
     public static CompletePayment Create(Guid? paymentId)
     {
         if (paymentId == null || paymentId == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(paymentId));
-        }
 
         return new CompletePayment(paymentId.Value);
     }

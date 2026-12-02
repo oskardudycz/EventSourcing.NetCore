@@ -20,9 +20,7 @@ public class Result<TSuccess, TError>
     public Result(Maybe<TSuccess> success, Maybe<TError> error)
     {
         if (!success.IsPresent && !error.IsPresent)
-        {
             throw new ArgumentOutOfRangeException(nameof(error));
-        }
 
         Success = success;
         Error = error;
@@ -34,14 +32,10 @@ public class Result<TSuccess, TError>
     )
     {
         if (Success.IsPresent)
-        {
             return mapSuccess(Success.GetOrThrow());
-        }
 
         if (Error.IsPresent)
-        {
             return mapFailure(Error.GetOrThrow());
-        }
 
         throw new Exception("That should never happen!");
     }
@@ -49,14 +43,10 @@ public class Result<TSuccess, TError>
     public object FlatMap()
     {
         if (Success.IsPresent)
-        {
             return Success.GetOrThrow()!;
-        }
 
         if (Error.IsPresent)
-        {
             return Error.GetOrThrow()!;
-        }
 
         throw new Exception("That should never happen!");
     }

@@ -1,6 +1,4 @@
-using Core.Configuration;
 using Core.EntityFramework.Projections;
-using Core.KurrentDB.Subscriptions.Checkpoints;
 using ECommerce.Pricing;
 using ECommerce.ShoppingCarts;
 using ECommerce.Storage;
@@ -51,9 +49,7 @@ public static class Configuration
         var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development";
 
         if (environment != "Development")
-        {
             return;
-        }
 
         using var scope = serviceProvider.CreateScope();
         using var dbContext = scope.ServiceProvider.GetRequiredService<ECommerceDbContext>();

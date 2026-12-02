@@ -5,7 +5,6 @@ using Core.Events;
 using Core.KurrentDB;
 using Core.KurrentDB.Commands;
 using Core.KurrentDB.Events;
-using Core.KurrentDB.Subscriptions;
 using Core.OpenTelemetry;
 using Core.Testing;
 using Core.Testing.Fixtures;

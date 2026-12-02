@@ -33,17 +33,13 @@ public class KurrentDBContainerFixture: IAsyncLifetime
         }
 
         foreach (var variable in connectionStringVariables)
-        {
             Environment.SetEnvironmentVariable(variable, ConnectionString);
-        }
     }
 
     public async ValueTask DisposeAsync()
     {
         if (container != null)
-        {
             await container.DisposeAsync().ConfigureAwait(false);
-        }
     }
 
     private static string Image =>

@@ -20,9 +20,7 @@ public class Either<TLeft, TRight>
     public Either(Maybe<TLeft> left, Maybe<TRight> right)
     {
         if (!left.IsPresent && !right.IsPresent)
-        {
             throw new ArgumentOutOfRangeException(nameof(right));
-        }
 
         Left = left;
         Right = right;
@@ -34,14 +32,10 @@ public class Either<TLeft, TRight>
     )
     {
         if (Left.IsPresent)
-        {
             return mapLeft(Left.GetOrThrow());
-        }
 
         if (Right.IsPresent)
-        {
             return mapRight(Right.GetOrThrow());
-        }
 
         throw new Exception("That should never happen!");
     }
@@ -74,9 +68,7 @@ public static class EitherExtensions
     )
     {
         if (value.Left == null && value.Right == null)
-        {
             throw new ArgumentOutOfRangeException(nameof(value), "One of values needs to be set");
-        }
 
         return value;
     }
@@ -92,14 +84,10 @@ public static class EitherExtensions
         var (left, right) = value.AssertAnyDefined();
 
         if (left.HasValue)
-        {
             return mapLeft(left.Value);
-        }
 
         if (right.HasValue)
-        {
             return mapRight(right.Value);
-        }
 
         throw new Exception("That should never happen!");
     }

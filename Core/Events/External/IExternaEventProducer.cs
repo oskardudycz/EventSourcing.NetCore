@@ -16,8 +16,6 @@ public class EventBusDecoratorWithExternalProducer(
         await eventBus.Publish(eventEnvelope, ct).ConfigureAwait(false);
 
         if (eventEnvelope.Data is IExternalEvent)
-        {
             await externalEventProducer.Publish(eventEnvelope, ct).ConfigureAwait(false);
-        }
     }
 }

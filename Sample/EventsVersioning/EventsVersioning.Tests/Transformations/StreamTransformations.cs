@@ -39,18 +39,14 @@ public class MergeEvents
             var eventData = events[i];
 
             if (eventData.EventType != "product_item_added_v1")
-            {
                 break;
-            }
 
             var correlationId = JsonSerializer
                 .Deserialize<EventMetadata>(eventData.MetaData)!
                 .CorrelationId;
 
             if (correlationId != cartInitializedCorrelationId)
-            {
                 break;
-            }
 
             productItemsAdded.Add(eventData);
             i++;
@@ -103,9 +99,7 @@ public class MergeEvents
         public List<EventData> Transform(List<EventData> events)
         {
             if (!jsonTransformations.Any())
-            {
                 return events;
-            }
 
             var result = jsonTransformations
                 .Aggregate(events, (current, transform) => transform(current));
@@ -170,9 +164,7 @@ public class MergeEvents
             var eventType = typeof(TEvent);
 
             foreach (var typeName in typeNames)
-            {
                 mappings.Add(typeName, eventType);
-            }
 
             return this;
         }

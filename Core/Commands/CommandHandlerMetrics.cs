@@ -37,14 +37,10 @@ public class CommandHandlerMetrics: IDisposable
         var tags = new TagList { { TelemetryTags.Commands.CommandType, commandType } };
 
         if (activeEventHandlingCounter.Enabled)
-        {
             activeEventHandlingCounter.Add(1, tags);
-        }
 
         if (totalCommandsNumber.Enabled)
-        {
             totalCommandsNumber.Add(1, tags);
-        }
 
         return timeProvider.GetTimestamp();
     }
@@ -57,14 +53,10 @@ public class CommandHandlerMetrics: IDisposable
             : default;
 
         if (activeEventHandlingCounter.Enabled)
-        {
             activeEventHandlingCounter.Add(-1, tags);
-        }
 
         if (!eventHandlingDuration.Enabled)
-        {
             return;
-        }
 
         var elapsed = timeProvider.GetElapsedTime(startingTimestamp);
 

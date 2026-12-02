@@ -34,9 +34,7 @@ public abstract class ElasticsearchProjection: SubscriptionBase
             //TODO: Add poly!
             var existsResponse = await ElasticsearchClient.Indices.ExistsAsync(IndexName, ct);
             if (!existsResponse.Exists)
-            {
                 await SetupMapping(ElasticsearchClient);
-            }
 
             var events = eventRange.Events
                 .Where(@event => handledEventTypes.Contains(@event.EventType))

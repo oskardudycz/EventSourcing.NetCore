@@ -38,9 +38,7 @@ public static class ShoppingCartDetailsProjection
     public static void Handle(ShoppingCartDetails view, EventEnvelope<ProductItemAddedToShoppingCart> eventEnvelope)
     {
         if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
-        {
             return;
-        }
 
         var productItem = eventEnvelope.Data.ProductItem;
         var existingProductItem = view.ProductItems
@@ -67,22 +65,16 @@ public static class ShoppingCartDetailsProjection
     public static void Handle(ShoppingCartDetails view, EventEnvelope<ProductItemRemovedFromShoppingCart> eventEnvelope)
     {
         if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
-        {
             return;
-        }
 
         var productItem = eventEnvelope.Data.ProductItem;
         var existingProductItem = view.ProductItems
             .Single(x => x.ProductId == productItem.ProductId);
 
         if (existingProductItem.Quantity == productItem.Quantity)
-        {
             view.ProductItems.Remove(existingProductItem);
-        }
         else
-        {
             existingProductItem.Quantity -= productItem.Quantity;
-        }
 
         view.Version++;
         view.LastProcessedPosition = eventEnvelope.Metadata.LogPosition;
@@ -91,9 +83,7 @@ public static class ShoppingCartDetailsProjection
     public static void Handle(ShoppingCartDetails view, EventEnvelope<ShoppingCartConfirmed> eventEnvelope)
     {
         if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
-        {
             return;
-        }
 
         view.Status = ShoppingCartStatus.Confirmed;
         view.Version++;
@@ -103,9 +93,7 @@ public static class ShoppingCartDetailsProjection
     public static void Handle(ShoppingCartDetails view, EventEnvelope<ShoppingCartCanceled> eventEnvelope)
     {
         if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
-        {
             return;
-        }
 
         view.Status = ShoppingCartStatus.Canceled;
         view.Version++;

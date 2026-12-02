@@ -16,9 +16,7 @@ public static class AcknowledgeResolutionEndpoint
     )
     {
         if (incident.Status is not IncidentStatus.Resolved)
-        {
             throw new InvalidOperationException("Only resolved incident can be acknowledged");
-        }
 
         return (Ok(), [new ResolutionAcknowledgedByCustomer(incident.Id, command.CustomerId, now)]);
     }

@@ -26,9 +26,7 @@ public class TestDbContextFactory: IDesignTimeDbContextFactory<TestDbContext>
         var optionsBuilder = new DbContextOptionsBuilder<TestDbContext>();
 
         if (optionsBuilder.IsConfigured)
-        {
             return new TestDbContext(optionsBuilder.Options);
-        }
 
         //Called by parameterless ctor Usually Migrations
         var environmentName = Environment.GetEnvironmentVariable("EnvironmentName") ?? "Development";

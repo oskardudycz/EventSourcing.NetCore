@@ -3,8 +3,6 @@ using Elastic.Clients.Elasticsearch;
 using JasperFx.Events;
 using JasperFx.Events.Daemon;
 using Marten;
-using Marten.Events.Daemon;
-using Weasel.Core;
 
 namespace MartenMeetsElastic.Tests;
 

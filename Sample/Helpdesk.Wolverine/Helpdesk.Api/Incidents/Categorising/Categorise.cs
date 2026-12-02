@@ -20,9 +20,7 @@ public static class CategoriseEndpoint
     )
     {
         if (incident.Status == IncidentStatus.Closed)
-        {
             throw new InvalidOperationException("Incident is already closed");
-        }
 
         return (Ok(), [new IncidentCategorised(incidentId, request.Category, agentId, now)]);
     }

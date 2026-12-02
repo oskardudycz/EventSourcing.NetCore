@@ -147,30 +147,22 @@ public class EventBus: IEventBus
         var eventType = @event.GetType();
 
         if (!handlers.TryGetValue(eventType, out var eventHandlers))
-        {
             return;
-        }
 
         foreach (var handler in eventHandlers)
         {
             var result = await handler.Handle(@event, ct);
 
             if (result == null)
-            {
                 break;
-            }
 
             if (result == @event)
-            {
                 continue;
-            }
 
             if (result is IEnumerable enumerable)
             {
                 foreach (var newEvent in enumerable)
-                {
                     await Publish(newEvent, ct);
-                }
                 return;
             }
             await Publish(result, ct);

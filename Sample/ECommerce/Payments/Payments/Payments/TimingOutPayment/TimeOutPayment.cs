@@ -11,14 +11,10 @@ public record TimeOutPayment(
     public static TimeOutPayment Create(Guid? paymentId, DateTime? timedOutAt)
     {
         if (paymentId == null || paymentId == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(paymentId));
-        }
 
         if (timedOutAt == null || timedOutAt == default(DateTime))
-        {
             throw new ArgumentOutOfRangeException(nameof(timedOutAt));
-        }
 
         return new TimeOutPayment(paymentId.Value, timedOutAt.Value);
     }

@@ -1,4 +1,3 @@
-using Core.Events;
 using Core.KurrentDB.Subscriptions.Checkpoints;
 using KurrentDB.Client;
 
@@ -31,9 +30,7 @@ public class EventsBatchCheckpointer(
         var lastPosition = events.LastOrDefault().OriginalPosition?.CommitPosition;
 
         if (!lastPosition.HasValue)
-        {
             return new StoreResult.Ignored();
-        }
 
         await eventsBatchProcessor.Handle(events, options, ct)
             .ConfigureAwait(false);

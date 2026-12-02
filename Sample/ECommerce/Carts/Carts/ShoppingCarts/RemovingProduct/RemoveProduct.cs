@@ -12,9 +12,7 @@ public record RemoveProduct(
     public static RemoveProduct Create(Guid cartId, PricedProductItem productItem)
     {
         if (cartId == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(cartId));
-        }
 
         return new RemoveProduct(cartId, productItem);
     }

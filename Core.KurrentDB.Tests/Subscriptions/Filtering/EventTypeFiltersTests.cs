@@ -1,6 +1,5 @@
 using Core.Events;
 using Core.KurrentDB.Subscriptions.Checkpoints;
-using Core.KurrentDB.Subscriptions.Filtering;
 using Shouldly;
 using Xunit;
 

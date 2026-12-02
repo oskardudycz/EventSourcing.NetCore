@@ -16,14 +16,10 @@ public record CancelOrder(
     public static CancelOrder Create(Guid? orderId, OrderCancellationReason? cancellationReason)
     {
         if (!orderId.HasValue)
-        {
             throw new ArgumentNullException(nameof(orderId));
-        }
 
         if (!cancellationReason.HasValue)
-        {
             throw new ArgumentNullException(nameof(cancellationReason));
-        }
 
         return new CancelOrder(orderId.Value, cancellationReason.Value);
     }

@@ -95,7 +95,7 @@ internal static class ParameterExtensions
         }
     }
 
-    private class ResourceBuilder
+    private static class ResourceBuilder
     {
         public static IResourceBuilder<T> Create<T>(T resource, IDistributedApplicationBuilder distributedApplicationBuilder) where T : IResource
         {

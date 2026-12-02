@@ -1,7 +1,6 @@
 using Core.KurrentDB.Subscriptions.Checkpoints;
 using Core.KurrentDB.Subscriptions.Checkpoints.Postgres;
 using Core.Testing.Fixtures;
-using Npgsql;
 using Xunit;
 
 using static Core.KurrentDB.Subscriptions.Checkpoints.ISubscriptionCheckpointRepository;

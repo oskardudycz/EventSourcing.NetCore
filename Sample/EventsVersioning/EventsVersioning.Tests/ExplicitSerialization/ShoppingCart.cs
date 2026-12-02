@@ -15,14 +15,10 @@ public abstract class StronglyTypedValue<T>(T value): IEquatable<StronglyTypedVa
     public bool Equals(StronglyTypedValue<T>? other)
     {
         if (other is null)
-        {
             return false;
-        }
 
         if (ReferenceEquals(this, other))
-        {
             return true;
-        }
 
         return EqualityComparer<T>.Default.Equals(Value, other.Value);
     }
@@ -30,19 +26,13 @@ public abstract class StronglyTypedValue<T>(T value): IEquatable<StronglyTypedVa
     public override bool Equals(object? obj)
     {
         if (obj is null)
-        {
             return false;
-        }
 
         if (ReferenceEquals(this, obj))
-        {
             return true;
-        }
 
         if (obj.GetType() != GetType())
-        {
             return false;
-        }
 
         return Equals((StronglyTypedValue<T>)obj);
     }
@@ -68,9 +58,7 @@ public class ClientId: StronglyTypedValue<Guid>
     public static ClientId Parse(string? value)
     {
         if (!Guid.TryParse(value, out var guidValue) || guidValue == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(value));
-        }
 
         return new ClientId(guidValue);
     }
@@ -87,9 +75,7 @@ public class ProductId: StronglyTypedValue<Guid>
     public static ProductId Parse(string? value)
     {
         if (!Guid.TryParse(value, out var guidValue) || guidValue == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(value));
-        }
 
         return new ProductId(guidValue);
     }
@@ -108,9 +94,7 @@ public class ShoppingCartId: StronglyTypedValue<Guid>
     public static ShoppingCartId Parse(string? value)
     {
         if (!Guid.TryParse(value, out var guidValue) || guidValue == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(value));
-        }
 
         return new ShoppingCartId(guidValue);
     }
@@ -187,9 +171,7 @@ public class Price(Money value): StronglyTypedValue<Money>(value)
     public static Price Parse(Money value)
     {
         if (!value.Amount.IsPositive)
-        {
             throw new ArgumentOutOfRangeException(nameof(value), "Price cannot be negative");
-        }
 
         return new Price(value);
     }

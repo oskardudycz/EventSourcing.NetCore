@@ -37,14 +37,10 @@ public class Reservation: Aggregate
         Guid seatId)
     {
         if (id == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(id));
-        }
 
         if (seatId == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(seatId));
-        }
 
         var reservationNumber = numberGenerator.Next();
 
@@ -62,14 +58,10 @@ public class Reservation: Aggregate
     public void ChangeSeat(Guid newSeatId)
     {
         if (newSeatId == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(newSeatId));
-        }
 
         if (Status != ReservationStatus.Tentative)
-        {
             throw new InvalidOperationException($"Changing seat for the reservation in '{Status}' status is not allowed.");
-        }
 
         var @event = new ReservationSeatChanged(Id, newSeatId);
 
@@ -80,9 +72,7 @@ public class Reservation: Aggregate
     public void Confirm()
     {
         if (Status != ReservationStatus.Tentative)
-        {
             throw new InvalidOperationException($"Only tentative reservation can be confirmed (current status: {Status}.");
-        }
 
         var @event = new ReservationConfirmed(Id);
 
@@ -93,9 +83,7 @@ public class Reservation: Aggregate
     public void Cancel()
     {
         if (Status != ReservationStatus.Tentative)
-        {
             throw new InvalidOperationException($"Only tentative reservation can be cancelled (current status: {Status}).");
-        }
 
         var @event = new ReservationCancelled(Id);
 

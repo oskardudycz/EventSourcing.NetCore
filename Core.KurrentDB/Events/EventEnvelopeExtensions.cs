@@ -12,9 +12,7 @@ public static class EventEnvelopeExtensions
         var eventMetadata = resolvedEvent.DeserializePropagationContext();
 
         if (eventData == null)
-        {
             return null;
-        }
 
         var metaData = new EventMetadata(
             resolvedEvent.Event.EventId.ToString(),

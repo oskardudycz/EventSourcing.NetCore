@@ -26,9 +26,7 @@ public class ShoppingCartsController: Controller
     )
     {
         if (request == null)
-        {
             throw new ArgumentNullException(nameof(request));
-        }
 
         var cartId = generateId();
 
@@ -51,9 +49,7 @@ public class ShoppingCartsController: Controller
     )
     {
         if (request == null)
-        {
             throw new ArgumentNullException(nameof(request));
-        }
 
         var command = AddProductItemToShoppingCart.From(
             id,
@@ -133,9 +129,7 @@ public class ShoppingCartsController: Controller
         var result = await query(GetCartById.From(id, eTag != null ? ToExpectedVersion(eTag) : null), ct);
 
         if (result == null)
-        {
             return NotFound();
-        }
 
         Response.TrySetETagResponseHeader(result.Version);
         return Ok(result);
