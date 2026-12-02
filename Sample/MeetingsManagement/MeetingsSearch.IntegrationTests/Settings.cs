@@ -5,6 +5,7 @@ using Xunit.v3;
 
 [assembly: Parallelization(Mode = ParallelMode.None)]
 [assembly: AssemblyFixture(typeof(MeetingsSearch.IntegrationTests.TestElasticsearch))]
+[assembly: AssemblyFixture(typeof(MeetingsSearch.IntegrationTests.Meetings.MeetingsSearchApi))]
 
 namespace MeetingsSearch.IntegrationTests;
 

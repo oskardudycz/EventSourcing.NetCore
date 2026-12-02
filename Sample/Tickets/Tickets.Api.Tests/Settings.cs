@@ -5,6 +5,7 @@ using Xunit.v3;
 
 [assembly: Parallelization(Mode = ParallelMode.None)]
 [assembly: AssemblyFixture(typeof(Tickets.Api.Tests.TestPostgres))]
+[assembly: AssemblyFixture(typeof(Tickets.Api.Tests.TicketsApi))]
 
 namespace Tickets.Api.Tests;
 

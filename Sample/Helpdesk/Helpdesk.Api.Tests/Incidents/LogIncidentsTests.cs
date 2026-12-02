@@ -10,7 +10,7 @@ using static Ogooreck.API.ApiSpecification;
 
 namespace Helpdesk.Api.Tests.Incidents;
 
-public class LogIncidentsTests(HelpdeskApi api): IClassFixture<HelpdeskApi>
+public class LogIncidentsTests(HelpdeskApi api)
 {
     private readonly Guid customerId = Guid.NewGuid();
     private readonly Contact contact = new(ContactChannel.Email, EmailAddress: "customer@example.com");

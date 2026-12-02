@@ -7,6 +7,7 @@ using Xunit.v3;
 
 [assembly: TestFramework(typeof(PointOfSales.Api.Tests.AssemblyFixture))]
 [assembly: AssemblyFixture(typeof(PointOfSales.Api.Tests.TestPostgres))]
+[assembly: AssemblyFixture(typeof(PointOfSales.Api.Tests.PointOfSalesApi))]
 
 namespace PointOfSales.Api.Tests;
 

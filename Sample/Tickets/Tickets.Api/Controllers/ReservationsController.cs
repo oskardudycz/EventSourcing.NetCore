@@ -28,9 +28,9 @@ public class ReservationsController(
         queryBus.Query<GetReservationById, ReservationDetails>(new GetReservationById(id));
 
     [HttpGet]
-    public async Task<PagedListResponse<ReservationShortInfo>> Get([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20)
+    public async Task<PagedListResponse<ReservationShortInfo>> Get([FromQuery] Guid? seatId, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20)
     {
-        var pagedList = await queryBus.Query<GetReservations, IPagedList<ReservationShortInfo>>(GetReservations.Create(pageNumber, pageSize));
+        var pagedList = await queryBus.Query<GetReservations, IPagedList<ReservationShortInfo>>(GetReservations.Create(seatId, pageNumber, pageSize));
 
         return PagedListResponse.From(pagedList);
     }

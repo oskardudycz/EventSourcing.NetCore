@@ -5,6 +5,7 @@ using Xunit.v3;
 
 [assembly: Parallelization(Mode = ParallelMode.None)]
 [assembly: AssemblyFixture(typeof(Payments.Api.Tests.TestPostgres))]
+[assembly: AssemblyFixture(typeof(Payments.Api.Tests.PaymentsApi))]
 
 namespace Payments.Api.Tests;
 

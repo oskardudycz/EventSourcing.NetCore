@@ -1,5 +1,3 @@
-using Core.Testing;
-using Ogooreck.API;
 using Orders.Api.Requests.Carts;
 using Xunit;
 using static System.Net.HttpStatusCode;
@@ -8,11 +6,8 @@ using static Orders.Api.Tests.Orders.OrderRequests;
 
 namespace Orders.Api.Tests.Orders.InitializingOrder;
 
-public class InitializeOrderTests: IDisposable
+public class InitializeOrderTests(OrdersApi api)
 {
-    private readonly ApiSpecification<Program> api = For<Program>(_ => new TestWebApplicationFactory<Program>())
-        .Use(EventStore.Marten);
-
     [Fact]
     [Trait("Category", "Acceptance")]
     public Task InitializingAnOrder_ReturnsItsLocationAndVersion() =>
@@ -43,6 +38,4 @@ public class InitializeOrderTests: IDisposable
         }
     ];
     private decimal TotalPrice => productItems.Sum(pi => pi.Quantity!.Value * pi.UnitPrice!.Value);
-
-    public void Dispose() => api.Dispose();
 }

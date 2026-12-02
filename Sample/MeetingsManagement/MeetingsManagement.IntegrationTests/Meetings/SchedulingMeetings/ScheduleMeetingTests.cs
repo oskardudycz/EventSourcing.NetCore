@@ -5,7 +5,7 @@ using static Ogooreck.API.ApiSpecification;
 
 namespace MeetingsManagement.IntegrationTests.Meetings.SchedulingMeetings;
 
-public class ScheduleMeetingTests(MeetingsApi api): IClassFixture<MeetingsApi>
+public class ScheduleMeetingTests(MeetingsApi api)
 {
     private readonly Guid meetingId = Guid.CreateVersion7();
     private const string MeetingName = "Event Sourcing Workshop";
