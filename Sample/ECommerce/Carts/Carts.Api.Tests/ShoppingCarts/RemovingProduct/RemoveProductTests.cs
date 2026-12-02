@@ -38,6 +38,11 @@ public class RemoveProductTests(ApiFixture fixture): ApiTest(fixture)
                         {
                             new
                             {
+                                ProductItem = new
+                                {
+                                    ProductId = product.ProductId!.Value,
+                                    Quantity = 5
+                                },
                                 ProductId = product.ProductId!.Value,
                                 Quantity = 5,
                                 UnitPrice = ApiFixture.UnitPrice
