@@ -37,6 +37,11 @@ public class AddProductTests(ApiFixture fixture): ApiTest(fixture)
                         {
                             new
                             {
+                                ProductItem = new
+                                {
+                                    ProductId = product.ProductId!.Value,
+                                    Quantity = 1
+                                },
                                 ProductId = product.ProductId!.Value,
                                 Quantity = 1,
                                 UnitPrice = ApiFixture.UnitPrice
