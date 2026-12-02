@@ -28,6 +28,9 @@ public static class ShoppingCartsApi
     public static TestStep GetShoppingCart(int version) =>
         Get(ctx => $"/api/ShoppingCarts/{ctx.CreatedId<Guid>()}", IfMatch(version));
 
+    public static TestStep GetCurrentShoppingCart(Guid customerId) =>
+        Get($"/customers/{customerId}/shopping-carts/current");
+
     private static RequestOptions IfMatch(int version) =>
         new() { Headers = [("If-Match", WeakETag(version))] };
 }

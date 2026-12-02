@@ -16,6 +16,9 @@
   <Folder Name="/docker/">
     <File Path="docker/docker-compose.yml" />
   </Folder>
+  <Folder Name="/ECommerce/">
+    <Project Path="ECommerce.Tests/ECommerce.Tests.csproj" />
+  </Folder>
   <Folder Name="/docs/">
     <File Path="README.md" />
   </Folder>

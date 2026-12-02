@@ -2,6 +2,7 @@
   <Project Path="Carts/Carts.Api/Carts.Api.csproj" />
   <Project Path="ECommerce.AppHost/ECommerce.AppHost.csproj" />
   <Project Path="ECommerce.ServiceDefaults/ECommerce.ServiceDefaults.csproj" />
+  <Project Path="ECommerce.Tests/ECommerce.Tests.csproj" />
   <Project Path="Orders/Orders.Api/Orders.Api.csproj" />
   <Project Path="Payments/Payments.Api/Payments.Api.csproj" />
 </Solution>

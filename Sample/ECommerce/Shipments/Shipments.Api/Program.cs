@@ -1,10 +1,10 @@
+using Bielu.AspNetCore.AsyncApi.Extensions;
 using Core;
 using Core.Exceptions;
 using Core.Kafka;
 using Core.OpenTelemetry;
 using Core.WebApi.Middlewares.ExceptionHandling;
-using Core.WebApi.Swagger;
-using Microsoft.OpenApi;
+using ECommerce.ServiceDefaults;
 using Npgsql;
 using OpenTelemetry.Trace;
 using Shipments;
@@ -12,11 +12,12 @@ using Shipments;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
-    .AddSwaggerGen(c =>
-    {
-        c.SwaggerDoc("v1", new OpenApiInfo { Title = "Shipments", Version = "v1" });
-        c.OperationFilter<MetadataOperationFilter>();
-    })
+    .AddOpenApi()
+    .AddECommerceAsyncApi(
+        "shipments",
+        "The warehouse. It sets aside products, sends packages through a fulfillment service, puts products back on sale, and answers on shipments-responses.",
+        events: ["StockReserved", "PackageWasSent", "ShipmentFailed"]
+    )
     .AddKafkaProducer()
     .AddCoreServices()
     .AddDefaultExceptionHandler(
@@ -48,12 +49,8 @@ app.UseExceptionHandler()
     .UseEndpoints(endpoints =>
     {
         endpoints.MapControllers();
-    })
-    .UseSwagger()
-    .UseSwaggerUI(c =>
-    {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Shipments V1");
-        c.RoutePrefix = string.Empty;
+        endpoints.MapAsyncApi();
+        endpoints.MapECommerceApiReference(openApiDocument: null, asyncApiDocument: "shipments");
     })
     .ConfigureShipmentsModule();
 

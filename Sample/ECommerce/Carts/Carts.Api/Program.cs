@@ -1,4 +1,6 @@
+using Bielu.AspNetCore.AsyncApi.Extensions;
 using Carts;
+using Carts.Api.CurrentShoppingCarts;
 using Core;
 using Core.Configuration;
 using Core.Exceptions;
@@ -7,9 +9,8 @@ using Core.OpenTelemetry;
 using Core.Serialization.SystemTextJson;
 using Core.WebApi.Middlewares.ExceptionHandling;
 using Core.WebApi.OptimisticConcurrency;
-using Core.WebApi.Swagger;
+using ECommerce.ServiceDefaults;
 using JasperFx;
-using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,11 +33,16 @@ builder
         ))
     .Services
     .AddNpgsqlDataSource(builder.Configuration.GetRequiredConnectionString("carts"))
-    .AddSwaggerGen(c =>
-    {
-        c.SwaggerDoc("v1", new OpenApiInfo { Title = "Carts", Version = "v1" });
-        c.OperationFilter<MetadataOperationFilter>();
-    })
+    .AddECommerceOpenApi(
+        "shopping_carts",
+        "Shopping carts",
+        "The customer's current shopping cart and its checkout"
+    )
+    .AddECommerceAsyncApi(
+        "shopping_carts",
+        "The customer's shopping cart. When the customer checks out, it publishes ShoppingCartCheckedOut for other modules.",
+        events: ["ShoppingCartCheckedOut"]
+    )
     .AddKafkaProducer()
     .AddCoreServices()
     .AddDefaultExceptionHandler(
@@ -60,14 +66,12 @@ app.UseExceptionHandler()
     .UseEndpoints(endpoints =>
     {
         endpoints.MapControllers();
+        endpoints.MapCurrentShoppingCartEndpoints();
+        endpoints.MapOpenApi();
+        endpoints.MapAsyncApi();
+        endpoints.MapECommerceApiReference(openApiDocument: "shopping_carts", asyncApiDocument: "shopping_carts");
     })
-    .UseExceptionHandler()
-    .UseSwagger()
-    .UseSwaggerUI(c =>
-    {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Carts V1");
-        c.RoutePrefix = string.Empty;
-    });
+    .UseExceptionHandler();
 
 app.Run();
 

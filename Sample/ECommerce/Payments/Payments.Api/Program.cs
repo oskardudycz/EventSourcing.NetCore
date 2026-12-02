@@ -1,3 +1,4 @@
+using Bielu.AspNetCore.AsyncApi.Extensions;
 using Core;
 using Core.Configuration;
 using Core.Exceptions;
@@ -5,10 +6,9 @@ using Core.Kafka;
 using Core.OpenTelemetry;
 using Core.WebApi.Middlewares.ExceptionHandling;
 using Core.WebApi.OptimisticConcurrency;
-using Core.WebApi.Swagger;
+using ECommerce.ServiceDefaults;
 using JasperFx;
 using Marten.Events.Daemon;
-using Microsoft.OpenApi;
 using Payments;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,11 +20,12 @@ builder.AddKafkaProducer<string, string>("kafka", settings =>
 
 builder.Services
     .AddNpgsqlDataSource(builder.Configuration.GetRequiredConnectionString("payments"))
-    .AddSwaggerGen(c =>
-    {
-        c.SwaggerDoc("v1", new OpenApiInfo { Title = "Payments", Version = "v1" });
-        c.OperationFilter<MetadataOperationFilter>();
-    })
+    .AddOpenApi()
+    .AddECommerceAsyncApi(
+        "payments",
+        "Payments through a payment provider. The customer authorizes a payment on the provider's page. The shop charges the customer later, or cancels the payment. It answers on payments-responses.",
+        events: ["PaymentAuthorized", "PaymentCaptured", "PaymentFailed"]
+    )
     .AddKafkaProducer()
     .AddCoreServices()
     .AddDefaultExceptionHandler(
@@ -57,12 +58,8 @@ app.UseExceptionHandler()
     .UseEndpoints(endpoints =>
     {
         endpoints.MapControllers();
-    })
-    .UseSwagger()
-    .UseSwaggerUI(c =>
-    {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Payments V1");
-        c.RoutePrefix = string.Empty;
+        endpoints.MapAsyncApi();
+        endpoints.MapECommerceApiReference(openApiDocument: null, asyncApiDocument: "payments");
     });
 
 app.Run();

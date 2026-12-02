@@ -1,0 +1,64 @@
+using System.Text.Json.Nodes;
+using Xunit;
+using static System.Net.HttpStatusCode;
+using static ECommerce.Tests.Documents.DocumentComparison;
+using static Ogooreck.API.ApiSpecification;
+
+namespace ECommerce.Tests.Documents;
+
+public class JvmDocumentsComparisonTests(CartsApi carts, OrdersApi orders, PaymentsApi payments, ShipmentsApi shipments)
+{
+    [Fact]
+    public Task PaymentsAsyncApiDocumentMatchesTheJvmDocument() =>
+        payments.Given()
+            .When(Get("/asyncapi/payments.json"))
+            .Then([
+                ExpectResponse(OK, Body<JsonNode>(document =>
+                    AsyncApiShouldMatch(document, JvmDocuments.Read("asyncapi-payments.json"))))
+            ], TestContext.Current.CancellationToken);
+
+    [Fact]
+    public Task ShipmentsAsyncApiDocumentMatchesTheJvmDocument() =>
+        shipments.Given()
+            .When(Get("/asyncapi/shipments.json"))
+            .Then([
+                ExpectResponse(OK, Body<JsonNode>(document =>
+                    AsyncApiShouldMatch(document, JvmDocuments.Read("asyncapi-shipments.json"))))
+            ], TestContext.Current.CancellationToken);
+
+    [Fact]
+    public Task ShoppingCartsOpenApiDocumentMatchesTheJvmDocument() =>
+        carts.Given()
+            .When(Get("/openapi/shopping_carts.json"))
+            .Then([
+                ExpectResponse(OK, Body<JsonNode>(document =>
+                    OpenApiShouldMatch(document, JvmDocuments.Read("openapi-shopping_carts.json"))))
+            ], TestContext.Current.CancellationToken);
+
+    [Fact]
+    public Task ShoppingCartsAsyncApiDocumentMatchesTheJvmDocument() =>
+        carts.Given()
+            .When(Get("/asyncapi/shopping_carts.json"))
+            .Then([
+                ExpectResponse(OK, Body<JsonNode>(document =>
+                    AsyncApiShouldMatch(document, JvmDocuments.Read("asyncapi-shopping_carts.json"))))
+            ], TestContext.Current.CancellationToken);
+
+    [Fact]
+    public Task OrdersOpenApiDocumentMatchesTheJvmDocument() =>
+        orders.Given()
+            .When(Get("/openapi/orders.json"))
+            .Then([
+                ExpectResponse(OK, Body<JsonNode>(document =>
+                    OpenApiShouldMatch(document, JvmDocuments.Read("openapi-orders.json"))))
+            ], TestContext.Current.CancellationToken);
+
+    [Fact]
+    public Task OrdersAsyncApiDocumentMatchesTheJvmDocument() =>
+        orders.Given()
+            .When(Get("/asyncapi/orders.json"))
+            .Then([
+                ExpectResponse(OK, Body<JsonNode>(document =>
+                    AsyncApiShouldMatch(document, JvmDocuments.Read("asyncapi-orders.json"))))
+            ], TestContext.Current.CancellationToken);
+}
