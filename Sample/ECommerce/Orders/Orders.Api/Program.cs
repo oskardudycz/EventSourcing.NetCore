@@ -1,3 +1,4 @@
+using Bielu.AspNetCore.AsyncApi.Extensions;
 using Confluent.Kafka;
 using Core;
 using Core.Configuration;
@@ -7,10 +8,10 @@ using Core.OpenTelemetry;
 using Core.Scheduling;
 using Core.WebApi.Middlewares.ExceptionHandling;
 using Core.WebApi.OptimisticConcurrency;
-using Core.WebApi.Swagger;
+using ECommerce.ServiceDefaults;
 using JasperFx;
-using Microsoft.OpenApi;
 using Orders;
+using Orders.Api.CustomerOrders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,11 +32,26 @@ builder
     .AddServiceDefaults()
     .Services
     .AddNpgsqlDataSource(builder.Configuration.GetRequiredConnectionString("orders"))
-    .AddSwaggerGen(c =>
-    {
-        c.SwaggerDoc("v1", new OpenApiInfo { Title = "Orders", Version = "v1" });
-        c.OperationFilter<MetadataOperationFilter>();
-    })
+    .AddECommerceOpenApi(
+        "orders",
+        "Orders",
+        "The customer's orders: their status, canceling, paying again and the checkout page of a payment"
+    )
+    .AddECommerceAsyncApi(
+        "orders",
+        "The customer's order and the process around it. OrderSaga reacts to the checkout, the payment and the shipment, and sends the next command. The order decides when it is confirmed, completed or canceled.",
+        events:
+        [
+            "ShoppingCartCheckedOut", "PaymentAuthorized", "PaymentCaptured", "PaymentFailed", "StockReserved",
+            "PackageWasSent", "ShipmentFailed"
+        ],
+        channelDescriptions: new Dictionary<string, string>
+        {
+            ["orders-payments-responses"] = "Bound to `payments-responses` with `ecommerce.order.*`.",
+            ["orders-shipments-responses"] = "Bound to `shipments-responses` with `ecommerce.order.*`.",
+            ["orders-shopping_carts-external"] = "Bound to `shopping_carts-external` with `#`."
+        }
+    )
     .AddKafkaProducerAndConsumer()
     .AddCoreServices()
     .AddDefaultExceptionHandler(
@@ -65,12 +81,10 @@ app.UseExceptionHandler()
     .UseEndpoints(endpoints =>
     {
         endpoints.MapControllers();
-    })
-    .UseSwagger()
-    .UseSwaggerUI(c =>
-    {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Orders V1");
-        c.RoutePrefix = string.Empty;
+        endpoints.MapCustomerOrderEndpoints();
+        endpoints.MapOpenApi();
+        endpoints.MapAsyncApi();
+        endpoints.MapECommerceApiReference(openApiDocument: "orders", asyncApiDocument: "orders");
     });
 
 app.Run();

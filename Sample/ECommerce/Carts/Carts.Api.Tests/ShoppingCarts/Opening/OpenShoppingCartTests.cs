@@ -1,4 +1,7 @@
+using System.Net.Mime;
+using System.Text.Json.Nodes;
 using Carts.ShoppingCarts;
+using Shouldly;
 using Xunit;
 using static System.Net.HttpStatusCode;
 using static Carts.Api.Tests.ShoppingCarts.ShoppingCartsApi;
@@ -35,5 +38,22 @@ public class OpenShoppingCartTests(ApiFixture fixture): ApiTest(fixture)
                         Version = 1
                     }),
                     ETag(WeakETag(1)))
+            ], TestContext.Current.CancellationToken);
+
+    [Fact(Skip = "Not implemented: shopping carts module")]
+    public Task TheRealErrorBodyMatchesTheDocumentedOne() =>
+        API.Given()
+            .When(GetCurrentShoppingCart(clientId))
+            .Then([
+                ExpectResponse(NotFound,
+                    Body<JsonNode>(problem =>
+                    {
+                        problem["title"].ShouldNotBeNull();
+                        problem["status"]!.GetValue<int>().ShouldBe(404);
+                        problem["detail"].ShouldNotBeNull();
+                        problem.AsObject().ShouldAllBe(field => field.Value != null);
+                    }),
+                    Satisfying(response =>
+                        response.Content.Headers.ContentType?.MediaType.ShouldBe(MediaTypeNames.Application.ProblemJson)))
             ], TestContext.Current.CancellationToken);
 }

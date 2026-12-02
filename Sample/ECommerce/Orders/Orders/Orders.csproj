@@ -10,6 +10,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <PackageReference Include="Bielu.AspNetCore.AsyncApi.Attributes" />
       <PackageReference Include="Npgsql.DependencyInjection"/>
       <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
     </ItemGroup>

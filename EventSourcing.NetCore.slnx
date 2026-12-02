@@ -79,6 +79,7 @@
     <File Path="Sample/ECommerce/README.md" />
     <Project Path="Sample/ECommerce/ECommerce.AppHost/ECommerce.AppHost.csproj" />
     <Project Path="Sample/ECommerce/ECommerce.ServiceDefaults/ECommerce.ServiceDefaults.csproj" />
+    <Project Path="Sample/ECommerce/ECommerce.Tests/ECommerce.Tests.csproj" />
   </Folder>
   <Folder Name="/Sample/ECommerce/Carts/">
     <Project Path="Sample/ECommerce/Carts/Carts.Api.Tests/Carts.Api.Tests.csproj" />

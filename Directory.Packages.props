@@ -11,6 +11,7 @@
     <PackageVersion Include="AspNetCore.HealthChecks.Kafka" Version="9.0.0" />
     <PackageVersion Include="AutoMapper" Version="16.3.0" />
     <PackageVersion Include="Bielu.AspNetCore.AsyncApi" Version="3.4.0" />
+    <PackageVersion Include="Bielu.AspNetCore.AsyncApi.Attributes" Version="3.4.0" />
     <PackageVersion Include="Bogus" Version="35.6.5" />
     <PackageVersion Include="Confluent.Kafka" Version="2.16.0" />
     <PackageVersion Include="coverlet.collector" Version="10.1.0" />
