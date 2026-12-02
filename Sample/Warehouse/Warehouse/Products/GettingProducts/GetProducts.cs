@@ -21,6 +21,7 @@ internal class HandleGetProducts(IQueryable<Product> products)
 
         // await is needed because of https://github.com/dotnet/efcore/issues/21793#issuecomment-667096367
         return await filteredProducts
+            .OrderBy(p => p.Id)
             .Skip(pageSize * (page - 1))
             .Take(pageSize)
             .Select(p => new ProductListItem(p.Id, p.Sku.Value, p.Name))
