@@ -6,7 +6,9 @@ internal static class MappingExtensions
         where T : struct
     {
         if (value == null)
+        {
             throw new ArgumentNullException(paramName);
+        }
 
         return (T)value;
     }
@@ -24,7 +26,9 @@ internal static class MappingExtensions
         var notNullValue = value.AssertNotNull(paramName);
 
         if (Equals(notNullValue, default(T)))
+        {
             throw new ArgumentOutOfRangeException(paramName);
+        }
 
         return notNullValue;
     }

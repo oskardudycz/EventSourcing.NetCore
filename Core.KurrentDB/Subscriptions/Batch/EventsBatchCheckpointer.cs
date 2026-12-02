@@ -2,13 +2,13 @@ using Core.Events;
 using Core.KurrentDB.Subscriptions.Checkpoints;
 using KurrentDB.Client;
 
-namespace Core.KurrentDB.Subscriptions.Batch;
+using static Core.KurrentDB.Subscriptions.Checkpoints.ISubscriptionCheckpointRepository;
 
-using static ISubscriptionCheckpointRepository;
+namespace Core.KurrentDB.Subscriptions.Batch;
 
 public interface IEventsBatchCheckpointer
 {
-    public Task<StoreResult> Process(
+    Task<StoreResult> Process(
         ResolvedEvent[] events,
         Checkpoint lastCheckpoint,
         BatchProcessingOptions batchProcessingOptions,
@@ -31,7 +31,9 @@ public class EventsBatchCheckpointer(
         var lastPosition = events.LastOrDefault().OriginalPosition?.CommitPosition;
 
         if (!lastPosition.HasValue)
+        {
             return new StoreResult.Ignored();
+        }
 
         await eventsBatchProcessor.Handle(events, options, ct)
             .ConfigureAwait(false);

@@ -4,9 +4,9 @@ using Core.Testing.Fixtures;
 using Npgsql;
 using Xunit;
 
-namespace Core.KurrentDB.Tests.Subscriptions.Checkpoints;
+using static Core.KurrentDB.Subscriptions.Checkpoints.ISubscriptionCheckpointRepository;
 
-using static ISubscriptionCheckpointRepository;
+namespace Core.KurrentDB.Tests.Subscriptions.Checkpoints;
 
 public class PostgresSubscriptionCheckpointRepositoryTests(PostgresContainerFixture fixture)
 {

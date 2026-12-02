@@ -25,9 +25,14 @@ public record PricedProductItem(
     public PricedProductItem MergeWith(PricedProductItem productItem)
     {
         if (ProductId != productItem.ProductId)
+        {
             throw new ArgumentException("Product ids do not match.");
+        }
+
         if (UnitPrice != productItem.UnitPrice)
+        {
             throw new ArgumentException("Product unit prices do not match.");
+        }
 
         return new PricedProductItem(
             new ProductItem(ProductId, productItem.Quantity + productItem.Quantity),

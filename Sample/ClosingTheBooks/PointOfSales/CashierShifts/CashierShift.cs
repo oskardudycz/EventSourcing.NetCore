@@ -1,7 +1,8 @@
-namespace PointOfSales.CashierShifts;
 
 using System;
-using static CashierShiftEvent;
+using static PointOfSales.CashierShifts.CashierShiftEvent;
+
+namespace PointOfSales.CashierShifts;
 
 public record CashierShift
 {

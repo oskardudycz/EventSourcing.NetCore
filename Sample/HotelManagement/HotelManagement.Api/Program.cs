@@ -1,8 +1,8 @@
 using System.Text.Json.Serialization;
-using Marten;
-using Marten.Events.Aggregation;
 using JasperFx;
 using JasperFx.Events.Projections;
+using Marten;
+using Marten.Events.Aggregation;
 using Weasel.Core;
 using static Microsoft.AspNetCore.Http.Results;
 

@@ -12,7 +12,9 @@ public class MaintenanceController(ICommandBus commandBus): Controller
     public async Task<IActionResult> Rebuild([FromBody] RebuildProjectionRequest request)
     {
         if (request == null)
+        {
             throw new ArgumentNullException(nameof(request));
+        }
 
         var command = RebuildProjection.Create(
             request.ProjectionName

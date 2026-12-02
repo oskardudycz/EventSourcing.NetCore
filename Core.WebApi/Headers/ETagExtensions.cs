@@ -16,7 +16,9 @@ public static class ETagExtensions
     public static void TrySetETagResponseHeader(this HttpResponse response, object etag)
     {
         if (!response.IsSuccessful())
+        {
             return;
+        }
 
         response.GetTypedHeaders().ETag = new EntityTagHeaderValue($"\"{etag}\"", true);
     }
@@ -31,7 +33,9 @@ public static class ETagExtensions
     public static int ToExpectedVersion(string? eTag)
     {
         if (eTag is null)
+        {
             throw new ArgumentNullException(nameof(eTag));
+        }
 
         var value = EntityTagHeaderValue.Parse(eTag).Tag.Value ?? throw new ArgumentNullException(nameof(eTag));
 

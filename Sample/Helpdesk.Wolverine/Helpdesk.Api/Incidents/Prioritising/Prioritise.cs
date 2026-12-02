@@ -15,7 +15,9 @@ public static class PrioritiseEndpoint
     )
     {
         if (incident.Status == IncidentStatus.Closed)
+        {
             throw new InvalidOperationException("Incident is already closed");
+        }
 
         return (Ok(), [new IncidentPrioritised(command.IncidentId, command.Priority, command.AgentId, now)]);
     }

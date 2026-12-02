@@ -58,7 +58,9 @@ public static class TelemetryExtensions
                     );
 
                     if (!options.ShouldDisableConsoleExporter)
+                    {
                         tracing.AddConsoleExporter();
+                    }
                 }
             );
 

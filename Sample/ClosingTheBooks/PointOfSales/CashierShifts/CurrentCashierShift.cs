@@ -1,8 +1,8 @@
 using Marten.Events.Aggregation;
 
-namespace PointOfSales.CashierShifts;
+using static PointOfSales.CashierShifts.CashierShiftEvent;
 
-using static CashierShiftEvent;
+namespace PointOfSales.CashierShifts;
 
 public record CurrentCashierShift(
     string Id,

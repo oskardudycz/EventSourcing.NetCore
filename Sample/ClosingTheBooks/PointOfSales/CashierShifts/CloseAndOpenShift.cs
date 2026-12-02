@@ -1,11 +1,11 @@
 using Marten;
 
-namespace PointOfSales.CashierShifts;
+using static PointOfSales.CashierShifts.CashierShiftCommand;
+using static PointOfSales.CashierShifts.CashierShiftDecider;
+using static PointOfSales.CashierShifts.CashierShiftEvent;
+using CommandResult = (PointOfSales.CashierShifts.CashierShiftId StreamId, PointOfSales.CashierShifts.CashierShiftEvent[] Events);
 
-using static CashierShiftCommand;
-using static CashierShiftDecider;
-using static CashierShiftEvent;
-using CommandResult = (CashierShiftId StreamId, CashierShiftEvent[] Events);
+namespace PointOfSales.CashierShifts;
 
 public record CloseAndOpenCommand(
     CashierShiftId CashierShiftId,
@@ -46,10 +46,14 @@ public static class CloseAndOpenShift
 
         // Append Closing result to the old stream
         if (closingResult.Events.Length > 0)
+        {
             documentSession.Events.Append(closingResult.StreamId, version, closingResult.Events.AsEnumerable());
+        }
 
         if (openResult.Events.Length > 0)
+        {
             documentSession.Events.StartStream<CashierShift>(openResult.StreamId, openResult.Events.AsEnumerable());
+        }
 
         await documentSession.SaveChangesAsync(ct);
 

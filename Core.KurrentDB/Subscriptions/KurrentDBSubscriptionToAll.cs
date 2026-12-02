@@ -10,9 +10,9 @@ using Microsoft.Extensions.Logging;
 using Polly;
 using Polly.Wrap;
 
-namespace Core.KurrentDB.Subscriptions;
+using static Core.KurrentDB.Subscriptions.Checkpoints.ISubscriptionCheckpointRepository;
 
-using static ISubscriptionCheckpointRepository;
+namespace Core.KurrentDB.Subscriptions;
 
 public class KurrentDBSubscriptionToAllOptions
 {

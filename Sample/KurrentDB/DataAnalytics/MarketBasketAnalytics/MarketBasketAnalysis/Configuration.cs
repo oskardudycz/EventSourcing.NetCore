@@ -5,44 +5,43 @@ using KurrentDB.Client;
 using MarketBasketAnalytics.Carts;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace MarketBasketAnalytics.MarketBasketAnalysis
+namespace MarketBasketAnalytics.MarketBasketAnalysis;
+
+public static class Configuration
 {
-    public static class Configuration
-    {
-        public static IServiceCollection AddMarketBasketAnalysis(this IServiceCollection services) =>
-            services
-                .AddEventHandler<ShoppingCartConfirmed>(async (sp, shoppingCartConfirmed, ct) =>
-                {
-                    var eventStore = sp.GetRequiredService<KurrentDBClient>();
+    public static IServiceCollection AddMarketBasketAnalysis(this IServiceCollection services) =>
+        services
+            .AddEventHandler<ShoppingCartConfirmed>(async (sp, shoppingCartConfirmed, ct) =>
+            {
+                var eventStore = sp.GetRequiredService<KurrentDBClient>();
 
-                    var events = await CartProductItemsMatching.Handle(
-                        (evolve, streamName, t) => eventStore.Find(evolve, streamName, t),
-                        shoppingCartConfirmed,
-                        ct
-                    );
+                var events = await CartProductItemsMatching.Handle(
+                    (evolve, streamName, t) => eventStore.Find(evolve, streamName, t),
+                    shoppingCartConfirmed,
+                    ct
+                );
 
-                    await eventStore.AppendToStreamAsync(
-                        CartProductItemsMatching.ToStreamId(shoppingCartConfirmed.ShoppingCartId),
-                        StreamState.NoStream,
-                        events.Select(@event => @event.ToJsonEventData()),
-                        cancellationToken: ct
-                    );
-                })
-                .AddEventHandler<CartProductItemsMatched>(async (sp, cartProductItemsMatched, ct) =>
-                {
-                    var eventStore = sp.GetRequiredService<KurrentDBClient>();
+                await eventStore.AppendToStreamAsync(
+                    CartProductItemsMatching.ToStreamId(shoppingCartConfirmed.ShoppingCartId),
+                    StreamState.NoStream,
+                    events.Select(@event => @event.ToJsonEventData()),
+                    cancellationToken: ct
+                );
+            })
+            .AddEventHandler<CartProductItemsMatched>(async (sp, cartProductItemsMatched, ct) =>
+            {
+                var eventStore = sp.GetRequiredService<KurrentDBClient>();
 
-                    var @event = await ProductRelationships.Handle(
-                        (id, token) => eventStore.ReadLastEvent<ProductRelationshipsCalculated>(id, token),
-                        cartProductItemsMatched,
-                        ct
-                    );
+                var @event = await ProductRelationships.Handle(
+                    (id, token) => eventStore.ReadLastEvent<ProductRelationshipsCalculated>(id, token),
+                    cartProductItemsMatched,
+                    ct
+                );
 
-                    await eventStore.AppendToStreamWithSingleEvent(
-                        ProductRelationships.ToStreamId(cartProductItemsMatched.ProductId),
-                        @event,
-                        ct
-                    );
-                });
-    }
+                await eventStore.AppendToStreamWithSingleEvent(
+                    ProductRelationships.ToStreamId(cartProductItemsMatched.ProductId),
+                    @event,
+                    ct
+                );
+            });
 }

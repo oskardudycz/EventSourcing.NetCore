@@ -11,9 +11,14 @@ public record RecordTemperature(
     public static RecordTemperature Create(Guid measurementId, decimal temperature)
     {
         if (measurementId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(measurementId));
+        }
+
         if (temperature < -273)
+        {
             throw new ArgumentOutOfRangeException(nameof(temperature));
+        }
 
         return new RecordTemperature(measurementId, temperature);
     }

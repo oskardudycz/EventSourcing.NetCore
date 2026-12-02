@@ -5,7 +5,7 @@ namespace Warehouse.Core.Queries;
 
 public interface IQueryHandler<in T, TResult>
 {
-    public ValueTask<TResult> Handle(T query, CancellationToken ct);
+    ValueTask<TResult> Handle(T query, CancellationToken ct);
 }
 
 public static class QueryHandlerConfiguration

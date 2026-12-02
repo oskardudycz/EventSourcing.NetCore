@@ -14,8 +14,8 @@ namespace Helpdesk.Api.Tests.Incidents.Fixtures;
 
 public static class Scenarios
 {
-    private static readonly Faker faker = new();
-    private static readonly Lorem loremIpsum = new();
+    private static readonly Faker Faker = new();
+    private static readonly Lorem LoremIpsum = new();
 
     public static async Task<IncidentDetails> LoggedIncident(
         this IAlbaHost api
@@ -24,13 +24,13 @@ public static class Scenarios
         var customerId = Guid.CreateVersion7();
 
         var contact = new Contact(
-            faker.PickRandom<ContactChannel>(),
-            faker.Name.FirstName(),
-            faker.Name.LastName(),
-            faker.Internet.Email(),
-            faker.Phone.PhoneNumber()
+            Faker.PickRandom<ContactChannel>(),
+            Faker.Name.FirstName(),
+            Faker.Name.LastName(),
+            Faker.Internet.Email(),
+            Faker.Phone.PhoneNumber()
         );
-        var incidentDescription = loremIpsum.Sentence();
+        var incidentDescription = LoremIpsum.Sentence();
 
         var result = await api.LogIncident(customerId, contact, incidentDescription);
 
@@ -45,7 +45,7 @@ public static class Scenarios
     )
     {
         var agentId = Guid.CreateVersion7();
-        var resolvedType = faker.PickRandom<ResolutionType>();
+        var resolvedType = Faker.PickRandom<ResolutionType>();
         var incident = await api.LoggedIncident();
 
         await api.ResolveIncident(incident.Id, agentId, resolvedType, incident.Version);

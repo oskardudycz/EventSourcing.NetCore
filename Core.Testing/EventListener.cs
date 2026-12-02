@@ -20,7 +20,9 @@ public class EventListener
         await foreach (var item in events.Reader.ReadAllAsync(ct).ConfigureAwait(false))
         {
             if (item.Equals(@event))
+            {
                 return item;
+            }
         }
 
         throw new Exception("No events were found");

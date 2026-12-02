@@ -7,7 +7,9 @@ public record RebuildProjection(
     public static RebuildProjection Create(string? viewName)
     {
         if (viewName == null)
+        {
             throw new ArgumentNullException(nameof(viewName));
+        }
 
         return new RebuildProjection(viewName);
     }

@@ -13,9 +13,14 @@ public record AddProduct(
     public static AddProduct Create(Guid? cartId, ProductItem? productItem)
     {
         if (cartId == null || cartId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(cartId));
+        }
+
         if (productItem == null)
+        {
             throw new ArgumentOutOfRangeException(nameof(productItem));
+        }
 
         return new AddProduct(cartId.Value, productItem);
     }

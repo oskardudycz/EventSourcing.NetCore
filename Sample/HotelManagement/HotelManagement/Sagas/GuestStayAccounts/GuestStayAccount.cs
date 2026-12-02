@@ -54,7 +54,9 @@ public record GuestStayAccount(
     public ChargeRecorded RecordCharge(decimal amount, DateTimeOffset now)
     {
         if (Status != GuestStayAccountStatus.Opened)
+        {
             throw new InvalidOperationException("Cannot record charge for not opened account");
+        }
 
         return new ChargeRecorded(Id, amount, now);
     }
@@ -62,7 +64,9 @@ public record GuestStayAccount(
     public PaymentRecorded RecordPayment(decimal amount, DateTimeOffset now)
     {
         if (Status != GuestStayAccountStatus.Opened)
+        {
             throw new InvalidOperationException("Cannot record charge for not opened account");
+        }
 
         return new PaymentRecorded(Id, amount, now);
     }
@@ -70,6 +74,7 @@ public record GuestStayAccount(
     public Result<GuestCheckedOut, GuestCheckoutFailed> CheckOut(DateTimeOffset now, Guid? groupCheckoutId = null)
     {
         if (Status != GuestStayAccountStatus.Opened)
+        {
             return Failure<GuestCheckedOut, GuestCheckoutFailed>(
                 new GuestCheckoutFailed(
                     Id,
@@ -78,6 +83,7 @@ public record GuestStayAccount(
                     groupCheckoutId
                 )
             );
+        }
 
         return IsSettled
             ? Success<GuestCheckedOut, GuestCheckoutFailed>(

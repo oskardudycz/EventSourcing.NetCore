@@ -41,7 +41,9 @@ public class EventsBatchProcessor(
         foreach (var resolvedEvent in resolvedEvents)
         {
             if (IsEventWithEmptyData(resolvedEvent) || IsCheckpointEvent(resolvedEvent))
+            {
                 continue;
+            }
 
             var eventEnvelope = resolvedEvent.ToEventEnvelope();
 
@@ -56,9 +58,12 @@ public class EventsBatchProcessor(
                     resolvedEvent.Event.EventType, resolvedEvent.Event.EventId);
 
                 if (!ignoreDeserializationErrors)
+                {
                     throw new InvalidOperationException(
                         $"Unable to deserialize event {resolvedEvent.Event.EventType} with id: {resolvedEvent.Event.EventId}"
                     );
+                }
+
                 continue;
             }
 
@@ -71,7 +76,9 @@ public class EventsBatchProcessor(
     private bool IsEventWithEmptyData(ResolvedEvent resolvedEvent)
     {
         if (resolvedEvent.Event.Data.Length != 0)
+        {
             return false;
+        }
 
         logger.LogInformation("Event without data received");
         return true;
@@ -80,7 +87,9 @@ public class EventsBatchProcessor(
     private bool IsCheckpointEvent(ResolvedEvent resolvedEvent)
     {
         if (resolvedEvent.Event.EventType != eventTypeMapper.ToName<CheckpointStored>())
+        {
             return false;
+        }
 
         logger.LogInformation("Checkpoint event - ignoring");
         return true;

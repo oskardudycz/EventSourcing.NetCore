@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 
-namespace ECommerce.Domain.ShoppingCarts.OpeningCart;
-
 using static Microsoft.AspNetCore.Http.Results;
+
+namespace ECommerce.Domain.ShoppingCarts.OpeningCart;
 
 public record OpenShoppingCartRequest(
     Guid? ClientId

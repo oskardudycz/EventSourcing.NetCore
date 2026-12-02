@@ -10,7 +10,9 @@ public record CancelReservation(
     public static CancelReservation Create(Guid? reservationId)
     {
         if (!reservationId.HasValue || reservationId == Guid.Empty)
+        {
             throw new ArgumentNullException(nameof(reservationId));
+        }
 
         return new CancelReservation(reservationId.Value);
     }

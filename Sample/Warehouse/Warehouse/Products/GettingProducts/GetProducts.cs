@@ -52,10 +52,14 @@ public record GetProducts
         pageSize ??= DefaultPageSize;
 
         if (page <= 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(page));
+        }
 
         if (pageSize <= 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(pageSize));
+        }
 
         return new(filter, page.Value, pageSize.Value);
     }

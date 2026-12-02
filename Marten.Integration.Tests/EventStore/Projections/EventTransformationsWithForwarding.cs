@@ -62,7 +62,7 @@ public partial class ProjectInfoProjection: EventProjection
 
 public interface IMessagingSystem
 {
-    public Task Publish(object[] messages, CancellationToken ct);
+    Task Publish(object[] messages, CancellationToken ct);
 }
 
 public class MessagingSystemStub: IMessagingSystem

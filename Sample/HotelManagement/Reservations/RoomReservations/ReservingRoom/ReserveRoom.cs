@@ -24,7 +24,9 @@ public record ReserveRoom
         var dailyAvailability = command.DailyAvailability;
 
         if (reservationSource == ReservationSource.Api && dailyAvailability.Any(a => a.AvailableRooms < 1))
+        {
             throw new InvalidOperationException("Not enough available rooms!");
+        }
 
         return new RoomReserved(
             command.ReservationId,

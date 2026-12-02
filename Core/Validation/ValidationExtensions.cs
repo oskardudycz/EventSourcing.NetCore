@@ -6,7 +6,9 @@ public static class ValidationExtensions
         where T : struct
     {
         if (value == null)
+        {
             throw new ArgumentNullException(paramName);
+        }
 
         return value.Value;
     }
@@ -15,7 +17,9 @@ public static class ValidationExtensions
         where T : class
     {
         if (value == null)
+        {
             throw new ArgumentNullException(paramName);
+        }
 
         return value;
     }
@@ -43,7 +47,9 @@ public static class ValidationExtensions
         var notNullValue = value.NotNull(paramName);
 
         if (Equals(notNullValue, default(T)))
+        {
             throw new ArgumentOutOfRangeException(paramName);
+        }
 
         return notNullValue;
     }
@@ -52,7 +58,9 @@ public static class ValidationExtensions
         where T : IComparable<T>
     {
         if (value.CompareTo(valueToCompare) < 0)
+        {
             throw new ArgumentOutOfRangeException(paramName);
+        }
 
         return value;
 
@@ -62,7 +70,9 @@ public static class ValidationExtensions
         where T : INumber<T>
     {
         if (value == null || value.CompareTo(Convert.ChangeType(0, typeof(T))) <= 0)
+        {
             throw new ArgumentOutOfRangeException(paramName);
+        }
 
         return value;
     }

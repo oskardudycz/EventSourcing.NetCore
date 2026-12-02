@@ -8,7 +8,7 @@ public partial class GuestStayAccountTests
 {
     [Fact]
     public void GivenNonExistingGuestStayAccount_WhenCheckIn_ThenSucceeds() =>
-        Spec.Given()
+        spec.Given()
             .When(_ => GuestStayAccount.CheckIn(guestStayAccountId, now))
             .Then(new GuestCheckedIn(guestStayAccountId, now));
 }

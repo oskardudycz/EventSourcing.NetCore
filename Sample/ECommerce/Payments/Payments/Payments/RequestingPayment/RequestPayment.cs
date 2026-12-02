@@ -16,11 +16,19 @@ public record RequestPayment(
     )
     {
         if (paymentId == null || paymentId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(paymentId));
+        }
+
         if (orderId == null || orderId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(orderId));
+        }
+
         if (amount is null or <= 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(amount));
+        }
 
         return new RequestPayment(paymentId.Value, orderId.Value, amount.Value);
     }

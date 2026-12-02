@@ -3,9 +3,9 @@ using Core.Aggregates;
 using Orders.Orders.CancellingOrder;
 using Orders.Products;
 
-namespace Orders.Orders;
+using static Orders.Orders.OrderEvent;
 
-using static OrderEvent;
+namespace Orders.Orders;
 
 public class Order: Aggregate<OrderEvent>
 {
@@ -73,7 +73,9 @@ public class Order: Aggregate<OrderEvent>
     public void Complete(DateTimeOffset now)
     {
         if (Status != OrderStatus.Paid)
+        {
             throw new InvalidOperationException($"Cannot complete a not paid order.");
+        }
 
         Enqueue(
             OrderCompleted.Create(Id, now)
@@ -84,7 +86,9 @@ public class Order: Aggregate<OrderEvent>
     {
         // QUESTION TO THE READER: Is throwing Exception here fine or not?
         if (OrderStatus.Closed.HasFlag(Status))
+        {
             throw new InvalidOperationException("Cannot cancel a closed order.");
+        }
 
         Enqueue(
             OrderCancelled.Create(Id, PaymentId, cancellationReason, now)

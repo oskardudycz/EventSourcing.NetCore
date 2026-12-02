@@ -1,8 +1,9 @@
-namespace ECommerce.Storage;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
+
+namespace ECommerce.Storage;
 
 public class ECommerceDbContext(DbContextOptions<ECommerceDbContext> options): DbContext(options)
 {
@@ -19,7 +20,9 @@ public class ECommerceDbContextFactory: IDesignTimeDbContextFactory<ECommerceDbC
         var optionsBuilder = new DbContextOptionsBuilder<ECommerceDbContext>();
 
         if (optionsBuilder.IsConfigured)
+        {
             return new ECommerceDbContext(optionsBuilder.Options);
+        }
 
         //Called by parameterless ctor Usually Migrations
         var environmentName = Environment.GetEnvironmentVariable("EnvironmentName") ?? "Development";

@@ -55,7 +55,9 @@ public class ShoppingCartDetails
         var existingProductItem = FindProductItemMatchingWith(@event.ProductItem);
 
         if (existingProductItem == null)
+        {
             return;
+        }
 
         if (existingProductItem.HasTheSameQuantity(productItemToBeRemoved))
         {

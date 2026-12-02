@@ -2,7 +2,7 @@ namespace ApplicationLogic.KurrentDB.Immutable.Pricing;
 
 public interface IProductPriceCalculator
 {
-    public PricedProductItem Calculate(ProductItem productItems);
+    PricedProductItem Calculate(ProductItem productItems);
 }
 
 public class FakeProductPriceCalculator: IProductPriceCalculator

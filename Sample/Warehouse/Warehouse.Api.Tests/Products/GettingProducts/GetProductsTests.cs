@@ -13,14 +13,14 @@ public class GetProductsTests: IDisposable
 {
     private readonly ApiSpecification<Program> api = For<Program>(_ => new WarehouseTestWebApplicationFactory());
     private readonly List<Guid> productIds = [];
-    private static readonly RegisterProductRequest[] products =
+    private static readonly RegisterProductRequest[] Products =
     [
         new("ZX1234", "ValidName", "ValidDescription"),
         new("AD5678", "OtherValidName", "OtherValidDescription"),
         new("BH90210", "AnotherValid", "AnotherValidDescription")
     ];
 
-    private TestStep[] RegisteredProducts => products.Select(product =>
+    private TestStep[] RegisteredProducts => Products.Select(product =>
         RegisterProduct(product, id => productIds.Add(id))).ToArray();
 
     [Fact]
@@ -29,7 +29,7 @@ public class GetProductsTests: IDisposable
             .When(GetProducts())
             .Then([
                 ExpectResponse(OK,
-                    Body(products.Select(product => new { Sku = product.SKU, product.Name }).ToArray()),
+                    Body(Products.Select(product => new { Sku = product.SKU, product.Name }).ToArray()),
                     Satisfying(async response =>
                     {
                         using var body = JsonDocument.Parse(
@@ -42,10 +42,10 @@ public class GetProductsTests: IDisposable
     [Fact]
     public Task FilteringProducts_ReturnsOnlyTheMatchingProduct() =>
         api.Given(RegisteredProducts)
-            .When(GetProducts($"?filter={products[0].SKU![1..]}"))
+            .When(GetProducts($"?filter={Products[0].SKU![1..]}"))
             .Then([
                 ExpectResponse(OK,
-                    Body(new[] { new { Sku = products[0].SKU, products[0].Name } }),
+                    Body(new[] { new { Sku = Products[0].SKU, Products[0].Name } }),
                     Satisfying(async response =>
                     {
                         using var body = JsonDocument.Parse(
@@ -60,7 +60,7 @@ public class GetProductsTests: IDisposable
             .When(GetProducts("?page=2&pageSize=1"))
             .Then([
                 ExpectResponse(OK,
-                    Body(new[] { new { Sku = products[1].SKU, products[1].Name } }),
+                    Body(new[] { new { Sku = Products[1].SKU, Products[1].Name } }),
                     Satisfying(async response =>
                     {
                         using var body = JsonDocument.Parse(

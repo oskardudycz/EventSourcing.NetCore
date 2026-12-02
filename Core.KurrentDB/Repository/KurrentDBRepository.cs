@@ -9,10 +9,10 @@ namespace Core.KurrentDB.Repository;
 
 public interface IKurrentDBRepository<T> where T : class, IAggregate
 {
-    public Task<T?> Find(Guid id, CancellationToken cancellationToken);
-    public Task<ulong> Add(Guid id, T aggregate, CancellationToken ct = default);
-    public Task<ulong> Update(Guid id, T aggregate, ulong? expectedRevision = null, CancellationToken ct = default);
-    public Task<ulong> Delete(Guid id, T aggregate, ulong? expectedRevision = null, CancellationToken ct = default);
+    Task<T?> Find(Guid id, CancellationToken cancellationToken);
+    Task<ulong> Add(Guid id, T aggregate, CancellationToken ct = default);
+    Task<ulong> Update(Guid id, T aggregate, ulong? expectedRevision = null, CancellationToken ct = default);
+    Task<ulong> Delete(Guid id, T aggregate, ulong? expectedRevision = null, CancellationToken ct = default);
 }
 
 public class KurrentDBRepository<T>(KurrentDBClient eventStore): IKurrentDBRepository<T>

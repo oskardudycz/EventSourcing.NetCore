@@ -6,10 +6,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 
-namespace ECommerce.Domain.Products.UpdatingProduct;
+using static ECommerce.Domain.Core.Http.HttpExtensions;
+using static ECommerce.Domain.Products.UpdatingProduct.UpdateProductHandler;
 
-using static HttpExtensions;
-using static UpdateProductHandler;
+namespace ECommerce.Domain.Products.UpdatingProduct;
 
 internal static class Route
 {

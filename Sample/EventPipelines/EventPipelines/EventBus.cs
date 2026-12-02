@@ -4,14 +4,14 @@ namespace EventPipelines;
 
 public interface IEventBus
 {
-    public Task Publish(object @event, CancellationToken ct);
+    Task Publish(object @event, CancellationToken ct);
 }
 
 public interface IEventHandler
 {
-    public Type CanHandle { get; }
+    Type CanHandle { get; }
 
-    public ValueTask<object?> Handle(object @event, CancellationToken ct);
+    ValueTask<object?> Handle(object @event, CancellationToken ct);
 }
 
 public interface IEventHandler<in TEvent>: IEventHandler
@@ -24,7 +24,7 @@ public interface IEventHandler<in TEvent>: IEventHandler
         return @event;
     }
 
-    public ValueTask Handle(TEvent @event, CancellationToken ct);
+    ValueTask Handle(TEvent @event, CancellationToken ct);
 }
 
 public class EventHandlerWrapper<TEvent>: IEventHandler<TEvent>
@@ -56,7 +56,7 @@ public interface IEventTransformation<in TEvent, TTransformedEvent>: IEventHandl
     async ValueTask<object?> IEventHandler.Handle(object @event, CancellationToken ct) =>
         await Handle((TEvent)@event, ct);
 
-    public ValueTask<TTransformedEvent> Handle(TEvent @event, CancellationToken ct);
+    ValueTask<TTransformedEvent> Handle(TEvent @event, CancellationToken ct);
 }
 
 
@@ -104,7 +104,7 @@ public interface IEventFilter<in TEvent>: IEventHandler
         return matches ? @event : null;
     }
 
-    public ValueTask<bool> Handle(TEvent @event, CancellationToken ct);
+    ValueTask<bool> Handle(TEvent @event, CancellationToken ct);
 }
 
 public class EventFilterWrapper<TEvent>: IEventFilter<TEvent>
@@ -147,17 +147,23 @@ public class EventBus: IEventBus
         var eventType = @event.GetType();
 
         if (!handlers.TryGetValue(eventType, out var eventHandlers))
+        {
             return;
+        }
 
         foreach (var handler in eventHandlers)
         {
             var result = await handler.Handle(@event, ct);
 
             if (result == null)
+            {
                 break;
+            }
 
             if (result == @event)
+            {
                 continue;
+            }
 
             if (result is IEnumerable enumerable)
             {

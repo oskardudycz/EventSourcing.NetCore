@@ -2,9 +2,9 @@ namespace Core.Aggregates;
 
 public interface IAggregate: IProjection
 {
-    public int Version { get; }
+    int Version { get; }
 
-    public object[] DequeueUncommittedEvents();
+    object[] DequeueUncommittedEvents();
 }
 
 public interface IAggregate<in TEvent>: IAggregate, IProjection<TEvent> where TEvent : class;

@@ -24,7 +24,9 @@ public class TemperatureMeasurement: Aggregate
     private TemperatureMeasurement(Guid measurementId)
     {
         if (measurementId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(measurementId));
+        }
 
         var @event = TemperatureMeasurementStarted.Create(
             measurementId
@@ -37,7 +39,9 @@ public class TemperatureMeasurement: Aggregate
     public void Record(decimal temperature)
     {
         if (temperature < -273)
+        {
             throw new ArgumentOutOfRangeException(nameof(temperature));
+        }
 
         var @event = TemperatureRecorded.Create(
             Id,

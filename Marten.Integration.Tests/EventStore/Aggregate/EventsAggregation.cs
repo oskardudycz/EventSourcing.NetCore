@@ -40,7 +40,9 @@ public class EventsAggregation(PostgresContainerFixture postgres): MartenTest(po
         public void Apply(IssueUpdated @event)
         {
             if (!Issues.ContainsKey(@event.IssueId))
+            {
                 return;
+            }
 
             Issues[@event.IssueId] = Issues[@event.IssueId]
                 with

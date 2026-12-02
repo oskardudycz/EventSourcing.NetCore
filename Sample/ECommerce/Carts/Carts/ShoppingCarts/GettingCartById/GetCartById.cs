@@ -23,8 +23,10 @@ internal class HandleGetCartById(IQuerySession querySession):
         var expectedVersion = query.ExpectedVersion;
 
         if (!expectedVersion.HasValue)
+        {
             return await querySession.LoadAsync<ShoppingCartDetails>(query.CartId, token)
                    ?? throw AggregateNotFoundException.For<ShoppingCart>(query.CartId);
+        }
 
         return await Policy
                    .HandleResult<ShoppingCartDetails?>(cart =>

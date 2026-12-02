@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 
-namespace Core.KurrentDB.Subscriptions.Checkpoints;
+using static Core.KurrentDB.Subscriptions.Checkpoints.ISubscriptionCheckpointRepository;
 
-using static ISubscriptionCheckpointRepository;
+namespace Core.KurrentDB.Subscriptions.Checkpoints;
 
 public class InMemorySubscriptionCheckpointRepository: ISubscriptionCheckpointRepository
 {

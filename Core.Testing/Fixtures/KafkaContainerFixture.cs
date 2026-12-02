@@ -26,6 +26,8 @@ public class KafkaContainerFixture: IAsyncLifetime
     public async ValueTask DisposeAsync()
     {
         if (container != null)
+        {
             await container.DisposeAsync().ConfigureAwait(false);
+        }
     }
 }

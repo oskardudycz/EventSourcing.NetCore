@@ -16,9 +16,9 @@ using Core.WebApi.Headers;
 using Marten.Pagination;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Carts.Api.Controllers;
+using static Core.WebApi.Headers.ETagExtensions;
 
-using static ETagExtensions;
+namespace Carts.Api.Controllers;
 
 [Route("api/[controller]")]
 public class ShoppingCartsController(

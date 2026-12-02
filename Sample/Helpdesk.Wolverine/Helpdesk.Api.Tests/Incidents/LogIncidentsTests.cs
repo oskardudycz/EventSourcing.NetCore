@@ -17,8 +17,8 @@ public class LogIncidentsTests(AppFixture fixture): IntegrationContext(fixture)
     {
         var result = await Host.Scenario(x =>
         {
-            x.Post.Json(new LogIncident(CustomerId, Contact, IncidentDescription))
-                .ToUrl($"/api/customers/{CustomerId}/incidents/");
+            x.Post.Json(new LogIncident(customerId, contact, incidentDescription))
+                .ToUrl($"/api/customers/{customerId}/incidents/");
 
             x.StatusCodeShouldBe(201);
         });
@@ -31,7 +31,7 @@ public class LogIncidentsTests(AppFixture fixture): IntegrationContext(fixture)
         await Host.IncidentDetailsShouldBe(
             new IncidentDetails(
                 response.GetCreatedId("/api/incidents/"),
-                CustomerId,
+                customerId,
                 IncidentStatus.Pending,
                 [],
                 null,
@@ -42,9 +42,9 @@ public class LogIncidentsTests(AppFixture fixture): IntegrationContext(fixture)
         );
     }
 
-    private readonly Guid CustomerId = Guid.CreateVersion7();
+    private readonly Guid customerId = Guid.CreateVersion7();
 
-    private readonly Contact Contact = new Faker<Contact>().CustomInstantiator(
+    private readonly Contact contact = new Faker<Contact>().CustomInstantiator(
         f => new Contact(
             f.PickRandom<ContactChannel>(),
             f.Name.FirstName(),
@@ -54,5 +54,5 @@ public class LogIncidentsTests(AppFixture fixture): IntegrationContext(fixture)
         )
     ).Generate();
 
-    private readonly string IncidentDescription = new Lorem().Sentence();
+    private readonly string incidentDescription = new Lorem().Sentence();
 }

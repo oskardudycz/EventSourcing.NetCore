@@ -19,20 +19,35 @@ public class StronglyTypedValue<T>(T value): IEquatable<StronglyTypedValue<T>>
     public bool Equals(StronglyTypedValue<T>? other)
     {
         if (other is null)
+        {
             return false;
+        }
+
         if (ReferenceEquals(this, other))
+        {
             return true;
+        }
+
         return EqualityComparer<T>.Default.Equals(Value, other.Value);
     }
 
     public override bool Equals(object? obj)
     {
         if (obj is null)
+        {
             return false;
+        }
+
         if (ReferenceEquals(this, obj))
+        {
             return true;
+        }
+
         if (obj.GetType() != GetType())
+        {
             return false;
+        }
+
         return Equals((StronglyTypedValue<T>)obj);
     }
 
@@ -57,7 +72,9 @@ public class ReservationNumber: StronglyTypedValue<string>
     public ReservationNumber(string value) : base(value)
     {
         if (string.IsNullOrEmpty(value) || value.StartsWith("RES/") || value.Length <= 4)
+        {
             throw new ArgumentOutOfRangeException(nameof(value));
+        }
     }
 }
 
@@ -171,8 +188,10 @@ public class Reservation: Aggregate<ReservationId, Guid>
     public void ChangeSeat(SeatId newSeatId)
     {
         if (Status != ReservationStatus.Tentative)
+        {
             throw new InvalidOperationException(
                 $"Changing seat for the reservation in '{Status}' status is not allowed.");
+        }
 
         var @event = new ReservationSeatChanged(Id, newSeatId);
 
@@ -183,8 +202,10 @@ public class Reservation: Aggregate<ReservationId, Guid>
     public void Confirm()
     {
         if (Status != ReservationStatus.Tentative)
+        {
             throw new InvalidOperationException(
                 $"Only tentative reservation can be confirmed (current status: {Status}.");
+        }
 
         var @event = new ReservationConfirmed(Id);
 
@@ -195,8 +216,10 @@ public class Reservation: Aggregate<ReservationId, Guid>
     public void Cancel()
     {
         if (Status != ReservationStatus.Tentative)
+        {
             throw new InvalidOperationException(
                 $"Only tentative reservation can be cancelled (current status: {Status}).");
+        }
 
         var @event = new ReservationCancelled(Id);
 

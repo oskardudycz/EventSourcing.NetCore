@@ -4,9 +4,9 @@ using Core.Marten.Repository;
 using Marten;
 using Orders.Orders.GettingPending;
 
-namespace Orders.Orders.CancellingOrder;
+using static Core.Events.TimeHasPassed;
 
-using static TimeHasPassed;
+namespace Orders.Orders.CancellingOrder;
 
 public record CancelOrder(
     Guid OrderId,
@@ -16,10 +16,14 @@ public record CancelOrder(
     public static CancelOrder Create(Guid? orderId, OrderCancellationReason? cancellationReason)
     {
         if (!orderId.HasValue)
+        {
             throw new ArgumentNullException(nameof(orderId));
+        }
 
         if (!cancellationReason.HasValue)
+        {
             throw new ArgumentNullException(nameof(cancellationReason));
+        }
 
         return new CancelOrder(orderId.Value, cancellationReason.Value);
     }

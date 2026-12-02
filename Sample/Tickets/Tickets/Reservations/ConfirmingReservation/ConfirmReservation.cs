@@ -10,7 +10,9 @@ public record ConfirmReservation(
     public static ConfirmReservation Create(Guid? reservationId)
     {
         if (!reservationId.HasValue)
+        {
             throw new ArgumentNullException(nameof(reservationId));
+        }
 
         return new ConfirmReservation(reservationId.Value);
     }

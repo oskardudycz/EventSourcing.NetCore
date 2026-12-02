@@ -1,9 +1,9 @@
 using System.Text.Json.Serialization;
 using Marten.Events.Aggregation;
 
-namespace Orders.Orders.GettingPending;
+using static Orders.Orders.OrderEvent;
 
-using static OrderEvent;
+namespace Orders.Orders.GettingPending;
 
 public class PendingOrder
 {

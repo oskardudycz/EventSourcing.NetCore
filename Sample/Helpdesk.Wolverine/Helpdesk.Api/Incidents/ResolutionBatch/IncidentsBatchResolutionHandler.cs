@@ -58,7 +58,9 @@ public static class IncidentsBatchResolutionHandler
         DateTimeOffset now)
     {
         if (batch.Status != ResolutionStatus.Pending || batch.Incidents[incidentId] != ResolutionStatus.Pending)
+        {
             return [];
+        }
 
         object recorded = status == ResolutionStatus.Resolved
             ? new IncidentResolutionRecorded(incidentId, batch.Id, now)
@@ -69,7 +71,9 @@ public static class IncidentsBatchResolutionHandler
         var areAllFinished = incidents.Values.All(i => i != ResolutionStatus.Pending);
 
         if (!areAllFinished)
+        {
             return [recorded];
+        }
 
         object completed = incidents.Values.All(i => i == ResolutionStatus.Resolved)
             ? new IncidentsBatchResolutionResolutionCompleted(

@@ -9,7 +9,7 @@ namespace Marten.Integration.Tests.Tenancy;
 
 public interface ITenancyPerSchemaStoreFactory
 {
-    public IDocumentStore Get(string? tenantId);
+    IDocumentStore Get(string? tenantId);
 }
 
 public class TenancyPerSchemaStoreFactory(Action<string, StoreOptions> configure)
