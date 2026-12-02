@@ -11,7 +11,7 @@ public partial class GroupCheckoutTests
     {
         var guestStaysIds = new[] { Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7() };
 
-        Spec.Given()
+        spec.Given()
             .When(state => state.RecordGuestCheckoutsInitiation(guestStaysIds, now).IsPresent)
             .Then(false);
     }
@@ -21,7 +21,7 @@ public partial class GroupCheckoutTests
     {
         var guestStaysIds = new[] { Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7() };
 
-        Spec.Given(new GroupCheckoutInitiated(groupCheckoutId, clerkId, guestStaysIds, now))
+        spec.Given(new GroupCheckoutInitiated(groupCheckoutId, clerkId, guestStaysIds, now))
             .When(state => state.RecordGuestCheckoutsInitiation(guestStaysIds, now).GetOrThrow())
             .Then(new GuestCheckoutsInitiated(groupCheckoutId, guestStaysIds, now));
     }

@@ -16,7 +16,7 @@ public class InitializeOrderTests: IDisposable
     [Trait("Category", "Acceptance")]
     public Task InitializingAnOrder_ReturnsItsLocationAndVersion() =>
         api.Given()
-            .When(InitializeOrder(new InitOrderRequest(ClientId, ProductItems, TotalPrice)))
+            .When(InitializeOrder(new InitOrderRequest(clientId, productItems, TotalPrice)))
             .Then([
                 ExpectResponse(
                     Created,
@@ -25,9 +25,9 @@ public class InitializeOrderTests: IDisposable
                 )
             ], TestContext.Current.CancellationToken);
 
-    private readonly Guid ClientId = Guid.CreateVersion7();
+    private readonly Guid clientId = Guid.CreateVersion7();
 
-    private readonly List<PricedProductItemRequest> ProductItems = [
+    private readonly List<PricedProductItemRequest> productItems = [
         new PricedProductItemRequest
         {
             ProductId = Guid.CreateVersion7(),
@@ -41,7 +41,7 @@ public class InitializeOrderTests: IDisposable
             UnitPrice = 7
         }
     ];
-    private decimal TotalPrice => ProductItems.Sum(pi => pi.Quantity!.Value * pi.UnitPrice!.Value);
+    private decimal TotalPrice => productItems.Sum(pi => pi.Quantity!.Value * pi.UnitPrice!.Value);
 
     public void Dispose() => api.Dispose();
 }

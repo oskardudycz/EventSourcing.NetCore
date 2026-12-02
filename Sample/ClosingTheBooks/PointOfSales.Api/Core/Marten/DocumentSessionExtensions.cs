@@ -13,7 +13,9 @@ public static class DocumentSessionExtensions
         where T : class
     {
         if (events.Length == 0)
+        {
             return Task.CompletedTask;
+        }
 
         documentSession.Events.StartStream<T>(id, events.Cast<object>().ToArray());
         return documentSession.SaveChangesAsync(token: ct);
@@ -31,6 +33,8 @@ public static class DocumentSessionExtensions
         {
             var result = handle(stream.Aggregate ?? initial());
             if (result.Length != 0)
+            {
                 stream.AppendMany(result.Cast<object>().ToArray());
+            }
         }, ct);
 }

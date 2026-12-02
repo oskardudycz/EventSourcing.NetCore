@@ -11,9 +11,14 @@ public record DiscardPayment(
     public static DiscardPayment Create(Guid? paymentId, DiscardReason? discardReason)
     {
         if (paymentId == null || paymentId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(paymentId));
+        }
+
         if (discardReason is null or default(DiscardReason))
+        {
             throw new ArgumentOutOfRangeException(nameof(paymentId));
+        }
 
         return new DiscardPayment(paymentId.Value, discardReason.Value);
     }

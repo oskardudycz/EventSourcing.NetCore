@@ -7,7 +7,9 @@ public static class ListExtensions
         var indexOfExistingItem = list.IndexOf(existingElement);
 
         if (indexOfExistingItem == -1)
+        {
             throw new ArgumentOutOfRangeException(nameof(existingElement), "Element was not found");
+        }
 
         list[indexOfExistingItem] = replacement;
 

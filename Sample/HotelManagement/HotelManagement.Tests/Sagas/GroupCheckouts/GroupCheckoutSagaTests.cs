@@ -3,11 +3,10 @@ using HotelManagement.Sagas.GroupCheckouts;
 using HotelManagement.Sagas.GuestStayAccounts;
 using Shouldly;
 using Xunit;
+using static HotelManagement.Sagas.GuestStayAccounts.GuestCheckoutFailed;
 using GuestCheckoutFailed = HotelManagement.Sagas.GuestStayAccounts.GuestCheckoutFailed;
 
 namespace HotelManagement.Tests.Sagas.GroupCheckouts;
-
-using static GuestCheckoutFailed;
 
 public class GroupCheckoutSagaTests
 {

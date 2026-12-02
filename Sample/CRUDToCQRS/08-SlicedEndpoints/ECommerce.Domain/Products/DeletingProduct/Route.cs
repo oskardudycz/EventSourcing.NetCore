@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 
-namespace ECommerce.Domain.Products.DeletingProduct;
+using static Microsoft.AspNetCore.Http.Results;
 
-using static Results;
+namespace ECommerce.Domain.Products.DeletingProduct;
 
 internal static class Route
 {

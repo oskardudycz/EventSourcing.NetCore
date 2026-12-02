@@ -7,10 +7,10 @@ using ECommerce.Domain.Products.UpdatingProduct;
 using ECommerce.Domain.Storage;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ECommerce.Controllers;
+using static ECommerce.Domain.Products.CreatingProduct.CreateProductHandler;
+using static ECommerce.Domain.Products.UpdatingProduct.UpdateProductHandler;
 
-using static CreateProductHandler;
-using static UpdateProductHandler;
+namespace ECommerce.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]

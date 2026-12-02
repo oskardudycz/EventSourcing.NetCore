@@ -14,7 +14,9 @@ public class FileProcessor
     public Either<FileStream, FileOpeningError> ReadFile(string fileName)
     {
         if (File.Exists(fileName))
+        {
             return new Either<FileStream, FileOpeningError>(FileOpeningError.FileDoesNotExist);
+        }
 
         return new Either<FileStream, FileOpeningError>(File.Open(fileName, FileMode.Open));
     }
@@ -41,8 +43,10 @@ public class TextFormatter
         var (dateTime, milliseconds) = date;
 
         if (!dateTime.HasValue && !milliseconds.HasValue)
+        {
             throw new ArgumentException(nameof(date),
                 $"Either {nameof(date.DateTime)} or {nameof(date.Milliseconds)} needs to be set");
+        }
 
         return dateTime.HasValue ?
             dateTime.Value.ToString()

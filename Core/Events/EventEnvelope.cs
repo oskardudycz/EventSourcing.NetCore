@@ -9,8 +9,8 @@ public record EventMetadata(
 
 public interface IEventEnvelope
 {
-    public object Data { get; }
-    public EventMetadata Metadata { get; init; }
+    object Data { get; }
+    EventMetadata Metadata { get; init; }
 }
 
 public record EventEnvelope<T>(

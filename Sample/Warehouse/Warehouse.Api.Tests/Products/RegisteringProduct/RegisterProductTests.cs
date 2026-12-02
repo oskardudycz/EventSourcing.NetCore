@@ -10,8 +10,8 @@ namespace Warehouse.Api.Tests.Products.RegisteringProduct;
 public class RegisterProductTests: IDisposable
 {
     private readonly ApiSpecification<Program> api = For<Program>(_ => new WarehouseTestWebApplicationFactory());
-    private const string validName = "VALID_NAME";
-    private const string validDescription = "VALID_DESCRIPTION";
+    private const string ValidName = "VALID_NAME";
+    private const string ValidDescription = "VALID_DESCRIPTION";
 
     [Theory]
     [MemberData(nameof(ValidRequests))]
@@ -30,7 +30,7 @@ public class RegisterProductTests: IDisposable
     [Fact]
     public Task RegisteringAnExistingSku_IsForbidden()
     {
-        var request = new RegisterProductRequest("AA2039485", validName, validDescription);
+        var request = new RegisterProductRequest("AA2039485", ValidName, ValidDescription);
         return api.Given(RegisterProduct(request))
             .When(RegisterProduct(request))
             .Then([ExpectError(Forbidden)], TestContext.Current.CancellationToken);
@@ -38,15 +38,15 @@ public class RegisterProductTests: IDisposable
 
     public static TheoryData<RegisterProductRequest> ValidRequests =>
     [
-        new RegisterProductRequest("CC12345678", validName, validDescription),
-        new RegisterProductRequest("DD12345678", validName, null)
+        new RegisterProductRequest("CC12345678", ValidName, ValidDescription),
+        new RegisterProductRequest("DD12345678", ValidName, null)
     ];
 
     public static TheoryData<RegisterProductRequest> InvalidRequests =>
     [
-        new RegisterProductRequest(null, validName, validDescription),
-        new RegisterProductRequest("INVALID_SKU", validName, validDescription),
-        new RegisterProductRequest("CC12345678", null, validDescription)
+        new RegisterProductRequest(null, ValidName, ValidDescription),
+        new RegisterProductRequest("INVALID_SKU", ValidName, ValidDescription),
+        new RegisterProductRequest("CC12345678", null, ValidDescription)
     ];
 
     public void Dispose() => api.Dispose();

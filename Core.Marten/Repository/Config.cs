@@ -18,6 +18,7 @@ public static class Config
         services.AddScoped<IMartenRepository<T>, MartenRepository<T>>();
 
         if (withAppendScope)
+        {
             services.Decorate<IMartenRepository<T>>(
                 (inner, sp) => new MartenRepositoryWithETagDecorator<T>(
                     inner,
@@ -25,6 +26,7 @@ public static class Config
                     sp.GetRequiredService<INextResourceVersionProvider>()
                 )
             );
+        }
 
         if (withTelemetry)
         {

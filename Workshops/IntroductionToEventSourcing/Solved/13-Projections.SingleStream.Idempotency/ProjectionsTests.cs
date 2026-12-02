@@ -49,7 +49,7 @@ public enum ShoppingCartStatus
 
 public interface IVersioned
 {
-    public ulong Version { get; set; }
+    ulong Version { get; set; }
 }
 
 public class ShoppingCartDetails: IVersioned

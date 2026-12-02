@@ -15,12 +15,12 @@ public class LogIncidentsTests(ApiSpecification<Program> api): IClassFixture<Api
 {
     private readonly Guid customerId = Guid.NewGuid();
     private readonly Contact contact = new(ContactChannel.Email, EmailAddress: "customer@example.com");
-    private const string description = "The customer cannot connect.";
+    private const string Description = "The customer cannot connect.";
 
     [Fact]
     public Task LoggingAnIncident_ReturnsItsLocation() =>
         api.Given()
-            .When(LogIncident(customerId, contact, description))
+            .When(LogIncident(customerId, contact, Description))
             .Then([
                 ExpectResponse(Created,
                     Location(location => location.StartsWith("/api/incidents/", StringComparison.Ordinal)))

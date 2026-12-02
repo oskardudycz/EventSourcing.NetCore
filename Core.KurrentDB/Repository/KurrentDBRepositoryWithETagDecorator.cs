@@ -60,7 +60,9 @@ public class KurrentDBRepositoryWithETagDecorator<T>(
         var value = expectedResourceVersionProvider.Value;
 
         if (string.IsNullOrWhiteSpace(value) || !ulong.TryParse(value, out var expectedVersion))
+        {
             return null;
+        }
 
         return expectedVersion;
     }

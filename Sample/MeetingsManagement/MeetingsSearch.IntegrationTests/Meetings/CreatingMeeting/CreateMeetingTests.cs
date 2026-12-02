@@ -19,9 +19,11 @@ public class CreateMeetingTests(TestWebApplicationFactory<Program> fixture):
         .PublishingWith<IEventBus>(async (bus, request, ct) =>
         {
             foreach (var message in request.Messages)
+            {
                 await bus.Publish(EventEnvelope.From(message,
                     new EventMetadata(Guid.CreateVersion7().ToString(), 1, 2,
                         TelemetryPropagator.GetPropagationContext())), ct);
+            }
         });
 
     [Fact]

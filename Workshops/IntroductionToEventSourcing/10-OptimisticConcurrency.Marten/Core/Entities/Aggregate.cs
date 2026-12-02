@@ -2,7 +2,7 @@ namespace OptimisticConcurrency.Core.Entities;
 
 public interface IAggregate
 {
-    public object[] DequeueUncommittedEvents();
+    object[] DequeueUncommittedEvents();
 }
 
 public abstract class Aggregate<TEvent>: Aggregate<TEvent, Guid>;

@@ -83,8 +83,9 @@ public static class MartenConfigExtensions
         }
 
         if (useExternalBus)
+        {
             services.AddMartenAsyncCommandBus();
-
+        }
 
         return config;
     }

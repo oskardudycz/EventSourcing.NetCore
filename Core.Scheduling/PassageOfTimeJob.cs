@@ -1,9 +1,9 @@
 using Core.Events;
 using Quartz;
 
-namespace Core.Scheduling;
+using static Core.Events.TimeHasPassed;
 
-using static TimeHasPassed;
+namespace Core.Scheduling;
 
 public class PassageOfTimeJob(IEventBus eventBus, TimeProvider timeProvider): IJob
 {

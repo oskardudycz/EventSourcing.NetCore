@@ -6,7 +6,7 @@ namespace HotelManagement.Tests.Sagas.GroupCheckouts;
 
 public partial class GroupCheckoutTests
 {
-    private readonly HandlerSpecification<GroupCheckout> Spec = Specification.For<GroupCheckout>(Evolve);
+    private readonly HandlerSpecification<GroupCheckout> spec = Specification.For<GroupCheckout>(Evolve);
     private readonly DateTimeOffset now = DateTimeOffset.UtcNow;
     private readonly Guid groupCheckoutId = Guid.CreateVersion7();
     private readonly Guid clerkId = Guid.CreateVersion7();

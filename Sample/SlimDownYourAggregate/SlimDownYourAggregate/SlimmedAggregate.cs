@@ -1,7 +1,8 @@
-namespace SlimDownYourAggregate.Slimmed;
 
 using System;
 using System.Collections.Generic;
+
+namespace SlimDownYourAggregate.Slimmed;
 
 public enum ReactionState
 {
@@ -128,13 +129,17 @@ public abstract record ChemicalReaction
         public static ChemicalReactionEvent.Initiated Initiate(string id, List<ReactionParticipant> participants)
         {
             if (participants.Count < 2)
+            {
                 throw new ArgumentException("A chemical reaction must have at least two participants.");
+            }
 
             var initialMoles = participants.Where(p => p.Type == ParticipantType.Reactant).Sum(p => p.Moles);
             var finalMoles = participants.Where(p => p.Type == ParticipantType.Product).Sum(p => p.Moles);
 
             if (!IsMoleConservationSatisfied(initialMoles, finalMoles))
+            {
                 throw new InvalidOperationException("The total number of moles in the reactants must be conserved.");
+            }
 
             return new ChemicalReactionEvent.Initiated(id, participants, initialMoles, finalMoles);
         }

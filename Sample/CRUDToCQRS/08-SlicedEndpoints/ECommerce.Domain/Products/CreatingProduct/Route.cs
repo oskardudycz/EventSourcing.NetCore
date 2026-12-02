@@ -4,10 +4,10 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 
-namespace ECommerce.Domain.Products.CreatingProduct;
-
-using static CreateProductHandler;
+using static ECommerce.Domain.Products.CreatingProduct.CreateProductHandler;
 using static Microsoft.AspNetCore.Http.Results;
+
+namespace ECommerce.Domain.Products.CreatingProduct;
 
 internal static class Route
 {

@@ -42,7 +42,9 @@ public class OutOfOrderProjectionsTest(PostgresContainerFixture postgres): Marte
         public void Apply(IssueUpdated @event)
         {
             if (!Issues.ContainsKey(@event.IssueId))
+            {
                 return;
+            }
 
             Issues[@event.IssueId] = Issues[@event.IssueId]
                 with

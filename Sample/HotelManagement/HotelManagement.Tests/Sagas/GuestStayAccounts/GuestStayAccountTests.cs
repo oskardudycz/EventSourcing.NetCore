@@ -6,7 +6,7 @@ namespace HotelManagement.Tests.Sagas.GuestStayAccounts;
 
 public partial class GuestStayAccountTests
 {
-    private readonly HandlerSpecification<GuestStayAccount> Spec = Specification.For<GuestStayAccount>(Evolve);
+    private readonly HandlerSpecification<GuestStayAccount> spec = Specification.For<GuestStayAccount>(Evolve);
     private readonly DateTimeOffset now = DateTimeOffset.UtcNow;
     private readonly Guid guestStayAccountId = Guid.CreateVersion7();
     private readonly Faker faker = new();

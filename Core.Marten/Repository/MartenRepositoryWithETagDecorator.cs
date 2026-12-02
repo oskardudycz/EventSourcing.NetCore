@@ -60,7 +60,9 @@ public class MartenRepositoryWithETagDecorator<T>(
         var value = expectedResourceVersionProvider.Value;
 
         if (string.IsNullOrWhiteSpace(value) || !long.TryParse(value, out var expectedVersion))
+        {
             return null;
+        }
 
         return expectedVersion;
     }

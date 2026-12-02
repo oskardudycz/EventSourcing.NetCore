@@ -10,7 +10,9 @@ public record ProductAdded(
     public static ProductAdded Create(Guid cartId, PricedProductItem productItem)
     {
         if (cartId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(cartId));
+        }
 
         return new ProductAdded(cartId, productItem);
     }

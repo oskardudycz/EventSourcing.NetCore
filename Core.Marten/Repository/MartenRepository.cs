@@ -5,10 +5,10 @@ namespace Core.Marten.Repository;
 
 public interface IMartenRepository<T> where T : class
 {
-    public Task<T?> Find(Guid id, CancellationToken cancellationToken);
-    public Task<long> Add(Guid id, T aggregate, CancellationToken cancellationToken = default);
-    public Task<long> Update(Guid id, T aggregate, long? expectedVersion = null, CancellationToken cancellationToken = default);
-    public Task<long> Delete(Guid id, T aggregate, long? expectedVersion = null, CancellationToken cancellationToken = default);
+    Task<T?> Find(Guid id, CancellationToken cancellationToken);
+    Task<long> Add(Guid id, T aggregate, CancellationToken cancellationToken = default);
+    Task<long> Update(Guid id, T aggregate, long? expectedVersion = null, CancellationToken cancellationToken = default);
+    Task<long> Delete(Guid id, T aggregate, long? expectedVersion = null, CancellationToken cancellationToken = default);
 }
 
 public class MartenRepository<TAggregate>(IDocumentSession documentSession): IMartenRepository<TAggregate>

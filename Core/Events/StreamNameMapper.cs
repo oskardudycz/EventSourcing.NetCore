@@ -4,19 +4,19 @@ public class StreamNameMapper
 {
     private static readonly StreamNameMapper Instance = new();
 
-    private readonly ConcurrentDictionary<Type, string> TypeNameMap = new();
+    private readonly ConcurrentDictionary<Type, string> typeNameMap = new();
 
     public static void AddCustomMap<TStream>(string mappedStreamName) =>
         AddCustomMap(typeof(TStream), mappedStreamName);
 
     public static void AddCustomMap(Type streamType, string mappedStreamName)
     {
-        Instance.TypeNameMap.AddOrUpdate(streamType, mappedStreamName, (_, _) => mappedStreamName);
+        Instance.typeNameMap.AddOrUpdate(streamType, mappedStreamName, (_, _) => mappedStreamName);
     }
 
     public static string ToStreamPrefix<TStream>() => ToStreamPrefix(typeof(TStream));
 
-    public static string ToStreamPrefix(Type streamType) => Instance.TypeNameMap.GetOrAdd(streamType, _ =>
+    public static string ToStreamPrefix(Type streamType) => Instance.typeNameMap.GetOrAdd(streamType, _ =>
     {
         var modulePrefix = streamType.Namespace!.Split('.').First();
         return $"{modulePrefix}_{streamType.Name}";

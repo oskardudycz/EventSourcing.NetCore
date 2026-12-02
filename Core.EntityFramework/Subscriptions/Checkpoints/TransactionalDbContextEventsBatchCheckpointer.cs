@@ -7,9 +7,9 @@ using KurrentDB.Client;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace Core.EntityFramework.Subscriptions.Checkpoints;
+using static Core.KurrentDB.Subscriptions.Checkpoints.ISubscriptionCheckpointRepository;
 
-using static ISubscriptionCheckpointRepository;
+namespace Core.EntityFramework.Subscriptions.Checkpoints;
 
 public class TransactionalDbContextEventsBatchCheckpointer<TDbContext>(
     TDbContext dbContext,

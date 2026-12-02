@@ -1,10 +1,10 @@
 using ProjectManagement.Projects;
 using ProjectManagement.Workspaces;
 
-namespace ProjectManagement.Scenarios.WorkspaceCreation;
+using static ProjectManagement.Projects.ProjectService;
+using static ProjectManagement.Workspaces.WorkspaceService;
 
-using static ProjectService;
-using static WorkspaceService;
+namespace ProjectManagement.Scenarios.WorkspaceCreation;
 
 public static class WorkspaceCreationScenario
 {

@@ -16,7 +16,7 @@ public class RequestPaymentsTests: IDisposable
     [Trait("Category", "Acceptance")]
     public Task RequestingPayment_ReturnsItsLocationAndVersion() =>
         api.Given()
-            .When(RequestPayment(new RequestPaymentRequest { OrderId = OrderId, Amount = 75m }))
+            .When(RequestPayment(new RequestPaymentRequest { OrderId = orderId, Amount = 75m }))
             .Then([
                 ExpectResponse(
                     Created,
@@ -25,7 +25,7 @@ public class RequestPaymentsTests: IDisposable
                 )
             ], TestContext.Current.CancellationToken);
 
-    private readonly Guid OrderId = Guid.CreateVersion7();
+    private readonly Guid orderId = Guid.CreateVersion7();
 
     public void Dispose() => api.Dispose();
 }

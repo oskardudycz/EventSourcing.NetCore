@@ -37,12 +37,16 @@ public class ElasticsearchContainerFixture: IAsyncLifetime
         }
 
         foreach (var variable in urlVariables)
+        {
             Environment.SetEnvironmentVariable(variable, Url);
+        }
     }
 
     public async ValueTask DisposeAsync()
     {
         if (container != null)
+        {
             await container.DisposeAsync().ConfigureAwait(false);
+        }
     }
 }

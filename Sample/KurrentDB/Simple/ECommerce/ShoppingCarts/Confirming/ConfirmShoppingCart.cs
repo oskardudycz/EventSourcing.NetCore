@@ -7,7 +7,9 @@ public record ConfirmShoppingCart(
     public static ConfirmShoppingCart From(Guid? cartId)
     {
         if (cartId == null || cartId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(cartId));
+        }
 
         return new ConfirmShoppingCart(cartId.Value);
     }
@@ -15,7 +17,9 @@ public record ConfirmShoppingCart(
     public static ShoppingCartConfirmed Handle(ConfirmShoppingCart command, ShoppingCart shoppingCart)
     {
         if (shoppingCart.IsClosed)
+        {
             throw new InvalidOperationException($"Confirming cart in '{shoppingCart.Status}' status is not allowed.");
+        }
 
         return new ShoppingCartConfirmed(
             shoppingCart.Id,

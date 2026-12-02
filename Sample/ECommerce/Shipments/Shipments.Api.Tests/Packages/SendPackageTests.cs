@@ -14,28 +14,28 @@ public class SendPackageTests(TestWebApplicationFactory<Program> fixture): IClas
     [Fact]
     [Trait("Category", "Acceptance")]
     public Task SendingAPackage_ReturnsItsLocationAndPublishesItsContents() =>
-        API
+        api
             .Given()
-            .When(SendPackage(OrderId, ProductItems))
+            .When(SendPackage(orderId, productItems))
             .Then([
                 ExpectResponse(
                     Created,
                     Location(location => location.StartsWith("/api/Shipments/", StringComparison.Ordinal)),
                     Satisfying(response => fixture.ShouldPublishInternalEventOfType<PackageWasSent>(@event =>
                         @event.PackageId == response.GetCreatedId<Guid>() &&
-                        @event.OrderId == OrderId &&
-                        @event.SentAt > TimeBeforeSending &&
-                        @event.ProductItems.Count == ProductItems.Count &&
-                        @event.ProductItems.All(item => ProductItems.Exists(expected =>
+                        @event.OrderId == orderId &&
+                        @event.SentAt > timeBeforeSending &&
+                        @event.ProductItems.Count == productItems.Count &&
+                        @event.ProductItems.All(item => productItems.Exists(expected =>
                             expected.ProductId == item.ProductId && expected.Quantity == item.Quantity))))
                 )
             ], TestContext.Current.CancellationToken);
 
-    private readonly Guid OrderId = Guid.CreateVersion7();
+    private readonly Guid orderId = Guid.CreateVersion7();
 
-    private readonly DateTime TimeBeforeSending = DateTime.UtcNow;
+    private readonly DateTime timeBeforeSending = DateTime.UtcNow;
 
-    private readonly List<ProductItem> ProductItems = [
+    private readonly List<ProductItem> productItems = [
         new ProductItem
         {
             ProductId = Guid.CreateVersion7(),
@@ -48,8 +48,8 @@ public class SendPackageTests(TestWebApplicationFactory<Program> fixture): IClas
         }
     ];
 
-    private readonly ApiSpecification<Program> API = ApiSpecification.For<Program>(_ => fixture);
+    private readonly ApiSpecification<Program> api = ApiSpecification.For<Program>(_ => fixture);
 
     public void Dispose() =>
-        API.Dispose();
+        api.Dispose();
 }

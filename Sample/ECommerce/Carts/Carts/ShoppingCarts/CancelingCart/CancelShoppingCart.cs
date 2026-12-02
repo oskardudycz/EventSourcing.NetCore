@@ -10,7 +10,9 @@ public record CancelShoppingCart(
     public static CancelShoppingCart Create(Guid cartId)
     {
         if (cartId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(cartId));
+        }
 
         return new CancelShoppingCart(cartId);
     }

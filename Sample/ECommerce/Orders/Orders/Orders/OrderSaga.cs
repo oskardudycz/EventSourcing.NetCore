@@ -13,9 +13,9 @@ using Orders.Shipments.OutOfStockProduct;
 using Orders.Shipments.SendingPackage;
 using Orders.ShoppingCarts.FinalizingCart;
 
-namespace Orders.Orders;
+using static Orders.Orders.OrderEvent;
 
-using static OrderEvent;
+namespace Orders.Orders;
 
 public class OrderSaga(IIdGenerator idGenerator, ICommandBus commandBus):
     IEventHandler<CartFinalized>,
@@ -74,7 +74,9 @@ public class OrderSaga(IIdGenerator idGenerator, ICommandBus commandBus):
     public async Task Handle(OrderCancelled @event, CancellationToken ct)
     {
         if (!@event.PaymentId.HasValue)
+        {
             return;
+        }
 
         await commandBus.Send(
             DiscardPayment.Create(@event.PaymentId.Value),

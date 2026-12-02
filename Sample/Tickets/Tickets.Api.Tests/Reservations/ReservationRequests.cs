@@ -13,7 +13,10 @@ public static class ReservationRequests
             var response = await client.PostAsJsonAsync("/api/Reservations/",
                 new CreateTentativeReservationRequest { SeatId = seatId }, ctx.CancellationToken);
             if (response.IsSuccessStatusCode)
+            {
                 created?.Invoke(response.GetCreatedId<Guid>());
+            }
+
             return response;
         });
 
