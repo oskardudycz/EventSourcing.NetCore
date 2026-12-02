@@ -1,53 +1,57 @@
-using Bogus;
-using Bogus.DataSets;
+using System.Text.Json;
 using Helpdesk.Api.Incidents;
 using Helpdesk.Api.Incidents.GetIncidentDetails;
-using Xunit;
 using Ogooreck.API;
+using Shouldly;
+using Xunit;
+using static System.Net.HttpStatusCode;
+using static Helpdesk.Api.Tests.Incidents.Fixtures.Scenarios;
+using static Helpdesk.Api.Tests.Incidents.IncidentRequests;
 using static Ogooreck.API.ApiSpecification;
 
 namespace Helpdesk.Api.Tests.Incidents;
 
 public class LogIncidentsTests(ApiSpecification<Program> api): IClassFixture<ApiSpecification<Program>>
 {
+    private readonly Guid customerId = Guid.NewGuid();
+    private readonly Contact contact = new(ContactChannel.Email, EmailAddress: "customer@example.com");
+    private const string description = "The customer cannot connect.";
+
     [Fact]
-    public Task LogIncident_ShouldSucceed() =>
+    public Task LoggingAnIncident_ReturnsItsLocation() =>
         api.Given()
-            .When(
-                POST,
-                URI($"api/customers/{CustomerId}/incidents/"),
-                BODY(new LogIncidentRequest(Contact, IncidentDescription))
-            )
-            .Then(CREATED_WITH_DEFAULT_HEADERS(locationHeaderPrefix: "/api/incidents/"))
-            .And()
-            .When(GET, URI(ctx => $"/api/incidents/{ctx.GetCreatedId()}"))
-            .Then(
-                OK,
-                RESPONSE_BODY(ctx =>
-                    new IncidentDetails(
-                        ctx.GetCreatedId<Guid>(),
-                        CustomerId,
-                        IncidentStatus.Pending,
-                        [],
-                        null,
-                        null,
-                        null,
-                        1
-                    )
-                )
-            );
+            .When(LogIncident(customerId, contact, description))
+            .Then([
+                ExpectResponse(Created,
+                    Location(location => location.StartsWith("/api/incidents/", StringComparison.Ordinal)))
+            ], TestContext.Current.CancellationToken);
 
-    private readonly Guid CustomerId = Guid.CreateVersion7();
-
-    private readonly Contact Contact = new Faker<Contact>().CustomInstantiator(
-        f => new Contact(
-            f.PickRandom<ContactChannel>(),
-            f.Name.FirstName(),
-            f.Name.LastName(),
-            f.Internet.Email(),
-            f.Phone.PhoneNumber()
-        )
-    ).Generate();
-
-    private readonly string IncidentDescription = new Lorem().Sentence();
+    [Fact]
+    public Task ReadingALoggedIncident_ShowsItPending() =>
+        api.Given(LoggedIncident(customerId))
+            .When(GetIncident())
+            .Then([
+                ExpectResponse(OK,
+                    Body(new
+                    {
+                        CustomerId = customerId,
+                        Status = IncidentStatus.Pending,
+                        Notes = Array.Empty<IncidentNote>(),
+                        Category = (IncidentCategory?)null,
+                        Priority = (IncidentPriority?)null,
+                        AgentId = (Guid?)null,
+                        Version = 1
+                    }),
+                    Satisfying(async response =>
+                    {
+                        using var body = JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                        var requestedId = Guid.Parse(response.RequestMessage!.RequestUri!.Segments.Last());
+                        body.RootElement.GetProperty("id").GetGuid().ShouldBe(requestedId);
+                        body.RootElement.EnumerateObject().Select(property => property.Name).ShouldBe(
+                            ["id", "customerId", "status", "notes", "category", "priority", "agentId", "version"],
+                            ignoreOrder: true);
+                        body.RootElement.GetProperty("status").GetString().ShouldBe(nameof(IncidentStatus.Pending));
+                    }))
+            ], TestContext.Current.CancellationToken);
 }

@@ -10,7 +10,7 @@ using Xunit.v3;
 
 namespace ApplicationLogic.Marten.Tests;
 
-public sealed class AssemblyFixture : XunitTestFramework
+public sealed class AssemblyFixture: XunitTestFramework
 {
     public AssemblyFixture() =>
         JasperFxEnvironment.AutoStartHost = true;

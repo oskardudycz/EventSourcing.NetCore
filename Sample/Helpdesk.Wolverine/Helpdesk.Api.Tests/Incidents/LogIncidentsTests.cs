@@ -1,12 +1,12 @@
 using Bogus;
 using Bogus.DataSets;
-using Shouldly;
 using Helpdesk.Api.Incidents;
 using Helpdesk.Api.Incidents.GettingDetails;
 using Helpdesk.Api.Incidents.Logging;
 using Helpdesk.Api.Tests.Incidents.Fixtures;
-using Xunit;
+using Shouldly;
 using Wolverine.Http;
+using Xunit;
 
 namespace Helpdesk.Api.Tests.Incidents;
 

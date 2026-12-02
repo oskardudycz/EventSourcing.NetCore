@@ -1,34 +1,43 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using Ogooreck.API;
+using Shouldly;
 using Xunit;
+using static System.Net.HttpStatusCode;
 using static Ogooreck.API.ApiSpecification;
-using static OptimisticConcurrency.KurrentDB.Tests.ShoppingCarts.Scenarios;
 using static OptimisticConcurrency.KurrentDB.Tests.ShoppingCarts.Fixtures;
+using static OptimisticConcurrency.KurrentDB.Tests.ShoppingCarts.ShoppingCartRequests;
 
 namespace OptimisticConcurrency.KurrentDB.Tests.ShoppingCarts;
 
-public class OpenShoppingCartTests(ApiSpecification<Program> api):
-    IClassFixture<ApiSpecification<Program>>
+public class OpenShoppingCartTests(ApiSpecification<Program> api): IClassFixture<ApiSpecification<Program>>
 {
-    [Theory]
-    [Trait("Category", "SkipCI")][InlineData("immutable")]
-    [InlineData("mutable")]
-    [InlineData("mixed")]
-    public Task OpensShoppingCart(string apiPrefix) =>
-        api.Given()
-            .When(POST, URI(ShoppingCartsUrl(apiPrefix, ClientId)))
-            .Then(
-                CREATED_WITH_DEFAULT_HEADERS(locationHeaderPrefix: ShoppingCartsUrl(apiPrefix, ClientId)),
-                RESPONSE_ETAG_HEADER(0)
-            );
 
     [Theory]
-    [Trait("Category", "SkipCI")][InlineData("immutable")]
+    [Trait("Category", "SkipCI")]
+    [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task ReturnsOpenedShoppingCart(string apiPrefix) =>
-        api.Given(OpenedShoppingCart(apiPrefix, ClientId))
-            .When(GET, URI(ctx => ShoppingCartUrl(apiPrefix, ClientId, ctx.GetCreatedId<Guid>())))
-            .Then(OK, RESPONSE_ETAG_HEADER(0));
+    public Task OpeningACart_ReturnsItsLocation(string apiPrefix) =>
+        api.Given()
+            .When(OpenShoppingCart(apiPrefix, ClientId))
+            .Then([
+                ExpectResponse(
+                    Created,
+                    Location(location => location.StartsWith(ShoppingCartsUrl(apiPrefix, ClientId), StringComparison.Ordinal)),
+                    ETag(WeakETag(0))
+                )
+            ], TestContext.Current.CancellationToken);
+
+    [Theory]
+    [Trait("Category", "SkipCI")]
+    [InlineData("immutable")]
+    [InlineData("mutable")]
+    [InlineData("mixed")]
+    public Task ReadingANewCart_Succeeds(string apiPrefix) =>
+        api.Given(OpenShoppingCart(apiPrefix, ClientId))
+            .When(GetShoppingCart(apiPrefix, ClientId))
+            .Then([ExpectResponse(OK, ETag(WeakETag(0)))], TestContext.Current.CancellationToken);
 
     private readonly Guid ClientId = Guid.CreateVersion7();
 }

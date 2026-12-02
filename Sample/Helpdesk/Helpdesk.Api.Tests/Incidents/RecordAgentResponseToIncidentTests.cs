@@ -1,47 +1,52 @@
-using Bogus;
-using Bogus.DataSets;
+using System.Text.Json;
+using Helpdesk.Api.Incidents;
 using Helpdesk.Api.Incidents.GetIncidentDetails;
-using Helpdesk.Api.Tests.Incidents.Fixtures;
+using Ogooreck.API;
+using Shouldly;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Helpdesk.Api.Tests.Incidents.Fixtures.Scenarios;
+using static Helpdesk.Api.Tests.Incidents.IncidentRequests;
 using static Ogooreck.API.ApiSpecification;
 
 namespace Helpdesk.Api.Tests.Incidents;
 
-public class RecordAgentResponseToIncidentTests(ApiWithLoggedIncident api): IClassFixture<ApiWithLoggedIncident>
+public class RecordAgentResponseToIncidentTests(ApiSpecification<Program> api): IClassFixture<ApiSpecification<Program>>
 {
+    private readonly Guid customerId = Guid.NewGuid();
+    private readonly Guid agentId = Guid.NewGuid();
+    private const string content = "The connection is stable.";
+
     [Fact]
     [Trait("Category", "Acceptance")]
-    public async Task RecordAgentResponseCommand_RecordsResponse()
-    {
-        await api
-            .Given()
-            .When(
-                POST,
-                URI($"/api/agents/{agentId}/incidents/{api.Incident.Id}/responses"),
-                BODY(new RecordAgentResponseToIncidentRequest(content, visibleToCustomer)),
-                HEADERS(IF_MATCH(1))
-            )
-            .Then(OK);
+    public Task RecordingAnAgentResponse_Succeeds() =>
+        api.Given(LoggedIncident(customerId))
+            .When(RecordAgentResponse(agentId, content, true, 1))
+            .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
 
-        await api
-            .Given()
-            .When(GET, URI($"/api/incidents/{api.Incident.Id}"))
-            .Then(
-                OK,
-                RESPONSE_BODY(
-                    api.Incident with
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingAnIncidentWithAnAgentResponse_ShowsTheResponse() =>
+        api.Given(LoggedIncident(customerId), RecordAgentResponse(agentId, content, true, 1))
+            .When(GetIncident())
+            .Then([
+                ExpectResponse(OK,
+                    Body(new
                     {
-                        Notes =
-                        [
-                            new IncidentNote(IncidentNoteType.FromAgent, agentId, content, visibleToCustomer)
-                        ],
+                        CustomerId = customerId,
+                        Status = IncidentStatus.Pending,
+                        Notes = new IncidentNote[] { new IncidentNote(IncidentNoteType.FromAgent, agentId, content, true) },
+                        Category = (IncidentCategory?)null,
+                        Priority = (IncidentPriority?)null,
+                        AgentId = (Guid?)null,
                         Version = 2
-                    }
-                )
-            );
-    }
-
-    private readonly Guid agentId = Guid.CreateVersion7();
-    private readonly string content = new Lorem().Sentence();
-    private readonly bool visibleToCustomer = new Faker().Random.Bool();
+                    }),
+                    Satisfying(async response =>
+                    {
+                        using var body = JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                        var requestedId = Guid.Parse(response.RequestMessage!.RequestUri!.Segments.Last());
+                        body.RootElement.GetProperty("id").GetGuid().ShouldBe(requestedId);
+                    }))
+            ], TestContext.Current.CancellationToken);
 }

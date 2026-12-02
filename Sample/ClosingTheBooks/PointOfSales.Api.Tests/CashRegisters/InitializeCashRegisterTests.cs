@@ -1,15 +1,18 @@
+using static System.Net.HttpStatusCode;
+using static PointOfSales.Api.Tests.CashRegisters.CashRegisterRequests;
+
 namespace PointOfSales.Api.Tests.CashRegisters;
 
-public class InitializeCashRegisterTests(ApiSpecification<Program> api):
-    IClassFixture<ApiSpecification<Program>>
+public class InitializeCashRegisterTests(ApiSpecification<Program> api): IClassFixture<ApiSpecification<Program>>
 {
-    [Fact]
-    public Task InitializeCashRegister() =>
-        api.Given()
-            .When(
-                POST,
-                URI($"/api/cash-registers/{cashRegisterId}")
-            ).Then(CREATED_WITH_DEFAULT_HEADERS($"/api/cash-registers/{cashRegisterId}"));
+    private readonly string cashRegisterId = Guid.CreateVersion7().ToString();
 
-    private readonly Guid cashRegisterId = Guid.CreateVersion7();
+    [Fact]
+    public Task InitializingACashRegister_ReturnsItsLocation() =>
+        api.Given()
+            .When(InitializeCashRegister(cashRegisterId))
+            .Then([
+                ExpectResponse(Created, Location(location => location.StartsWith(
+                    $"/api/cash-registers/{cashRegisterId}", StringComparison.Ordinal)))
+            ], TestContext.Current.CancellationToken);
 }

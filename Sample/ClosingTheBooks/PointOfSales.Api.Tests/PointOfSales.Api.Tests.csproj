@@ -17,6 +17,7 @@
             <IncludeAssets>runtime; build; compile; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="xunit.v3" />
+        <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" PrivateAssets="all" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <PackageReference Include="Ogooreck" />
         <PackageReference Include="Bogus" />

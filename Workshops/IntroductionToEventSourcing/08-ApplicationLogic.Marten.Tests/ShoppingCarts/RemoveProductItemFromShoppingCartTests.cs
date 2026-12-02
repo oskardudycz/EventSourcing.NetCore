@@ -1,15 +1,19 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using ApplicationLogic.Marten.Immutable.ShoppingCarts;
 using Bogus;
 using Ogooreck.API;
+using Shouldly;
 using Xunit;
-using static Ogooreck.API.ApiSpecification;
-using static ApplicationLogic.Marten.Tests.ShoppingCarts.Scenarios;
+using static System.Net.HttpStatusCode;
 using static ApplicationLogic.Marten.Tests.ShoppingCarts.Fixtures;
+using static ApplicationLogic.Marten.Tests.ShoppingCarts.Scenarios;
+using static ApplicationLogic.Marten.Tests.ShoppingCarts.ShoppingCartRequests;
+using static Ogooreck.API.ApiSpecification;
 
 namespace ApplicationLogic.Marten.Tests.ShoppingCarts;
 
-public class RemoveProductItemFromShoppingCartTests(ApiSpecification<Program> api):
-    IClassFixture<ApiSpecification<Program>>
+public class RemoveProductItemFromShoppingCartTests(ApiSpecification<Program> api): IClassFixture<ApiSpecification<Program>>
 {
 
     [Theory]
@@ -17,115 +21,78 @@ public class RemoveProductItemFromShoppingCartTests(ApiSpecification<Program> ap
     [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task CantRemoveProductItemFromNotExistingShoppingCart(string apiPrefix) =>
+    public Task RemovingAProductFromAMissingCart_IsNotFound(string apiPrefix) =>
         api.Given()
-            .When(
-                DELETE,
-                URI(ShoppingCartProductItemUrl(apiPrefix, ClientId, NotExistingShoppingCartId, ProductItem.ProductId!.Value))
-            )
-            .Then(NOT_FOUND);
-
+            .When(RemoveProductItem(apiPrefix, ClientId, ProductItem.ProductId!.Value, cartId: NotExistingShoppingCartId))
+            .Then([ExpectError(NotFound)], TestContext.Current.CancellationToken);
 
     [Theory]
     [Trait("Category", "SkipCI")]
     [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task CantRemoveProductItemFromEmptyShoppingCart(string apiPrefix) =>
-        api.Given(OpenedShoppingCart(apiPrefix, ClientId))
-            .When(
-                DELETE,
-                URI(ctx => ShoppingCartProductItemUrl(apiPrefix, ClientId, ctx.GetCreatedId<Guid>(), ProductItem.ProductId!.Value))
-            )
-            .Then(CONFLICT);
-
+    public Task RemovingAProductFromAnEmptyCart_IsRejected(string apiPrefix) =>
+        api.Given(OpenShoppingCart(apiPrefix, ClientId))
+            .When(RemoveProductItem(apiPrefix, ClientId, ProductItem.ProductId!.Value))
+            .Then([ExpectError(Conflict)], TestContext.Current.CancellationToken);
 
     [Theory]
     [Trait("Category", "SkipCI")]
     [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task RemovesExistingProductItemFromShoppingCart(string apiPrefix) =>
-        api.Given(
-                OpenedShoppingCart(apiPrefix, ClientId),
-                WithProductItem(apiPrefix, ClientId, ProductItem)
-            )
-            .When(
-                DELETE,
-                URI(ctx => ShoppingCartProductItemUrl(apiPrefix, ClientId, ctx.GetCreatedId<Guid>(), ProductItem.ProductId!.Value))
-            )
-            .Then(NO_CONTENT);
-
+    public Task RemovingAProductFromACart_Succeeds(string apiPrefix) =>
+        api.Given(CartWithProduct(apiPrefix, ClientId, ProductItem))
+            .When(RemoveProductItem(apiPrefix, ClientId, ProductItem.ProductId!.Value))
+            .Then([ExpectResponse(NoContent)], TestContext.Current.CancellationToken);
 
     [Theory]
     [Trait("Category", "SkipCI")]
     [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task CantRemoveNonExistingProductItemFromNonEmptyShoppingCart(string apiPrefix) =>
-        api.Given(
-                OpenedShoppingCart(apiPrefix, ClientId),
-                WithProductItem(apiPrefix, ClientId, ProductItem)
-            )
-            .When(
-                DELETE,
-                URI(ctx => ShoppingCartProductItemUrl(apiPrefix, ClientId, ctx.GetCreatedId<Guid>(), NotExistingProductItem.ProductId!.Value))
-            )
-            .Then(CONFLICT);
-
+    public Task RemovingAProductThatIsNotInTheCart_IsRejected(string apiPrefix) =>
+        api.Given(CartWithProduct(apiPrefix, ClientId, ProductItem))
+            .When(RemoveProductItem(apiPrefix, ClientId, NotExistingProductItem.ProductId!.Value))
+            .Then([ExpectError(Conflict)], TestContext.Current.CancellationToken);
 
     [Theory]
     [Trait("Category", "SkipCI")]
     [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task CantRemoveExistingProductItemFromCanceledShoppingCart(string apiPrefix) =>
-        api.Given(
-                OpenedShoppingCart(apiPrefix, ClientId),
-                WithProductItem(apiPrefix, ClientId, ProductItem),
-                ThenCanceled(apiPrefix, ClientId)
-            )
-            .When(
-                DELETE,
-                URI(ctx => ShoppingCartProductItemUrl(apiPrefix, ClientId, ctx.GetCreatedId<Guid>(), ProductItem.ProductId!.Value))
-            )
-            .Then(CONFLICT);
-
+    public Task RemovingAProductFromACanceledCart_IsRejected(string apiPrefix) =>
+        api.Given(CanceledCart(apiPrefix, ClientId, ProductItem))
+            .When(RemoveProductItem(apiPrefix, ClientId, ProductItem.ProductId!.Value))
+            .Then([ExpectError(Conflict)], TestContext.Current.CancellationToken);
 
     [Theory]
     [Trait("Category", "SkipCI")]
     [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task CantRemoveExistingProductItemFromConfirmedShoppingCart(string apiPrefix) =>
-        api.Given(
-                OpenedShoppingCart(apiPrefix, ClientId),
-                WithProductItem(apiPrefix, ClientId, ProductItem),
-                ThenConfirmed(apiPrefix, ClientId)
-            )
-            .When(
-                DELETE,
-                URI(ctx => ShoppingCartProductItemUrl(apiPrefix, ClientId, ctx.GetCreatedId<Guid>(), ProductItem.ProductId!.Value))
-            )
-            .Then(CONFLICT);
-
+    public Task RemovingAProductFromAConfirmedCart_IsRejected(string apiPrefix) =>
+        api.Given(ConfirmedCart(apiPrefix, ClientId, ProductItem))
+            .When(RemoveProductItem(apiPrefix, ClientId, ProductItem.ProductId!.Value))
+            .Then([ExpectError(Conflict)], TestContext.Current.CancellationToken);
 
     [Theory]
     [Trait("Category", "SkipCI")]
     [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task ReturnsNonEmptyShoppingCart(string apiPrefix) =>
-        api.Given(
-                OpenedShoppingCart(apiPrefix, ClientId),
-                WithProductItem(apiPrefix, ClientId, ProductItem)
-            )
-            .When(GET, URI(ctx => ShoppingCartUrl(apiPrefix, ClientId, ctx.GetCreatedId<Guid>())))
-            .Then(OK);
+    public Task ReadingACartWithProducts_Succeeds(string apiPrefix) =>
+        api.Given(CartWithProduct(apiPrefix, ClientId, ProductItem))
+            .When(GetShoppingCart(apiPrefix, ClientId))
+            .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
 
     private static readonly Faker Faker = new();
+
     private readonly Guid NotExistingShoppingCartId = Guid.CreateVersion7();
+
     private readonly Guid ClientId = Guid.CreateVersion7();
+
     private readonly ProductItemRequest ProductItem = new(Guid.CreateVersion7(), Faker.Random.Number(1, 500));
+
     private readonly ProductItemRequest NotExistingProductItem = new(Guid.CreateVersion7(), 1);
 }

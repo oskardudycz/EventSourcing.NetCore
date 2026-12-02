@@ -1,0 +1,3 @@
+[mcp_servers.ogooreck]
+command = "dotnet"
+args = ["tool", "run", "ogooreck-mcp"]

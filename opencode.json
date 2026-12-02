@@ -1,0 +1,15 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "ogooreck": {
+      "type": "local",
+      "command": [
+        "dotnet",
+        "tool",
+        "run",
+        "ogooreck-mcp"
+      ],
+      "enabled": true
+    }
+  }
+}

@@ -23,5 +23,5 @@ public class CloseIncidentTests(AppFixture fixture): ApiWithAcknowledgedIncident
         await Host.IncidentDetailsShouldBe(Incident with { Status = IncidentStatus.Closed, Version = 4 });
     }
 
-    private Guid agentId = Guid.CreateVersion7();
+    private readonly Guid agentId = Guid.CreateVersion7();
 }

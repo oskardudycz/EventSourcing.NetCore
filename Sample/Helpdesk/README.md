@@ -15,3 +15,18 @@ You can watch the webinar on YouTube where I'm explaining the details of the imp
 or read the articles explaining this design:
 - [Slim your aggregates with Event Sourcing!](https://event-driven.io/en/slim_your_entities_with_event_sourcing/?utm_source=event_sourcing_net)
 - [Event-driven projections in Marten explained](https://event-driven.io/en/projections_in_marten_explained/?utm_source=event_sourcing_net)
+
+## JSON serialization
+
+The API and Marten use camelCase property names and string enum values:
+
+```csharp
+options.UseSystemTextJsonForSerialization(
+    EnumStorage.AsString,
+    casing: Casing.CamelCase
+);
+```
+
+The stored JSON format also governs the incident details, history and summary responses that stream documents directly to HTTP.
+
+See [Marten's JSON configuration](https://martendb.io/configuration/json) and [Wolverine's HTTP JSON configuration](https://wolverinefx.io/guide/http/json).
