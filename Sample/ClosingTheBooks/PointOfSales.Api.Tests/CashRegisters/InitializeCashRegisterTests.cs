@@ -3,7 +3,7 @@ using static PointOfSales.Api.Tests.CashRegisters.CashRegisterRequests;
 
 namespace PointOfSales.Api.Tests.CashRegisters;
 
-public class InitializeCashRegisterTests(PointOfSalesApi api): IClassFixture<PointOfSalesApi>
+public class InitializeCashRegisterTests(PointOfSalesApi api)
 {
     private readonly string cashRegisterId = Guid.CreateVersion7().ToString();
 

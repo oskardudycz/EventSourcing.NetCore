@@ -9,27 +9,34 @@ using static Warehouse.Api.Tests.Products.ProductRequests;
 
 namespace Warehouse.Api.Tests.Products.GettingProducts;
 
-public class GetProductsTests: IDisposable
+public class GetProductsTests
 {
-    private readonly ApiSpecification<Program> api = For<Program>(_ => new WarehouseTestWebApplicationFactory());
+    private readonly WarehouseApi api;
     private readonly List<Guid> productIds = [];
-    private static readonly RegisterProductRequest[] Products =
-    [
-        new("ZX1234", "ValidName", "ValidDescription"),
-        new("AD5678", "OtherValidName", "OtherValidDescription"),
-        new("BH90210", "AnotherValid", "AnotherValidDescription")
-    ];
+    private readonly string skuNumber = Skus.UniqueNumber();
+    private readonly RegisterProductRequest[] products;
 
-    private TestStep[] RegisteredProducts => Products.Select(product =>
+    public GetProductsTests(WarehouseApi api)
+    {
+        this.api = api;
+        products =
+        [
+            new($"ZX{skuNumber}1", "ValidName", "ValidDescription"),
+            new($"AD{skuNumber}2", "OtherValidName", "OtherValidDescription"),
+            new($"BH{skuNumber}3", "AnotherValid", "AnotherValidDescription")
+        ];
+    }
+
+    private TestStep[] RegisteredProducts => products.Select(product =>
         RegisterProduct(product, id => productIds.Add(id))).ToArray();
 
     [Fact]
     public Task ListingProducts_ReturnsTheRegisteredProducts() =>
         api.Given(RegisteredProducts)
-            .When(GetProducts())
+            .When(GetProducts($"?filter={skuNumber}"))
             .Then([
                 ExpectResponse(OK,
-                    Body(Products.Select(product => new { Sku = product.SKU, product.Name }).ToArray()),
+                    Body(products.Select(product => new { Sku = product.SKU, product.Name }).ToArray()),
                     Satisfying(async response =>
                     {
                         using var body = JsonDocument.Parse(
@@ -42,10 +49,10 @@ public class GetProductsTests: IDisposable
     [Fact]
     public Task FilteringProducts_ReturnsOnlyTheMatchingProduct() =>
         api.Given(RegisteredProducts)
-            .When(GetProducts($"?filter={Products[0].SKU![1..]}"))
+            .When(GetProducts($"?filter={products[0].SKU![1..]}"))
             .Then([
                 ExpectResponse(OK,
-                    Body(new[] { new { Sku = Products[0].SKU, Products[0].Name } }),
+                    Body(new[] { new { Sku = products[0].SKU, products[0].Name } }),
                     Satisfying(async response =>
                     {
                         using var body = JsonDocument.Parse(
@@ -57,10 +64,10 @@ public class GetProductsTests: IDisposable
     [Fact]
     public Task ReadingTheSecondPage_ReturnsTheSecondProduct() =>
         api.Given(RegisteredProducts)
-            .When(GetProducts("?page=2&pageSize=1"))
+            .When(GetProducts($"?filter={skuNumber}&page=2&pageSize=1"))
             .Then([
                 ExpectResponse(OK,
-                    Body(new[] { new { Sku = Products[1].SKU, Products[1].Name } }),
+                    Body(new[] { new { Sku = products[1].SKU, products[1].Name } }),
                     Satisfying(async response =>
                     {
                         using var body = JsonDocument.Parse(
@@ -82,6 +89,4 @@ public class GetProductsTests: IDisposable
         api.Given()
             .When(GetProducts($"?pageSize={pageSize}"))
             .Then([ExpectError(BadRequest)], TestContext.Current.CancellationToken);
-
-    public void Dispose() => api.Dispose();
 }
