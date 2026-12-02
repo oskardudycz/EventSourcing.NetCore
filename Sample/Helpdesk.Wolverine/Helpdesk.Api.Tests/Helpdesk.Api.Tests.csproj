@@ -6,7 +6,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Alba" />
+        <PackageReference Include="Ogooreck" />
+        <PackageReference Include="Ogooreck.Marten" />
+        <PackageReference Include="Ogooreck.Wolverine" />
         <PackageReference Include="Shouldly" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
         <PackageReference Include="Microsoft.Extensions.Configuration.FileExtensions" />

@@ -1,29 +1,34 @@
-using Alba;
 using Bogus;
 using Helpdesk.Api.Incidents;
-using Helpdesk.Api.Incidents.Prioritising;
-using Helpdesk.Api.Tests.Incidents.Fixtures;
+using Helpdesk.Api.Incidents.GettingDetails;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Helpdesk.Api.Tests.Incidents.Fixtures.Scenarios;
+using static Helpdesk.Api.Tests.Incidents.IncidentRequests;
+using static Ogooreck.API.ApiSpecification;
 
 namespace Helpdesk.Api.Tests.Incidents;
 
-public class PrioritiseIncidentTests(AppFixture fixture): ApiWithLoggedIncident(fixture)
+public class PrioritiseIncidentTests(HelpdeskApi api)
 {
-    [Fact]
-    [Trait("Category", "Acceptance")]
-    public async Task PrioritiseCommand_ChangesIncidentPriority()
-    {
-        await Host.Scenario(x =>
-        {
-            x.Post.Json(new PrioritiseIncident(Incident.Id, agentId, priority, Incident.Version))
-                .ToUrl($"/api/agents/{agentId}/incidents/{Incident.Id}/priority");
-
-            x.StatusCodeShouldBeOk();
-        });
-
-        await Host.IncidentDetailsShouldBe(Incident with { Priority = priority, Version = 2 });
-    }
-
+    private readonly Guid customerId = Guid.CreateVersion7();
     private readonly Guid agentId = Guid.CreateVersion7();
     private readonly IncidentPriority priority = new Faker().PickRandom<IncidentPriority>();
+
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task PrioritisingAnIncident_Succeeds() =>
+        api.Given(LoggedIncident(customerId))
+            .When(PrioritiseIncident(agentId, priority, 1))
+            .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
+
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingAPrioritisedIncident_ShowsThePriority() =>
+        api.Given(LoggedIncident(customerId), PrioritiseIncident(agentId, priority, 1))
+            .When(GetIncident())
+            .Then([
+                ExpectResponse(OK,
+                    Body(ctx => new IncidentDetails(ctx.CreatedId<Guid>(), customerId, IncidentStatus.Pending, [], null, priority, null, 2)))
+            ], TestContext.Current.CancellationToken);
 }

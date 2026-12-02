@@ -1,27 +1,32 @@
-using Alba;
 using Helpdesk.Api.Incidents;
-using Helpdesk.Api.Incidents.Closing;
-using Helpdesk.Api.Tests.Incidents.Fixtures;
+using Helpdesk.Api.Incidents.GettingDetails;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Helpdesk.Api.Tests.Incidents.Fixtures.Scenarios;
+using static Helpdesk.Api.Tests.Incidents.IncidentRequests;
+using static Ogooreck.API.ApiSpecification;
 
 namespace Helpdesk.Api.Tests.Incidents;
 
-public class CloseIncidentTests(AppFixture fixture): ApiWithAcknowledgedIncident(fixture)
+public class CloseIncidentTests(HelpdeskApi api)
 {
+    private readonly Guid customerId = Guid.CreateVersion7();
+    private readonly Guid agentId = Guid.CreateVersion7();
+
     [Fact]
     [Trait("Category", "Acceptance")]
-    public async Task ResolveCommand_Succeeds()
-    {
-        await Host.Scenario(x =>
-        {
-            x.Post.Json(new CloseIncident(Incident.Id, Incident.Version))
-                .ToUrl($"/api/agents/{agentId}/incidents/{Incident.Id}/close");
+    public Task ClosingAnAcknowledgedIncident_Succeeds() =>
+        api.Given(AcknowledgedIncident(customerId, agentId))
+            .When(CloseIncident(agentId, 3))
+            .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
 
-            x.StatusCodeShouldBeOk();
-        });
-
-        await Host.IncidentDetailsShouldBe(Incident with { Status = IncidentStatus.Closed, Version = 4 });
-    }
-
-    private readonly Guid agentId = Guid.CreateVersion7();
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingAClosedIncident_ShowsItClosed() =>
+        api.Given(AcknowledgedIncident(customerId, agentId), CloseIncident(agentId, 3))
+            .When(GetIncident())
+            .Then([
+                ExpectResponse(OK,
+                    Body(ctx => new IncidentDetails(ctx.CreatedId<Guid>(), customerId, IncidentStatus.Closed, [], null, null, null, 4)))
+            ], TestContext.Current.CancellationToken);
 }

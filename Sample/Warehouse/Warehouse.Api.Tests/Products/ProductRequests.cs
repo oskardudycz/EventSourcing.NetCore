@@ -18,12 +18,11 @@ public static class ProductRequests
         });
 
     public static TestStep GetProduct() =>
-        Request((client, ctx) => client.GetAsync(
-            $"/api/products/{ctx.CreatedId<Guid>()}", ctx.CancellationToken));
+        Get(ctx => $"/api/products/{ctx.CreatedId<Guid>()}");
 
     public static TestStep GetProduct(object id) =>
-        Request((client, ctx) => client.GetAsync($"/api/products/{id}", ctx.CancellationToken));
+        Get($"/api/products/{id}");
 
-    public static TestStep GetProducts(string? query = null) =>
-        Request((client, ctx) => client.GetAsync($"/api/products/{query}", ctx.CancellationToken));
+    public static TestStep GetProducts(object query) =>
+        Get("/api/products/", new() { Query = query });
 }

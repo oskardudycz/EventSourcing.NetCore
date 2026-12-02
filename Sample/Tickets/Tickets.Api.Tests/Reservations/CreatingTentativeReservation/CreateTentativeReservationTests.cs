@@ -1,6 +1,8 @@
-using System.Text.Json;
 using Shouldly;
 using Tickets.Reservations;
+using Tickets.Reservations.GettingReservationById;
+using Tickets.Reservations.GettingReservationHistory;
+using Tickets.Reservations.GettingReservations;
 using Xunit;
 using static System.Net.HttpStatusCode;
 using static Ogooreck.API.ApiSpecification;
@@ -32,14 +34,8 @@ public class CreateTentativeReservationTests(TicketsApi api)
             .When(GetReservation())
             .Then([
                 ExpectResponse(OK,
-                    Body(new { SeatId = seatId, Status = ReservationStatus.Tentative, Version = 1 }),
-                    Satisfying(async response =>
-                    {
-                        using var body = JsonDocument.Parse(
-                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-                        body.RootElement.GetProperty("id").GetGuid().ShouldBe(reservationId);
-                        body.RootElement.GetProperty("number").GetString().ShouldNotBeNullOrEmpty();
-                    }))
+                    Body(_ => new { Id = reservationId, SeatId = seatId, Status = ReservationStatus.Tentative, Version = 1 }),
+                    Body<ReservationDetails>(reservation => reservation.Number.ShouldNotBeNullOrEmpty()))
             ], TestContext.Current.CancellationToken);
 
     [Fact]
@@ -49,20 +45,14 @@ public class CreateTentativeReservationTests(TicketsApi api)
             .When(GetReservations(seatId))
             .Then([
                 ExpectResponse(OK,
-                    Body(new
+                    Body(_ => new
                     {
-                        Items = new[] { new { SeatId = seatId, Status = ReservationStatus.Tentative } },
+                        Items = new[] { new { Id = reservationId, SeatId = seatId, Status = ReservationStatus.Tentative } },
                         TotalItemCount = 1,
                         HasNextPage = false
                     }),
-                    Satisfying(async response =>
-                    {
-                        using var body = JsonDocument.Parse(
-                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-                        var reservation = body.RootElement.GetProperty("items")[0];
-                        reservation.GetProperty("id").GetGuid().ShouldBe(reservationId);
-                        reservation.GetProperty("number").GetString().ShouldNotBeNullOrEmpty();
-                    }))
+                    Body<Page<ReservationShortInfo>>(reservations =>
+                        reservations.Items[0].Number.ShouldNotBeNullOrEmpty()))
             ], TestContext.Current.CancellationToken);
 
     [Fact]
@@ -72,17 +62,11 @@ public class CreateTentativeReservationTests(TicketsApi api)
             .When(GetReservations(seatId))
             .Then([
                 ExpectResponse(OK,
-                    Body(new
+                    Body(_ => new
                     {
-                        Items = new[] { new { SeatId = seatId, Status = ReservationStatus.Tentative } },
+                        Items = new[] { new { Id = reservationId, SeatId = seatId, Status = ReservationStatus.Tentative } },
                         TotalItemCount = 1,
                         HasNextPage = false
-                    }),
-                    Satisfying(async response =>
-                    {
-                        using var body = JsonDocument.Parse(
-                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-                        body.RootElement.GetProperty("items")[0].GetProperty("id").GetGuid().ShouldBe(reservationId);
                     }))
             ], TestContext.Current.CancellationToken);
 
@@ -93,16 +77,15 @@ public class CreateTentativeReservationTests(TicketsApi api)
             .When(GetReservationHistory())
             .Then([
                 ExpectResponse(OK,
-                    Body(new { TotalItemCount = 1, HasNextPage = false }),
-                    Satisfying(async response =>
+                    Body(_ => new
                     {
-                        using var body = JsonDocument.Parse(
-                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-                        var history = body.RootElement.GetProperty("items");
-                        history.GetArrayLength().ShouldBe(1);
-                        history[0].GetProperty("reservationId").GetGuid().ShouldBe(reservationId);
-                        history[0].GetProperty("description").GetString()
-                            .ShouldStartWith("Created tentative reservation with number");
-                    }))
+                        Items = new[] { new { ReservationId = reservationId } },
+                        TotalItemCount = 1,
+                        HasNextPage = false
+                    }),
+                    Body<Page<ReservationHistory>>(history =>
+                        history.Items[0].Description.ShouldStartWith("Created tentative reservation with number")))
             ], TestContext.Current.CancellationToken);
+
+    private record Page<T>(T[] Items);
 }

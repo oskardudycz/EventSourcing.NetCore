@@ -1,5 +1,3 @@
-using System.Text.Json;
-using Shouldly;
 using Warehouse.Products.RegisteringProduct;
 using Xunit;
 using static System.Net.HttpStatusCode;
@@ -11,21 +9,14 @@ namespace Warehouse.Api.Tests.Products.GettingProductDetails;
 public class GetProductDetailsTests(WarehouseApi api)
 {
     private readonly RegisterProductRequest product = new(Skus.Unique("IN"), "ValidName", "ValidDescription");
-    private Guid productId;
 
     [Fact]
     public Task ReadingARegisteredProduct_ReturnsItsDetails() =>
-        api.Given(RegisterProduct(product, id => productId = id))
+        api.Given(RegisterProduct(product))
             .When(GetProduct())
             .Then([
                 ExpectResponse(OK,
-                    Body(new { Sku = product.SKU, product.Name, product.Description }),
-                    Satisfying(async response =>
-                    {
-                        using var body = JsonDocument.Parse(
-                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-                        body.RootElement.GetProperty("id").GetGuid().ShouldBe(productId);
-                    }))
+                    Body(ctx => new { Id = ctx.CreatedId<Guid>(), Sku = product.SKU, product.Name, product.Description }))
             ], TestContext.Current.CancellationToken);
 
     [Theory]

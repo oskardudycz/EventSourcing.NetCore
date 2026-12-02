@@ -1,29 +1,34 @@
-using Alba;
 using Bogus;
 using Helpdesk.Api.Incidents;
-using Helpdesk.Api.Incidents.Categorising;
-using Helpdesk.Api.Tests.Incidents.Fixtures;
+using Helpdesk.Api.Incidents.GettingDetails;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Helpdesk.Api.Tests.Incidents.Fixtures.Scenarios;
+using static Helpdesk.Api.Tests.Incidents.IncidentRequests;
+using static Ogooreck.API.ApiSpecification;
 
 namespace Helpdesk.Api.Tests.Incidents;
 
-public class CategoriseIncidentTests(AppFixture fixture): ApiWithLoggedIncident(fixture)
+public class CategoriseIncidentTests(HelpdeskApi api)
 {
-    [Fact]
-    [Trait("Category", "Acceptance")]
-    public async Task CategoriseCommand_ChangesIncidentCategory()
-    {
-        await Host.Scenario(x =>
-        {
-            x.Post.Json(new CategoriseIncident(Incident.Id, category, Incident.Version))
-                .ToUrl($"/api/agents/{agentId}/incidents/{Incident.Id}/category");
-
-            x.StatusCodeShouldBeOk();
-        });
-
-        await Host.IncidentDetailsShouldBe(Incident with { Category = category, Version = 2 });
-    }
-
+    private readonly Guid customerId = Guid.CreateVersion7();
     private readonly Guid agentId = Guid.CreateVersion7();
     private readonly IncidentCategory category = new Faker().PickRandom<IncidentCategory>();
+
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task CategorisingAnIncident_Succeeds() =>
+        api.Given(LoggedIncident(customerId))
+            .When(CategoriseIncident(agentId, category, 1))
+            .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
+
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingACategorisedIncident_ShowsTheCategory() =>
+        api.Given(LoggedIncident(customerId), CategoriseIncident(agentId, category, 1))
+            .When(GetIncident())
+            .Then([
+                ExpectResponse(OK,
+                    Body(ctx => new IncidentDetails(ctx.CreatedId<Guid>(), customerId, IncidentStatus.Pending, [], category, null, null, 2)))
+            ], TestContext.Current.CancellationToken);
 }

@@ -1,14 +1,9 @@
-using Alba;
 using Bogus;
 using Bogus.DataSets;
 using Helpdesk.Api.Incidents;
-using Helpdesk.Api.Incidents.AcknowledgingResolution;
-using Helpdesk.Api.Incidents.GettingDetails;
-using Helpdesk.Api.Incidents.Logging;
-using Helpdesk.Api.Incidents.Resolving;
-using Shouldly;
-using Wolverine.Http;
-using Xunit;
+using Ogooreck.API;
+using static Helpdesk.Api.Tests.Incidents.IncidentRequests;
+using static Ogooreck.API.ApiSpecification;
 
 namespace Helpdesk.Api.Tests.Incidents.Fixtures;
 
@@ -17,145 +12,21 @@ public static class Scenarios
     private static readonly Faker Faker = new();
     private static readonly Lorem LoremIpsum = new();
 
-    public static async Task<IncidentDetails> LoggedIncident(
-        this IAlbaHost api
-    )
-    {
-        var customerId = Guid.CreateVersion7();
-
-        var contact = new Contact(
+    public static Contact RandomContact() =>
+        new(
             Faker.PickRandom<ContactChannel>(),
             Faker.Name.FirstName(),
             Faker.Name.LastName(),
             Faker.Internet.Email(),
             Faker.Phone.PhoneNumber()
         );
-        var incidentDescription = LoremIpsum.Sentence();
 
-        var result = await api.LogIncident(customerId, contact, incidentDescription);
+    public static TestStep[] LoggedIncident(Guid customerId, Action<Guid>? created = null) =>
+        [LogIncident(customerId, RandomContact(), LoremIpsum.Sentence(), created)];
 
-        result = await api.GetIncidentDetails(await result.GetCreatedId());
-        var incident = await result.ReadAsJsonAsync<IncidentDetails>();
-        incident.ShouldNotBeNull();
-        return incident!;
-    }
+    public static TestStep[] ResolvedIncident(Guid customerId, Guid agentId) =>
+        Scenario(LoggedIncident(customerId), ResolveIncident(agentId, Faker.PickRandom<ResolutionType>(), 1));
 
-    public static async Task<IncidentDetails> ResolvedIncident(
-        this IAlbaHost api
-    )
-    {
-        var agentId = Guid.CreateVersion7();
-        var resolvedType = Faker.PickRandom<ResolutionType>();
-        var incident = await api.LoggedIncident();
-
-        await api.ResolveIncident(incident.Id, agentId, resolvedType, incident.Version);
-
-        var result = await api.GetIncidentDetails(incident.Id);
-        incident = await result.ReadAsJsonAsync<IncidentDetails>();
-        incident.ShouldNotBeNull();
-        return incident!;
-    }
-
-    public static async Task<IncidentDetails> AcknowledgedIncident(
-        this IAlbaHost api
-    )
-    {
-        var incident = await api.ResolvedIncident();
-
-        await api.AcknowledgeIncident(incident.Id, incident.CustomerId, incident.Version);
-
-        var result = await api.GetIncidentDetails(incident.Id);
-        incident = await result.ReadAsJsonAsync<IncidentDetails>();
-        incident.ShouldNotBeNull();
-        return incident!;
-    }
-
-    private static Task<IScenarioResult> LogIncident(
-        this IAlbaHost api,
-        Guid customerId,
-        Contact contact,
-        string incidentDescription
-    ) =>
-        api.Scenario(x =>
-        {
-            x.Post.Url($"/api/customers/{customerId}/incidents/");
-            x.Post.Json(new LogIncident(customerId, contact, incidentDescription));
-
-            x.StatusCodeShouldBe(201);
-        });
-
-    private static Task<IScenarioResult> ResolveIncident(
-        this IAlbaHost api,
-        Guid incidentId,
-        Guid agentId,
-        ResolutionType resolutionType,
-        int expectedVersion
-    ) =>
-        api.Scenario(x =>
-        {
-            x.Post.Url($"/api/agents/{agentId}/incidents/{incidentId}/resolve");
-            x.Post.Json(new ResolveIncident(incidentId, agentId, resolutionType, expectedVersion));
-
-            x.StatusCodeShouldBeOk();
-        });
-
-    private static Task<IScenarioResult> AcknowledgeIncident(
-        this IAlbaHost api,
-        Guid incidentId,
-        Guid customerId,
-        int expectedVersion
-    ) =>
-        api.Scenario(x =>
-        {
-            x.Post.Url($"/api/customers/{customerId}/incidents/{incidentId}/acknowledge");
-            x.Post.Json(new AcknowledgeResolution(incidentId, customerId, expectedVersion));
-
-            x.StatusCodeShouldBeOk();
-        });
-
-    public static Task<IScenarioResult> GetIncidentDetails(
-        this IAlbaHost api,
-        Guid incidentId
-    ) =>
-        api.Scenario(x =>
-        {
-            x.Get.Url($"/api/incidents/{incidentId}");
-
-            x.StatusCodeShouldBeOk();
-        });
-
-    public static async Task<IScenarioResult> IncidentDetailsShouldBe(
-        this IAlbaHost api,
-        IncidentDetails incident
-    )
-    {
-        var result = await api.GetIncidentDetails(incident.Id);
-
-        var updated = await result.ReadAsJsonAsync<IncidentDetails>();
-        updated.ShouldBeEquivalentTo(incident);
-
-        return result;
-    }
-
-    public static async Task<Guid> GetCreatedId(this IScenarioResult result)
-    {
-        var response = await result.ReadAsJsonAsync<CreationResponse>();
-        response.ShouldNotBeNull();
-        response!.Url.ShouldStartWith("/api/incidents/");
-
-        return response.GetCreatedId("/api/incidents/");
-    }
-
-    public static Guid GetCreatedId(this CreationResponse response, string urlPrefix)
-    {
-        response.Url.ShouldStartWith(urlPrefix);
-
-        var uri = new Uri(response.Url.Split('?')[0]);
-        var createdId = uri.Segments.Last();
-
-        if (!Guid.TryParse(createdId, out var guid))
-            Assert.Fail("Wrong Created Id");
-
-        return guid;
-    }
+    public static TestStep[] AcknowledgedIncident(Guid customerId, Guid agentId) =>
+        Scenario(ResolvedIncident(customerId, agentId), AcknowledgeIncident(customerId, 2));
 }

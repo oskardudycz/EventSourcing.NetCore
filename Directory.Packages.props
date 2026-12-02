@@ -4,13 +4,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageVersion Include="Alba" Version="8.5.3" />
     <PackageVersion Include="Aspire.Confluent.Kafka" Version="13.6.5" />
     <PackageVersion Include="Aspire.Hosting.Kafka" Version="13.6.5" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
     <PackageVersion Include="Aspire.Npgsql" Version="13.6.5" />
     <PackageVersion Include="AspNetCore.HealthChecks.Kafka" Version="9.0.0" />
     <PackageVersion Include="AutoMapper" Version="16.3.0" />
+    <PackageVersion Include="Bielu.AspNetCore.AsyncApi" Version="3.4.0" />
     <PackageVersion Include="Bogus" Version="35.6.5" />
     <PackageVersion Include="Confluent.Kafka" Version="2.16.0" />
     <PackageVersion Include="coverlet.collector" Version="10.1.0" />
@@ -55,8 +55,9 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
     <PackageVersion Include="Npgsql.OpenTelemetry" Version="10.0.3" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
-    <PackageVersion Include="Ogooreck" Version="1.1.1" />
-    <PackageVersion Include="Ogooreck.Marten" Version="1.1.1" />
+    <PackageVersion Include="Ogooreck" Version="1.2.0" />
+    <PackageVersion Include="Ogooreck.Marten" Version="1.2.0" />
+    <PackageVersion Include="Ogooreck.Wolverine" Version="1.2.0" />
     <PackageVersion Include="Open.ChannelExtensions" Version="10.0.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.Console" Version="1.20.1" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.20.1" />
@@ -68,6 +69,7 @@
     <PackageVersion Include="PublicApiGenerator" Version="11.5.4" />
     <PackageVersion Include="Quartz" Version="4.7.2" />
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.4.1" />
     <PackageVersion Include="Scrutor" Version="7.0.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="Simple.Migrations" Version="0.9.21" />
@@ -78,9 +80,9 @@
     <PackageVersion Include="Testcontainers.KurrentDb" Version="4.16.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.16.0" />
     <PackageVersion Include="Verify.XunitV3" Version="33.4.0" />
-    <PackageVersion Include="WolverineFx.Http" Version="6.61.0" />
-    <PackageVersion Include="WolverineFx.Marten" Version="6.61.0" />
-    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.61.0" />
+    <PackageVersion Include="WolverineFx.Http" Version="6.67.0" />
+    <PackageVersion Include="WolverineFx.Marten" Version="6.67.0" />
+    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.67.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <PackageVersion Include="xunit.v3.assert" Version="4.0.3" />
     <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.3" />
