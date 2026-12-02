@@ -27,7 +27,7 @@ public class RemoveProductTests(ApiFixture fixture): ApiTest(fixture)
     public Task ReadingACartAfterRemovingSomeOfAProduct_ShowsTheRemainingQuantity() =>
         API.Given(CartWithProduct(clientId, product),
                 RemoveProductItem(product.ProductId!.Value, 5, ApiFixture.UnitPrice, 2))
-            .When(Eventually(GetShoppingCart(3)))
+            .When(GetShoppingCart(3))
             .Then([
                 ExpectResponse(OK,
                     Body(new

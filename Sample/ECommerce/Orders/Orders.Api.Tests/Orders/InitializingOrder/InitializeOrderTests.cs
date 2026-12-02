@@ -10,7 +10,8 @@ namespace Orders.Api.Tests.Orders.InitializingOrder;
 
 public class InitializeOrderTests: IDisposable
 {
-    private readonly ApiSpecification<Program> api = For<Program>(_ => new TestWebApplicationFactory<Program>());
+    private readonly ApiSpecification<Program> api = For<Program>(_ => new TestWebApplicationFactory<Program>())
+        .Use(EventStore.Marten);
 
     [Fact]
     [Trait("Category", "Acceptance")]

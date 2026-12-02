@@ -4,7 +4,7 @@ using static PointOfSales.Api.Tests.CashRegisters.Scenarios;
 
 namespace PointOfSales.Api.Tests.CashRegisters;
 
-public class EndToEndPositiveScenarios(ApiSpecification<Program> api): IClassFixture<ApiSpecification<Program>>
+public class EndToEndPositiveScenarios(PointOfSalesApi api): IClassFixture<PointOfSalesApi>
 {
     private readonly string cashRegisterId = Guid.CreateVersion7().ToString();
     private readonly string cashierId = Guid.CreateVersion7().ToString();

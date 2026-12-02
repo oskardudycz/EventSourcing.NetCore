@@ -1,10 +1,8 @@
 using System.Text.Json;
-using Carts.Api.Requests;
 using Carts.ShoppingCarts;
 using Shouldly;
 using Xunit;
 using static System.Net.HttpStatusCode;
-using static Carts.Api.Tests.ShoppingCarts.Scenarios;
 using static Carts.Api.Tests.ShoppingCarts.ShoppingCartsApi;
 using static Ogooreck.API.ApiSpecification;
 
@@ -27,7 +25,7 @@ public class OpenShoppingCartTests(ApiFixture fixture): ApiTest(fixture)
     [Trait("Category", "Acceptance")]
     public Task ReadingANewCart_ShowsItPending() =>
         API.Given(OpenShoppingCart(clientId))
-            .When(Eventually(GetShoppingCart(1)))
+            .When(GetShoppingCart(1))
             .Then([
                 ExpectResponse(OK,
                     Body(new

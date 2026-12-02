@@ -25,7 +25,7 @@ public class CreateMeetingTests(MeetingsApi api): IClassFixture<MeetingsApi>
     [Trait("Category", "Acceptance")]
     public Task ReadingACreatedMeeting_ShowsItsName() =>
         api.Given(CreateMeeting(meetingId, MeetingName))
-            .When(Eventually(GetMeeting(meetingId)))
+            .When(GetMeeting(meetingId))
             .Then([
                 ExpectResponse(OK,
                     Body(new { Id = meetingId, Name = MeetingName, Version = 1 }),

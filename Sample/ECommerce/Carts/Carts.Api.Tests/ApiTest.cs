@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Ogooreck.API;
+using Ogooreck.Marten;
 using Xunit;
 
 namespace Carts.Api.Tests;
@@ -25,12 +26,17 @@ public class ShoppingCartsApplicationFactory: TestWebApplicationFactory<Program>
     }
 }
 
+public static class EventStore
+{
+    public static readonly MartenPlugin Marten = new();
+}
+
 public class ApiFixture: IDisposable
 {
     public const decimal UnitPrice = 13m;
 
     public ApiSpecification<Program> API { get; } =
-        ApiSpecification.For<Program>(_ => new ShoppingCartsApplicationFactory());
+        ApiSpecification.For<Program>(_ => new ShoppingCartsApplicationFactory()).Use(EventStore.Marten);
 
     public void Dispose() => API.Dispose();
 }
