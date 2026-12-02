@@ -32,10 +32,7 @@ public static class DocumentSessionExtensions
         CancellationToken ct
     ) where T : IProcessManager
     {
-        var processManager = await documentSession.LoadAsync<T>(id, ct).ConfigureAwait(false);
-
-        if (processManager is null)
-            throw AggregateNotFoundException.For<T>(id);
+        var processManager = await documentSession.LoadAsync<T>(id, ct).ConfigureAwait(false) ?? throw AggregateNotFoundException.For<T>(id);
 
         handle(processManager);
 

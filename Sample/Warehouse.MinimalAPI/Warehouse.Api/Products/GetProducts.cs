@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Warehouse.Api.Core.Queries;
 
 namespace Warehouse.Api.Products;
@@ -47,7 +47,7 @@ public record GetProducts(
         if (pageSize <= 0)
             throw new ArgumentOutOfRangeException(nameof(pageSize));
 
-        return new (filter, page.Value, pageSize.Value);
+        return new(filter, page.Value, pageSize.Value);
     }
 }
 

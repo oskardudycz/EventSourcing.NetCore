@@ -1,10 +1,10 @@
 using Core.Testing.Fixtures;
-using Weasel.Core;
 using Elastic.Clients.Elasticsearch;
-using Marten;
 using JasperFx.Events;
 using JasperFx.Events.Daemon;
+using Marten;
 using Marten.Events.Daemon;
+using Weasel.Core;
 
 namespace MartenMeetsElastic.Tests;
 

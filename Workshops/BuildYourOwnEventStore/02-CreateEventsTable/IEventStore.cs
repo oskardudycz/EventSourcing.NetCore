@@ -2,5 +2,5 @@ namespace EventStoreBasics;
 
 public interface IEventStore
 {
-    void Init();
+    public void Init();
 }

@@ -1,4 +1,4 @@
-﻿using Core.KurrentDB.Serialization;
+using Core.KurrentDB.Serialization;
 using KurrentDB.Client;
 
 namespace Core.KurrentDB.Subscriptions.Checkpoints;

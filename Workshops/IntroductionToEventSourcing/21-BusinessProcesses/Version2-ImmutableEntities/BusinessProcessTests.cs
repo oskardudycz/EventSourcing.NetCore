@@ -7,9 +7,9 @@ using Database = BusinessProcesses.Core.Database;
 
 namespace BusinessProcesses.Version2_ImmutableEntities;
 
+using static GroupCheckoutCommand;
 using static GuestStayAccountCommand;
 using static GuestStayAccountEvent;
-using static GroupCheckoutCommand;
 
 public class BusinessProcessTests
 {

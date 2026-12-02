@@ -9,7 +9,7 @@ public class PostgresContainerFixture: IAsyncLifetime
     private readonly string[] connectionStringVariables;
     private PostgreSqlContainer? container;
 
-    public PostgresContainerFixture(): this([])
+    public PostgresContainerFixture() : this([])
     {
     }
 

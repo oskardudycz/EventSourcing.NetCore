@@ -1,11 +1,11 @@
-using Shouldly;
+using IntroductionToEventSourcing.Tools;
 using JasperFx;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Events.Projections;
+using Shouldly;
 using Xunit;
-using IntroductionToEventSourcing.Tools;
 
 namespace IntroductionToEventSourcing.Projections.MultiStream.OutOfOrder.Marten;
 

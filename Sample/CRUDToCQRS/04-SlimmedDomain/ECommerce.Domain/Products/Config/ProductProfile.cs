@@ -4,7 +4,7 @@ using ECommerce.Domain.Products.Entity;
 
 namespace ECommerce.Domain.Products.Config;
 
-public class ProductProfile : Profile
+public class ProductProfile: Profile
 {
     public ProductProfile()
     {

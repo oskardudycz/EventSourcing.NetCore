@@ -4,7 +4,7 @@ public interface IAggregate
 {
     public void Evolve(object @event);
 
-    object[] DequeueUncommittedEvents();
+    public object[] DequeueUncommittedEvents();
 }
 
 public abstract class Aggregate<TEvent>: IAggregate

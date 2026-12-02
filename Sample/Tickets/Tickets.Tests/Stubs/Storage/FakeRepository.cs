@@ -3,12 +3,12 @@ using Core.Marten.Repository;
 
 namespace Tickets.Tests.Stubs.Storage;
 
-public class FakeRepository<T> : IMartenRepository<T> where T : class, IAggregate
+public class FakeRepository<T>: IMartenRepository<T> where T : class, IAggregate
 {
     public Dictionary<Guid, T> Aggregates { get; }
 
     public FakeRepository(params (Guid, T)[] aggregates) =>
-        Aggregates = aggregates.ToDictionary(ks=> ks.Item1, vs => vs.Item2);
+        Aggregates = aggregates.ToDictionary(ks => ks.Item1, vs => vs.Item2);
 
     public Task<T?> Find(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(Aggregates.GetValueOrDefault(id));

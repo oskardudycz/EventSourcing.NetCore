@@ -1,4 +1,4 @@
-﻿using Idempotency.Sagas.Version1_Aggregates.GuestStayAccounts;
+using Idempotency.Sagas.Version1_Aggregates.GuestStayAccounts;
 
 namespace Idempotency.Sagas.Version1_Aggregates.GroupCheckouts;
 

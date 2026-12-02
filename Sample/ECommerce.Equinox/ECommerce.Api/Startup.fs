@@ -8,14 +8,17 @@ open Serilog
 
 type Startup() =
 
-    member _.ConfigureServices(services : IServiceCollection) : unit =
-        services.AddControllers().AddJsonOptions(fun options ->
-            FsCodec.SystemTextJson.Options.Create(autoTypeSafeEnumToJsonString = true).Converters
-            |> Seq.iter options.JsonSerializerOptions.Converters.Add) |> ignore
-            // TODO AddSwaggerGen
+    member _.ConfigureServices(services: IServiceCollection) : unit =
+        services
+            .AddControllers()
+            .AddJsonOptions(fun options ->
+                FsCodec.SystemTextJson.Options.Create(autoTypeSafeEnumToJsonString = true).Converters
+                |> Seq.iter options.JsonSerializerOptions.Converters.Add)
+        |> ignore
+    // TODO AddSwaggerGen
 
     // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
-    member _.Configure(app : IApplicationBuilder, env : IHostEnvironment) : unit =
+    member _.Configure(app: IApplicationBuilder, env: IHostEnvironment) : unit =
         if env.IsDevelopment() then
             app.UseDeveloperExceptionPage() |> ignore
 
@@ -26,6 +29,6 @@ type Startup() =
             .UseEndpoints(fun endpoints ->
                 endpoints.MapControllers() |> ignore
                 endpoints.MapMetrics() |> ignore)
-            |> ignore
+        |> ignore
 //        app.UseSwagger();
 //        app.UseSwaggerUI

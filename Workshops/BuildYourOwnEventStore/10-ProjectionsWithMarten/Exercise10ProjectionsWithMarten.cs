@@ -1,9 +1,9 @@
 using System.Text.Json.Serialization;
-using Shouldly;
 using JasperFx;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Events.Projections;
+using Shouldly;
 using Tools.Tools;
 using Weasel.Core;
 using Xunit;

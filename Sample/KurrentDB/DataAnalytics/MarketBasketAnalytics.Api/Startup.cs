@@ -1,4 +1,4 @@
-﻿using Core;
+using Core;
 using Core.ElasticSearch;
 using Core.KurrentDB;
 using Core.WebApi.Middlewares.ExceptionHandling;

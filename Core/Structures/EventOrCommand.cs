@@ -14,7 +14,7 @@ public class EventOrCommand: Either<object, object>
     public static EventOrCommand Command(object @event) =>
         new(Maybe<object>.Empty, Maybe<object>.Of(@event));
 
-    private EventOrCommand(Maybe<object> left, Maybe<object> right): base(left, right)
+    private EventOrCommand(Maybe<object> left, Maybe<object> right) : base(left, right)
     {
     }
 }

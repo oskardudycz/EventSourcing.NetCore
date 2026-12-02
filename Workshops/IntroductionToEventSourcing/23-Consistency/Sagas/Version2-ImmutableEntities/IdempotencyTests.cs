@@ -1,4 +1,4 @@
-﻿using Bogus;
+using Bogus;
 using BusinessProcesses.Core;
 using Consistency.Core;
 using Consistency.Sagas.Version2_ImmutableEntities.GroupCheckouts;

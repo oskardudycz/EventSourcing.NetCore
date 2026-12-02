@@ -1,7 +1,7 @@
-using Dapper.Contrib.Extensions;
-using Shouldly;
 using System.Text.Json.Serialization;
+using Dapper.Contrib.Extensions;
 using Npgsql;
+using Shouldly;
 using SimpleMigrations;
 using SimpleMigrations.DatabaseProvider;
 using Tools.Tools;

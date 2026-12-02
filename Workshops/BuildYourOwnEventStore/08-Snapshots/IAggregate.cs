@@ -2,7 +2,7 @@ namespace EventStoreBasics;
 
 public interface IAggregate
 {
-    Guid Id { get; }
-    int Version { get; }
-    IEnumerable<object> DequeueUncommittedEvents();
+    public Guid Id { get; }
+    public int Version { get; }
+    public IEnumerable<object> DequeueUncommittedEvents();
 }

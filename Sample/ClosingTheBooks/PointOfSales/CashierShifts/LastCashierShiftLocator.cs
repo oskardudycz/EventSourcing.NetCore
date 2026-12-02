@@ -1,6 +1,7 @@
 using Marten;
 
 namespace PointOfSales.CashierShifts;
+
 using static CashierShiftEvent;
 
 public static class LastCashierShiftLocator
@@ -10,10 +11,7 @@ public static class LastCashierShiftLocator
         string cashRegisterId
     )
     {
-        var tracker = await documentSession.LoadAsync<CashierShiftTracker>(cashRegisterId);
-
-        if (tracker is null)
-            throw new InvalidOperationException("Unknown cash register!");
+        var tracker = await documentSession.LoadAsync<CashierShiftTracker>(cashRegisterId) ?? throw new InvalidOperationException("Unknown cash register!");
 
         var lastClosedShiftEvent = tracker.LastShiftClosedSequence.HasValue
             ? (await documentSession.Events.QueryAllRawEvents()

@@ -6,10 +6,10 @@ using Xunit;
 
 namespace BusinessProcesses.ProcessManagers;
 
-using static GuestStayAccountEvent;
-using static GuestStayAccountCommand;
 using static GroupCheckoutCommand;
 using static GroupCheckoutsConfig;
+using static GuestStayAccountCommand;
+using static GuestStayAccountEvent;
 using static GuestStayAccountsConfig;
 
 public class BusinessProcessTests

@@ -4,5 +4,5 @@ namespace Carts.Pricing;
 
 public interface IProductPriceCalculator
 {
-    IReadOnlyList<PricedProductItem> Calculate(params ProductItem[] productItems);
+    public IReadOnlyList<PricedProductItem> Calculate(params ProductItem[] productItems);
 }

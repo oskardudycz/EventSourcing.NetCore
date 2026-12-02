@@ -10,12 +10,12 @@ using Core.OpenTelemetry;
 using Core.Testing;
 using Core.Testing.Fixtures;
 using KurrentDB.Client;
-using Shouldly;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Time.Testing;
 using Polly;
+using Shouldly;
 using Xunit;
 
 namespace KurrentDB.Integration.Tests.Commands;

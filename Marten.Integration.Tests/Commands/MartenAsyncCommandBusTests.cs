@@ -1,4 +1,3 @@
-using Core.Testing.Fixtures;
 using System.Diagnostics.Metrics;
 using Core;
 using Core.Commands;
@@ -7,7 +6,7 @@ using Core.Marten;
 using Core.Marten.Commands;
 using Core.OpenTelemetry;
 using Core.Testing;
-using Shouldly;
+using Core.Testing.Fixtures;
 using Marten.Events.Daemon.Coordination;
 using Marten.Integration.Tests.TestsInfrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +14,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Time.Testing;
 using Polly;
+using Shouldly;
 using Xunit;
 
 namespace Marten.Integration.Tests.Commands;

@@ -78,10 +78,7 @@ public class ShoppingCart
         if (Status != ShoppingCartStatus.Pending)
             throw new InvalidOperationException($"Removing product from the cart in '{Status}' status is not allowed.");
 
-        var existingProductItem = FindProductItemMatchingWith(productItemToBeRemoved);
-
-        if (existingProductItem is null)
-            throw new InvalidOperationException(
+        var existingProductItem = FindProductItemMatchingWith(productItemToBeRemoved) ?? throw new InvalidOperationException(
                 $"Product with id `{productItemToBeRemoved.ProductId}` and price '{productItemToBeRemoved.UnitPrice}' was not found in cart.");
 
         if (!existingProductItem.HasEnough(productItemToBeRemoved.Quantity))

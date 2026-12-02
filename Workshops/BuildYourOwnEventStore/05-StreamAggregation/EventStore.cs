@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Data;
-using Dapper;
 using System.Text.Json;
+using Dapper;
 using Npgsql;
 
 namespace EventStoreBasics;
@@ -18,7 +18,7 @@ public class EventStore(NpgsqlConnection databaseConnection): IDisposable, IEven
         CreateAppendEventFunction();
     }
 
-    public bool AppendEvent<TStream>(Guid streamId, object @event, long? expectedVersion = null) where TStream: notnull =>
+    public bool AppendEvent<TStream>(Guid streamId, object @event, long? expectedVersion = null) where TStream : notnull =>
         databaseConnection.QuerySingle<bool>(
             "SELECT append_event(@Id, @Data::jsonb, @Type, @StreamId, @StreamType, @ExpectedVersion)",
             new
@@ -37,7 +37,7 @@ public class EventStore(NpgsqlConnection databaseConnection): IDisposable, IEven
     // 2. Get Stream Events
     // 3. For each event call apply method on aggregate and increment aggregate version
     // 4. Return Aggregate
-    public T AggregateStream<T>(Guid streamId) where T: notnull =>
+    public T AggregateStream<T>(Guid streamId) where T : notnull =>
         throw new NotImplementedException("Implement aggregation based on the description above");
 
     public StreamState? GetStreamState(Guid streamId)

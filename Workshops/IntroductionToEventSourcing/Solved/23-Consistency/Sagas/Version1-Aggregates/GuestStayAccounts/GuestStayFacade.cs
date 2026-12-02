@@ -3,8 +3,8 @@ using Consistency.Sagas.Version1_Aggregates.GroupCheckouts;
 
 namespace Consistency.Sagas.Version1_Aggregates.GuestStayAccounts;
 
-using static GuestStayAccountCommand;
 using static GroupCheckoutCommand;
+using static GuestStayAccountCommand;
 
 public class GuestStayFacade(Database database, EventStore eventStore)
 {

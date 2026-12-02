@@ -36,10 +36,10 @@ public enum CheckoutStatus
 /// </summary>
 public class GroupCheckoutProcessManager: ProcessManager, IVersioned
 {
-    private Guid clerkId;
+    private readonly Guid clerkId;
     private readonly Dictionary<Guid, CheckoutStatus> guestStayCheckouts;
     private CheckoutStatus status;
-    private DateTimeOffset initiatedAt;
+    private readonly DateTimeOffset initiatedAt;
     private DateTimeOffset? completedAt;
     private DateTimeOffset? failedAt;
 
@@ -94,7 +94,8 @@ public class GroupCheckoutProcessManager: ProcessManager, IVersioned
 
         foreach (var guestStayAccountId in @event.GuestStayIds)
         {
-            if (guestStayCheckouts[guestStayAccountId] != CheckoutStatus.Pending) continue;
+            if (guestStayCheckouts[guestStayAccountId] != CheckoutStatus.Pending)
+                continue;
 
             guestStayCheckouts[guestStayAccountId] = CheckoutStatus.Initiated;
 

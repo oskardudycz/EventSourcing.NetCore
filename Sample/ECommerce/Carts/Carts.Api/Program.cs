@@ -26,7 +26,7 @@ builder
                 .WithTracing(t =>
                         t.AddSource("Marten")
                             .AddSource(ActivitySourceProvider.DefaultSourceName)
-                    //.AddNpgsql()
+                //.AddNpgsql()
                 )
                 .WithMetrics(t => t.AddMeter("Marten", ActivitySourceProvider.DefaultSourceName))
                 .DisableConsoleExporter(true)

@@ -140,7 +140,9 @@ public class ShoppingCart: Aggregate<ShoppingCartEvent>
         else
             ProductItems[ProductItems.IndexOf(current)] = new PricedProductItem
             {
-                Quantity = current.Quantity + quantityToAdd, ProductId = productId, UnitPrice = current.UnitPrice
+                Quantity = current.Quantity + quantityToAdd,
+                ProductId = productId,
+                UnitPrice = current.UnitPrice
             };
     }
 
@@ -179,10 +181,13 @@ public class ShoppingCart: Aggregate<ShoppingCartEvent>
 
         if (current.Quantity == quantityToRemove)
             ProductItems.Remove(current);
-        else ProductItems[ProductItems.IndexOf(current)] = new PricedProductItem
-        {
-            Quantity = current.Quantity - quantityToRemove, ProductId = productId, UnitPrice = current.UnitPrice
-        };
+        else
+            ProductItems[ProductItems.IndexOf(current)] = new PricedProductItem
+            {
+                Quantity = current.Quantity - quantityToRemove,
+                ProductId = productId,
+                UnitPrice = current.UnitPrice
+            };
     }
 
     public void Confirm(DateTimeOffset now)

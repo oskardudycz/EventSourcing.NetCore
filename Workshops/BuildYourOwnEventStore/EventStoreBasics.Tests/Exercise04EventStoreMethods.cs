@@ -1,5 +1,5 @@
-using Shouldly;
 using Npgsql;
+using Shouldly;
 using Tools.Tools;
 using Xunit;
 
@@ -39,7 +39,7 @@ public class Exercise04EventStoreMethods: IAsyncLifetime
     public async Task GetStreamState_ShouldReturnProperStreamInfo()
     {
         var streamId = Guid.CreateVersion7();
-        var @event = new UserCreated(streamId,"John Doe");
+        var @event = new UserCreated(streamId, "John Doe");
 
         await eventStore.AppendEvent<User>(streamId, @event, ct: TestContext.Current.CancellationToken);
 

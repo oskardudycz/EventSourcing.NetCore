@@ -2,5 +2,5 @@ namespace Core.Ids;
 
 public interface IIdGenerator
 {
-    Guid New();
+    public Guid New();
 }

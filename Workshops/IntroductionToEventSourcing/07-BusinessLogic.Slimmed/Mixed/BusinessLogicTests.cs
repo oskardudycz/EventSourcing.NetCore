@@ -44,7 +44,9 @@ public class BusinessLogicTests
                     shoppingCartId,
                     new PricedProductItem
                     {
-                        ProductId = ProductItem().ProductId, Quantity = ProductItem().Quantity, UnitPrice = Price
+                        ProductId = ProductItem().ProductId,
+                        Quantity = ProductItem().Quantity,
+                        UnitPrice = Price
                     },
                     now
                 )
@@ -302,7 +304,9 @@ public class BusinessLogicTests
 
     private static readonly Func<PricedProductItem> PricedProductItem = () => new PricedProductItem
     {
-        ProductId = ProductId, Quantity = Quantity, UnitPrice = Price
+        ProductId = ProductId,
+        Quantity = Quantity,
+        UnitPrice = Price
     };
 
     private static readonly Func<int, PricedProductItem> PricedProductItemWithQuantity =
@@ -310,7 +314,9 @@ public class BusinessLogicTests
 
     private static readonly Func<PricedProductItem> OtherPricedProductItem = () => new PricedProductItem
     {
-        ProductId = OtherProductId, Quantity = OtherQuantity, UnitPrice = Price
+        ProductId = OtherProductId,
+        Quantity = OtherQuantity,
+        UnitPrice = Price
     };
 
     private readonly HandlerSpecification<ShoppingCartEvent, ShoppingCart> Spec =

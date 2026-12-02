@@ -2,7 +2,7 @@ namespace IntroductionToEventSourcing.BusinessLogic.Mixed;
 
 public interface IProductPriceCalculator
 {
-    PricedProductItem Calculate(ProductItem productItems);
+    public PricedProductItem Calculate(ProductItem productItems);
 }
 
 public class FakeProductPriceCalculator: IProductPriceCalculator

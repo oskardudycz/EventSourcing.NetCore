@@ -1,5 +1,5 @@
-using Shouldly;
 using IntroductionToEventSourcing.BusinessLogic.Tools;
+using Shouldly;
 using Xunit;
 
 namespace IntroductionToEventSourcing.BusinessLogic.Mutable;

@@ -1,4 +1,4 @@
-﻿using Core.EntityFramework.Projections;
+using Core.EntityFramework.Projections;
 using ECommerce.Core.Commands;
 using ECommerce.Pricing.ProductPricing;
 using ECommerce.ShoppingCarts.AddingProductItem;

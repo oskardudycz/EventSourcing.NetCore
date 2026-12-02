@@ -1,7 +1,7 @@
-﻿using Core.Events;
+using Core.Events;
+using Core.Extensions;
 using Core.KurrentDB;
 using Core.KurrentDB.Subscriptions.Checkpoints.Postgres;
-using Core.Extensions;
 using Core.OpenTelemetry;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

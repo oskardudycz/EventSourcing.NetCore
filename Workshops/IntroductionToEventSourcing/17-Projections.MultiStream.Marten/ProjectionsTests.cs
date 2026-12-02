@@ -1,10 +1,10 @@
-using Shouldly;
+using IntroductionToEventSourcing.Tools;
 using JasperFx;
 using Marten;
 using Marten.Events.Projections;
+using Shouldly;
 using Weasel.Core;
 using Xunit;
-using IntroductionToEventSourcing.Tools;
 
 namespace IntroductionToEventSourcing.Projections.MultiStream.Marten;
 

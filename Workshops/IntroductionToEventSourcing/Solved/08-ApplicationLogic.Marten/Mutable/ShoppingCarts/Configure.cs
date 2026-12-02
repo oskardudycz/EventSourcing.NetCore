@@ -3,13 +3,14 @@ using ApplicationLogic.Marten.Mutable.Pricing;
 using Marten;
 
 namespace ApplicationLogic.Marten.Mutable.ShoppingCarts;
+
 using static ShoppingCartEvent;
 
 public static class Configure
 {
     private const string ModulePrefix = "mutable";
 
-    public  static IServiceCollection AddMutableShoppingCarts(this IServiceCollection services)
+    public static IServiceCollection AddMutableShoppingCarts(this IServiceCollection services)
     {
         services.AddSingleton<IProductPriceCalculator>(FakeProductPriceCalculator.Returning(100));
 

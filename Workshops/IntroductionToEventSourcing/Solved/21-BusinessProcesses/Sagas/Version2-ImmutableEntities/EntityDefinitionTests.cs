@@ -5,8 +5,8 @@ using Xunit;
 
 namespace BusinessProcesses.Sagas.Version2_ImmutableEntities;
 
-using static GuestStayAccountEvent;
 using static GuestStayAccountCommand;
+using static GuestStayAccountEvent;
 
 public class EntityDefinitionTests
 {

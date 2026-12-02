@@ -1,10 +1,10 @@
 using Core.Events;
+using Core.Extensions;
 using Core.KurrentDB.Subscriptions.Batch;
 using Core.KurrentDB.Subscriptions.Checkpoints;
 using Core.KurrentDB.Subscriptions.Filtering;
-using Core.Extensions;
-using KurrentDB.Client;
 using Grpc.Core;
+using KurrentDB.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Polly;

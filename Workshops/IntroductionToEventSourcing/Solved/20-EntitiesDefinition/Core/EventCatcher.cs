@@ -1,4 +1,4 @@
-﻿using Shouldly;
+using Shouldly;
 
 namespace EntitiesDefinition.Core;
 
@@ -15,7 +15,7 @@ public class EventCatcher
         Published.ShouldBeEmpty();
 
 
-    public void ShouldReceiveEvent<T>(T message) where T: notnull
+    public void ShouldReceiveEvent<T>(T message) where T : notnull
     {
         Published.ShouldContain(message);
     }

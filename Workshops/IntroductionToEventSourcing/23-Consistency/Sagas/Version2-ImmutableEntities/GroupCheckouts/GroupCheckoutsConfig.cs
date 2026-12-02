@@ -1,11 +1,11 @@
-﻿using BusinessProcesses.Core;
+using BusinessProcesses.Core;
 using Consistency.Core;
 using Consistency.Sagas.Version2_ImmutableEntities.GuestStayAccounts;
 
 namespace Consistency.Sagas.Version2_ImmutableEntities.GroupCheckouts;
 
-using static GuestStayAccountEvent;
 using static GroupCheckoutCommand;
+using static GuestStayAccountEvent;
 using static SagaResult;
 
 public static class GroupCheckoutsConfig

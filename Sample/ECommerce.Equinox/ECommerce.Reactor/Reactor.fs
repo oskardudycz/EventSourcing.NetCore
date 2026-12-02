@@ -11,55 +11,92 @@ type Stats(log, statsInterval, stateInterval, verboseStore, ?logExternalStats) =
 
     override _.HandleOk res =
         observeReactorOutcome res
+
         match res with
-        | Outcome.Ok (used, unused) -> ok <- ok + used; skipped <- skipped + unused
+        | Outcome.Ok(used, unused) ->
+            ok <- ok + used
+            skipped <- skipped + unused
         | Outcome.Skipped count -> skipped <- skipped + count
         | Outcome.NotApplicable count -> na <- na + count
-    override _.HandleExn(log, exn) =
-        Exception.dump verboseStore log exn
+
+    override _.HandleExn(log, exn) = Exception.dump verboseStore log exn
 
     override _.DumpStats() =
         if ok <> 0 || skipped <> 0 || na <> 0 then
             log.Information(" used {ok} skipped {skipped} n/a {na}", ok, skipped, na)
-            ok <- 0; skipped <- 0; na <- 0
-        match logExternalStats with None -> () | Some f -> f Serilog.Log.Logger
+            ok <- 0
+            skipped <- 0
+            na <- 0
+
+        match logExternalStats with
+        | None -> ()
+        | Some f -> f Serilog.Log.Logger
+
         base.DumpStats()
 
 let reactionCategories = [| ShoppingCart.CategoryName |]
 
 let handle
-        (cartSummary: ShoppingCartSummaryHandler.Service)
-        (confirmedCarts: ConfirmedHandler.Service)
-        stream span: Async<Outcome * int64> = async {
-    match struct (stream, span) with
-    | ShoppingCart.Reactions.Decode (cartId, events) ->
-        match events with
-        | ShoppingCart.Reactions.Confirmed ->
-            let! _done = confirmedCarts.TrySummarizeConfirmed(cartId) in ()
-        | _ -> ()
-        match events with
-        | ShoppingCart.Reactions.StateChanged ->
-            let! dirty, version' = cartSummary.TryIngestSummary(cartId)
-            let outcome = if dirty then Outcome.Ok (1, Array.length span - 1) else Outcome.Skipped span.Length
-            return outcome, version'
-        | _ -> return Outcome.NotApplicable span.Length, Streams.next span
-    | x -> return failwith $"Invalid event %A{x}" } // should be filtered by isReactionStream
+    (cartSummary: ShoppingCartSummaryHandler.Service)
+    (confirmedCarts: ConfirmedHandler.Service)
+    stream
+    span
+    : Async<Outcome * int64> =
+    async {
+        match struct (stream, span) with
+        | ShoppingCart.Reactions.Decode(cartId, events) ->
+            match events with
+            | ShoppingCart.Reactions.Confirmed -> let! _done = confirmedCarts.TrySummarizeConfirmed(cartId) in ()
+            | _ -> ()
+
+            match events with
+            | ShoppingCart.Reactions.StateChanged ->
+                let! dirty, version' = cartSummary.TryIngestSummary(cartId)
+
+                let outcome =
+                    if dirty then
+                        Outcome.Ok(1, Array.length span - 1)
+                    else
+                        Outcome.Skipped span.Length
+
+                return outcome, version'
+            | _ -> return Outcome.NotApplicable span.Length, Streams.next span
+        | x -> return failwith $"Invalid event %A{x}"
+    } // should be filtered by isReactionStream
 
 module Config =
 
     let create (sourceStore, targetStore) =
-        let cartSummary = ShoppingCartSummaryHandler.Config.create (sourceStore, targetStore)
+        let cartSummary =
+            ShoppingCartSummaryHandler.Config.create (sourceStore, targetStore)
+
         let confirmedCarts = ConfirmedHandler.Config.create (sourceStore, targetStore)
         handle cartSummary confirmedCarts
 
 type Config private () =
 
-    static member StartSink(log : Serilog.ILogger, stats : Stats,
-                            handle,// : (FsCodec.StreamName * Propulsion.Sinks.Event[]) ->
-                                     // Async<(Propulsion.Sinks.StreamResult * Outcome)>,
-                            maxReadAhead : int, maxConcurrentStreams : int, ?wakeForResults, ?idleDelay, ?purgeInterval) =
-        Propulsion.Sinks.Factory.StartConcurrent(log, maxReadAhead, maxConcurrentStreams, handle, stats,
-                                                ?wakeForResults = wakeForResults, ?idleDelay = idleDelay, ?purgeInterval = purgeInterval)
+    static member StartSink
+        (
+            log: Serilog.ILogger,
+            stats: Stats,
+            handle, // : (FsCodec.StreamName * Propulsion.Sinks.Event[]) ->
+            // Async<(Propulsion.Sinks.StreamResult * Outcome)>,
+            maxReadAhead: int,
+            maxConcurrentStreams: int,
+            ?wakeForResults,
+            ?idleDelay,
+            ?purgeInterval
+        ) =
+        Propulsion.Sinks.Factory.StartConcurrent(
+            log,
+            maxReadAhead,
+            maxConcurrentStreams,
+            handle,
+            stats,
+            ?wakeForResults = wakeForResults,
+            ?idleDelay = idleDelay,
+            ?purgeInterval = purgeInterval
+        )
 
     static member StartSource(log, sink, sourceConfig) =
         SourceConfig.start (log, Store.Metrics.log) sink reactionCategories sourceConfig

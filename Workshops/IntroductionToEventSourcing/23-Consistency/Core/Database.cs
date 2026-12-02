@@ -4,7 +4,7 @@ namespace Consistency.Core;
 
 public class Database
 {
-    private Dictionary<string, object> storage = new();
+    private readonly Dictionary<string, object> storage = new();
 
     public ValueTask Store<T>(Guid id, T obj, CancellationToken _) where T : class
     {

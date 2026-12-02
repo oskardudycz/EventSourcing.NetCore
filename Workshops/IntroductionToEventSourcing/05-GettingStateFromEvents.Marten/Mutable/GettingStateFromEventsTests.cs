@@ -1,9 +1,10 @@
-using Shouldly;
 using IntroductionToEventSourcing.GettingStateFromEvents.Tools;
 using Marten;
+using Shouldly;
 using Xunit;
 
 namespace IntroductionToEventSourcing.GettingStateFromEvents.Mutable;
+
 using static ShoppingCartEvent;
 
 // EVENTS
@@ -35,7 +36,7 @@ public abstract record ShoppingCartEvent
     ): ShoppingCartEvent;
 
     // This won't allow external inheritance
-    private ShoppingCartEvent(){}
+    private ShoppingCartEvent() { }
 }
 
 // VALUE OBJECTS
@@ -94,17 +95,23 @@ public class GettingStateFromEventsTests(): MartenTest("getting_state_mutable")
         var twoPairsOfShoes =
             new PricedProductItem
             {
-                ProductId = shoesId, Quantity = 2, UnitPrice = 100
+                ProductId = shoesId,
+                Quantity = 2,
+                UnitPrice = 100
             };
         var pairOfShoes =
             new PricedProductItem
             {
-                ProductId = shoesId, Quantity = 1, UnitPrice = 100
+                ProductId = shoesId,
+                Quantity = 1,
+                UnitPrice = 100
             };
         var tShirt =
             new PricedProductItem
             {
-                ProductId = tShirtId, Quantity = 1, UnitPrice = 50
+                ProductId = tShirtId,
+                Quantity = 1,
+                UnitPrice = 50
             };
 
         var events = new object[]

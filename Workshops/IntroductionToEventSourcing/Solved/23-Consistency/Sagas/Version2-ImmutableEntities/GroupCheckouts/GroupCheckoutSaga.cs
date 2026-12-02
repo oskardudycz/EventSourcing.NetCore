@@ -1,4 +1,4 @@
-﻿using Consistency.Sagas.Version2_ImmutableEntities.GuestStayAccounts;
+using Consistency.Sagas.Version2_ImmutableEntities.GuestStayAccounts;
 
 namespace Consistency.Sagas.Version2_ImmutableEntities.GroupCheckouts;
 

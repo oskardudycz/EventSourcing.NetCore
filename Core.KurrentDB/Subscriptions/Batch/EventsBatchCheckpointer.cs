@@ -3,11 +3,12 @@ using Core.KurrentDB.Subscriptions.Checkpoints;
 using KurrentDB.Client;
 
 namespace Core.KurrentDB.Subscriptions.Batch;
+
 using static ISubscriptionCheckpointRepository;
 
 public interface IEventsBatchCheckpointer
 {
-    Task<StoreResult> Process(
+    public Task<StoreResult> Process(
         ResolvedEvent[] events,
         Checkpoint lastCheckpoint,
         BatchProcessingOptions batchProcessingOptions,

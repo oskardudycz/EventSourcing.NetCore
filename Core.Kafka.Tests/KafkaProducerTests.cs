@@ -2,9 +2,9 @@ using Core.Events;
 using Core.Kafka.Producers;
 using Core.OpenTelemetry;
 using Core.Testing.Fixtures;
-using Shouldly;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Shouldly;
 using Xunit;
 
 namespace Core.Kafka.Tests;

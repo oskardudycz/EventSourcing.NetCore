@@ -1,10 +1,10 @@
-﻿using Consistency.Core;
+using Consistency.Core;
 using Consistency.Sagas.Version1_Aggregates.GuestStayAccounts;
 
 namespace Consistency.Sagas.Version1_Aggregates.GroupCheckouts;
 
-using static GuestStayAccountEvent;
 using static GroupCheckoutCommand;
+using static GuestStayAccountEvent;
 using static SagaResult;
 
 public static class GroupCheckoutsConfig

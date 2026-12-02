@@ -1,6 +1,6 @@
 using Dapper;
-using Shouldly;
 using Npgsql;
+using Shouldly;
 using Tools.Tools;
 using Xunit;
 

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Warehouse.Core.Queries;
 
 namespace Warehouse.Products.GettingProducts;
@@ -57,7 +57,7 @@ public record GetProducts
         if (pageSize <= 0)
             throw new ArgumentOutOfRangeException(nameof(pageSize));
 
-        return new (filter, page.Value, pageSize.Value);
+        return new(filter, page.Value, pageSize.Value);
     }
 
     public void Deconstruct(out string? filter, out int page, out int pageSize)

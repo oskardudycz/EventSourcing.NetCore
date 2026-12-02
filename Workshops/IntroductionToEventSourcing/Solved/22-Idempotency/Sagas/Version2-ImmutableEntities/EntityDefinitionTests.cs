@@ -6,8 +6,8 @@ using Database = Idempotency.Core.Database;
 
 namespace Idempotency.Sagas.Version2_ImmutableEntities;
 
-using static GuestStayAccountEvent;
 using static GuestStayAccountCommand;
+using static GuestStayAccountEvent;
 
 public class EntityDefinitionTests
 {

@@ -85,7 +85,7 @@ public record GroupCheckout(
         DateTimeOffset now
     )
     {
-        if(Status == CheckoutStatus.Initiated && GuestStayCheckouts[guestStayId] != CheckoutStatus.Failed)
+        if (Status == CheckoutStatus.Initiated && GuestStayCheckouts[guestStayId] != CheckoutStatus.Failed)
             return [];
 
         var guestCheckoutFailed = new GuestCheckoutFailed(Id, guestStayId, now);

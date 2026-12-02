@@ -2,7 +2,7 @@ namespace Shipments.Products;
 
 public interface IProductAvailabilityService
 {
-    bool IsEnoughOf(params ProductItem[] productItems);
+    public bool IsEnoughOf(params ProductItem[] productItems);
 }
 
 public class ProductAvailabilityService: IProductAvailabilityService

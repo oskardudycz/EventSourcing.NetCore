@@ -22,10 +22,7 @@ public abstract class ReadOnlyOnlyService<TEntity>(IQueryable<TEntity> query, IM
 
     protected async Task<TEntity> GetEntityByIdAsync(Guid id, CancellationToken ct)
     {
-        var result = await query.SingleOrDefaultAsync(e => e.Id == id, ct);
-
-        if (result == null)
-            throw new ArgumentException($"{typeof(TEntity).Name} with id '{id}' was not found");
+        var result = await query.SingleOrDefaultAsync(e => e.Id == id, ct) ?? throw new ArgumentException($"{typeof(TEntity).Name} with id '{id}' was not found");
 
         return result;
     }

@@ -1,4 +1,4 @@
-﻿using BusinessProcesses.Sagas.Version1_Aggregates.GuestStayAccounts;
+using BusinessProcesses.Sagas.Version1_Aggregates.GuestStayAccounts;
 
 namespace BusinessProcesses.Sagas.Version1_Aggregates.GroupCheckouts;
 

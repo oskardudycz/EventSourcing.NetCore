@@ -9,9 +9,9 @@ namespace Shipments.Packages;
 
 public interface IPackageService
 {
-    Task<Package> SendPackage(SendPackage request, CancellationToken cancellationToken = default);
-    Task DeliverPackage(DeliverPackage request, CancellationToken cancellationToken = default);
-    Task<Package> GetById(Guid id, CancellationToken ct);
+    public Task<Package> SendPackage(SendPackage request, CancellationToken cancellationToken = default);
+    public Task DeliverPackage(DeliverPackage request, CancellationToken cancellationToken = default);
+    public Task<Package> GetById(Guid id, CancellationToken ct);
 }
 
 internal class PackageService(
@@ -31,11 +31,7 @@ internal class PackageService(
     {
         var package = await dbContext.Packages
             .Include(p => p.ProductItems)
-            .SingleOrDefaultAsync(p => p.Id == id, ct);
-
-
-        if (package == null)
-            throw new InvalidOperationException($"Package with id {id} wasn't found");
+            .SingleOrDefaultAsync(p => p.Id == id, ct) ?? throw new InvalidOperationException($"Package with id {id} wasn't found");
 
         return package;
     }
@@ -59,7 +55,7 @@ internal class PackageService(
             Id = Guid.CreateVersion7(),
             OrderId = request.OrderId,
             ProductItems = request.ProductItems.Select(pi =>
-                new ProductItem {Id = Guid.CreateVersion7(), ProductId = pi.ProductId, Quantity = pi.Quantity}).ToList(),
+                new ProductItem { Id = Guid.CreateVersion7(), ProductId = pi.ProductId, Quantity = pi.Quantity }).ToList(),
             SentAt = DateTime.UtcNow
         };
 

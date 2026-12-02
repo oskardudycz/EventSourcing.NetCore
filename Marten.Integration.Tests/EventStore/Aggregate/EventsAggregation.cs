@@ -1,6 +1,6 @@
 using Core.Testing.Fixtures;
-using Shouldly;
 using Marten.Integration.Tests.TestsInfrastructure;
+using Shouldly;
 using Xunit;
 
 namespace Marten.Integration.Tests.EventStore.Aggregate;
@@ -43,7 +43,8 @@ public class EventsAggregation(PostgresContainerFixture postgres): MartenTest(po
                 return;
 
             Issues[@event.IssueId] = Issues[@event.IssueId]
-                with {Description = @event.Description};
+                with
+            { Description = @event.Description };
         }
 
         public void Apply(IssueRemoved @event)

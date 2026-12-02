@@ -22,8 +22,8 @@ public class HandleRequestPayment(PaymentsApiClient client): ICommandHandler<Req
 {
     public async Task Handle(RequestPayment command, CancellationToken ct)
     {
-       var result =  await client.Request(command, ct);
+        var result = await client.Request(command, ct);
 
-       result.EnsureSuccessStatusCode();
+        result.EnsureSuccessStatusCode();
     }
 }

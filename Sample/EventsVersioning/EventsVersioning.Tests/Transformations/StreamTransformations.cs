@@ -1,6 +1,6 @@
-﻿using V1 = ECommerce.V1;
 using System.Text.Json;
 using Shouldly;
+using V1 = ECommerce.V1;
 
 namespace EventsVersioning.Tests.Transformations;
 

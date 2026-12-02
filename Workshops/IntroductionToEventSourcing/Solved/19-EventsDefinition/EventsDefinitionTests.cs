@@ -3,8 +3,8 @@ using Xunit;
 
 namespace EventsDefinition;
 
-using static GuestStayAccountEvent;
 using static GroupCheckoutEvent;
+using static GuestStayAccountEvent;
 
 public class EventsDefinitionTests
 {

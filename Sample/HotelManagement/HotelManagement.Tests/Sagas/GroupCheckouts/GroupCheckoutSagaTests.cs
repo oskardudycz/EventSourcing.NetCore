@@ -1,7 +1,7 @@
 using Core.Commands;
-using Shouldly;
 using HotelManagement.Sagas.GroupCheckouts;
 using HotelManagement.Sagas.GuestStayAccounts;
+using Shouldly;
 using Xunit;
 using GuestCheckoutFailed = HotelManagement.Sagas.GuestStayAccounts.GuestCheckoutFailed;
 

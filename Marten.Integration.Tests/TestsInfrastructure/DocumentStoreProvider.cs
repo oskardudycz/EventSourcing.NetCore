@@ -1,4 +1,4 @@
-﻿using JasperFx;
+using JasperFx;
 using JasperFx.Events;
 
 namespace Marten.Integration.Tests.TestsInfrastructure;

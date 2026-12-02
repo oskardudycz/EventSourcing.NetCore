@@ -121,27 +121,27 @@ public class GuestStayAccount: Aggregate<GuestStayAccountEvent, Guid>
         switch (@event)
         {
             case GuestCheckedIn guestCheckedIn:
-            {
-                Id = guestCheckedIn.GuestStayId;
-                balance = 0;
-                status = GuestStayAccountStatus.Opened;
-                return;
-            }
+                {
+                    Id = guestCheckedIn.GuestStayId;
+                    balance = 0;
+                    status = GuestStayAccountStatus.Opened;
+                    return;
+                }
             case ChargeRecorded chargeRecorded:
-            {
-                balance -= chargeRecorded.Amount;
-                return;
-            }
+                {
+                    balance -= chargeRecorded.Amount;
+                    return;
+                }
             case PaymentRecorded paymentRecorded:
-            {
-                balance += paymentRecorded.Amount;
-                return;
-            }
+                {
+                    balance += paymentRecorded.Amount;
+                    return;
+                }
             case GuestCheckedOut:
-            {
-                status = GuestStayAccountStatus.CheckedOut;
-                return;
-            }
+                {
+                    status = GuestStayAccountStatus.CheckedOut;
+                    return;
+                }
             default:
                 return;
         }

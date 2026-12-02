@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Quartz;
 
 namespace Core.Scheduling;
@@ -11,12 +11,12 @@ public static class QuartzExtensions
                     .AddPassageOfTime(TimeUnit.Minute)
                     .AddPassageOfTime(TimeUnit.Hour)
                     .AddPassageOfTime(TimeUnit.Day)
-                // .UsePersistentStore(x =>
-                // {
-                //     x.UseProperties = false;
-                //     x.PerformSchemaValidation = false;
-                //     x.UsePostgres(postgresConnectionString);
-                // })
+            // .UsePersistentStore(x =>
+            // {
+            //     x.UseProperties = false;
+            //     x.PerformSchemaValidation = false;
+            //     x.UsePostgres(postgresConnectionString);
+            // })
             )
             .AddQuartzHostedService(q => q.WaitForJobsToComplete = true);
 

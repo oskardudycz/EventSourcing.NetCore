@@ -22,10 +22,7 @@ public static class MongoRepositoryExtensions
     public static async Task GetAndUpdateAsync<T>(this MongoRepository<T> repository, string id, Action<T> handle,
         CancellationToken ct)
     {
-        var entity = await repository.FindAsync(id, ct);
-
-        if (entity == null)
-            throw new InvalidOperationException($"{nameof(T)} with id '{id}' was not found!");
+        var entity = await repository.FindAsync(id, ct) ?? throw new InvalidOperationException($"{nameof(T)} with id '{id}' was not found!");
 
         handle(entity);
 

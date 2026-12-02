@@ -21,7 +21,8 @@ public class CommandHandlerActivity(CommandHandlerMetrics metrics)
                 run,
                 new StartActivityOptions
                 {
-                    Tags = { { TelemetryTags.Commands.Command, commandName } }, Kind = ActivityKind.Consumer
+                    Tags = { { TelemetryTags.Commands.Command, commandName } },
+                    Kind = ActivityKind.Consumer
                 },
                 ct
             ).ConfigureAwait(false);

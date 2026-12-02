@@ -147,7 +147,9 @@ public class ShoppingCart: IAggregate
         else
             ProductItems[ProductItems.IndexOf(current)] = new PricedProductItem
             {
-                Quantity = current.Quantity + quantityToAdd, ProductId = productId, UnitPrice = current.UnitPrice
+                Quantity = current.Quantity + quantityToAdd,
+                ProductId = productId,
+                UnitPrice = current.UnitPrice
             };
     }
 
@@ -194,7 +196,9 @@ public class ShoppingCart: IAggregate
         else
             ProductItems[ProductItems.IndexOf(current)] = new PricedProductItem
             {
-                Quantity = current.Quantity - quantityToRemove, ProductId = productId, UnitPrice = current.UnitPrice
+                Quantity = current.Quantity - quantityToRemove,
+                ProductId = productId,
+                UnitPrice = current.UnitPrice
             };
     }
 

@@ -2,31 +2,31 @@ namespace Core.OpenTelemetry;
 
 public interface IActivityScope
 {
-    Activity? Start(string name) =>
+    public Activity? Start(string name) =>
         Start(name, new StartActivityOptions());
 
-    Activity? Start(string name, StartActivityOptions options);
+    public Activity? Start(string name, StartActivityOptions options);
 
-    Task Run(
+    public Task Run(
         string name,
         Func<Activity?, CancellationToken, Task> run,
         CancellationToken ct
     ) => Run(name, run, new StartActivityOptions(), ct);
 
-    Task Run(
+    public Task Run(
         string name,
         Func<Activity?, CancellationToken, Task> run,
         StartActivityOptions options,
         CancellationToken ct
     );
 
-    Task<TResult> Run<TResult>(
+    public Task<TResult> Run<TResult>(
         string name,
         Func<Activity?, CancellationToken, Task<TResult>> run,
         CancellationToken ct
     ) => Run(name, run, new StartActivityOptions(), ct);
 
-    Task<TResult> Run<TResult>(
+    public Task<TResult> Run<TResult>(
         string name,
         Func<Activity?, CancellationToken, Task<TResult>> run,
         StartActivityOptions options,
@@ -74,7 +74,7 @@ public class ActivityScope: IActivityScope
 
             activity?.SetStatus(ActivityStatusCode.Ok);
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             activity?.SetStatus(ActivityStatusCode.Error);
             activity?.AddException(ex);
@@ -99,7 +99,7 @@ public class ActivityScope: IActivityScope
 
             return result;
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             activity?.AddException(ex);
             activity?.SetStatus(ActivityStatusCode.Error);

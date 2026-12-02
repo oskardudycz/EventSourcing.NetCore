@@ -45,16 +45,16 @@ public class GuestStayFacade(Database database, EventStore eventStore)
         switch (account.CheckOut(command.Now, command.GroupCheckOutId))
         {
             case GuestCheckedOut checkedOut:
-            {
-                await database.Store(command.GuestStayId, account.Evolve(checkedOut), ct);
-                await eventStore.AppendToStream(command.GuestStayId.ToString(), [checkedOut], ct);
-                return;
-            }
+                {
+                    await database.Store(command.GuestStayId, account.Evolve(checkedOut), ct);
+                    await eventStore.AppendToStream(command.GuestStayId.ToString(), [checkedOut], ct);
+                    return;
+                }
             case GuestCheckOutFailed checkOutFailed:
-            {
-                await eventStore.AppendToStream(command.GuestStayId.ToString(), [checkOutFailed], ct);
-                return;
-            }
+                {
+                    await eventStore.AppendToStream(command.GuestStayId.ToString(), [checkOutFailed], ct);
+                    return;
+                }
         }
     }
 }

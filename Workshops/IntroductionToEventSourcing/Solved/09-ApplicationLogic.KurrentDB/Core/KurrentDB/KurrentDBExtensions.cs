@@ -72,7 +72,7 @@ public static class KurrentDBExtensions
         CancellationToken ct
     )
         where T : Aggregate<TEvent>
-        where TEvent: notnull =>
+        where TEvent : notnull =>
         eventStore.GetAndUpdate<T, TEvent>(
             (state, @event) =>
             {
@@ -97,7 +97,7 @@ public static class KurrentDBExtensions
         CancellationToken ct
     )
         where T : class
-        where TEvent: notnull
+        where TEvent : notnull
     {
         var streamName = ToStreamName<T>(id);
         var current = await eventStore.AggregateStream(evolve, getInitial, id, ct);

@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Marten.Events.Aggregation;
 
 namespace Orders.Orders.GettingPending;
+
 using static OrderEvent;
 
 public class PendingOrder

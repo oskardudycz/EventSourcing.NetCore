@@ -18,7 +18,7 @@ public static class EventFilters
 
     public static Regex OneOfEventTypesRegex(params Type[] eventTypes) =>
         OneOfEventTypesRegex(EventTypeMapper.Instance, eventTypes);
-    
+
     public static readonly IEventFilter ExcludeSystemAndCheckpointEvents =
         EventTypeFilter.RegularExpression(ExcludeSystemAndCheckpointEventsRegex);
 

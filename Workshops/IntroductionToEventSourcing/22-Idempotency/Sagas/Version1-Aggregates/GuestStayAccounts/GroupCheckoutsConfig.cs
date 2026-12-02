@@ -1,6 +1,6 @@
-﻿    using Idempotency.Core;
+using Idempotency.Core;
 
-    namespace Idempotency.Sagas.Version1_Aggregates.GuestStayAccounts;
+namespace Idempotency.Sagas.Version1_Aggregates.GuestStayAccounts;
 
 using static GuestStayAccountCommand;
 

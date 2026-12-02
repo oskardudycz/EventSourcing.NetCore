@@ -14,7 +14,8 @@ public abstract class Aggregate<TEvent, TId>
 
     public object[] DequeueUncommittedEvents()
     {
-        var dequeuedEvents = uncommittedEvents.Cast<object>().ToArray();;
+        var dequeuedEvents = uncommittedEvents.Cast<object>().ToArray();
+        ;
 
         uncommittedEvents.Clear();
 

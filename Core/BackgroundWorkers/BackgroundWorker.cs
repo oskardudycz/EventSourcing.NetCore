@@ -1,4 +1,4 @@
-﻿namespace Core.BackgroundWorkers;
+namespace Core.BackgroundWorkers;
 
 public class BackgroundWorker<TService>(
     TService service,

@@ -9,7 +9,7 @@ public class KurrentDBContainerFixture: IAsyncLifetime
     private readonly string[] connectionStringVariables;
     private KurrentDbContainer? container;
 
-    public KurrentDBContainerFixture(): this([])
+    public KurrentDBContainerFixture() : this([])
     {
     }
 

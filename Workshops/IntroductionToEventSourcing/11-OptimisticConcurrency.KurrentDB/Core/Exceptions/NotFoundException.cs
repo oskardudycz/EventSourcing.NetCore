@@ -2,7 +2,7 @@ namespace OptimisticConcurrency.Core.Exceptions;
 
 public class NotFoundException: Exception
 {
-    private NotFoundException(string typeName, string id): base($"{typeName} with id '{id}' was not found")
+    private NotFoundException(string typeName, string id) : base($"{typeName} with id '{id}' was not found")
     {
     }
 

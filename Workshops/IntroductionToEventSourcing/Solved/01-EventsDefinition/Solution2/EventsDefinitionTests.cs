@@ -2,6 +2,7 @@ using Shouldly;
 using Xunit;
 
 namespace IntroductionToEventSourcing.EventsDefinition.Solution2;
+
 using static ShoppingCartEvent;
 
 // 1. Define your events and entity here
@@ -35,7 +36,7 @@ public abstract record ShoppingCartEvent
     ): ShoppingCartEvent;
 
     // This won't allow external inheritance
-    private ShoppingCartEvent(){}
+    private ShoppingCartEvent() { }
 }
 
 // VALUE OBJECTS

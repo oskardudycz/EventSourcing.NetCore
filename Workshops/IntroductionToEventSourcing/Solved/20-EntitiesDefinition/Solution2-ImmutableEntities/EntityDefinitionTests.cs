@@ -7,9 +7,9 @@ using Database = EntitiesDefinition.Core.Database;
 
 namespace EntitiesDefinition.Solution2_ImmutableEntities;
 
-using static GuestStayAccountEvent;
-using static GuestStayAccountCommand;
 using static GroupCheckoutCommand;
+using static GuestStayAccountCommand;
+using static GuestStayAccountEvent;
 
 public class EntityDefinitionTests
 {

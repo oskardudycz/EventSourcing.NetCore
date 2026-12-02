@@ -41,30 +41,30 @@ builder.Host.ApplyJasperFxExtensions();
 var app = builder.Build();
 
 app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    AllowStatusCode404Response = true,
+    ExceptionHandler = context =>
     {
-        AllowStatusCode404Response = true,
-        ExceptionHandler = context =>
+        var exception = context.Features.Get<IExceptionHandlerPathFeature>()?.Error;
+
+        Console.WriteLine("ERROR: " + exception);
+
+        context.Response.StatusCode = exception switch
         {
-            var exception = context.Features.Get<IExceptionHandlerPathFeature>()?.Error;
-
-            Console.WriteLine("ERROR: " + exception);
-
-            context.Response.StatusCode = exception switch
+            ArgumentException => StatusCodes.Status400BadRequest,
+            NotFoundException => StatusCodes.Status404NotFound,
+            InvalidOperationException => StatusCodes.Status409Conflict,
+            BadHttpRequestException
             {
-                ArgumentException => StatusCodes.Status400BadRequest,
-                NotFoundException => StatusCodes.Status404NotFound,
-                InvalidOperationException => StatusCodes.Status409Conflict,
-                BadHttpRequestException
-                {
-                    Message: "Required parameter \"string eTag\" was not provided from header."
-                } => StatusCodes.Status412PreconditionFailed,
-                ConcurrencyException=> StatusCodes.Status412PreconditionFailed,
-                _ => StatusCodes.Status500InternalServerError,
-            };
+                Message: "Required parameter \"string eTag\" was not provided from header."
+            } => StatusCodes.Status412PreconditionFailed,
+            ConcurrencyException => StatusCodes.Status412PreconditionFailed,
+            _ => StatusCodes.Status500InternalServerError,
+        };
 
-            return Task.CompletedTask;
-        }
-    })
+        return Task.CompletedTask;
+    }
+})
     .UseRouting();
 
 app.ConfigureImmutableShoppingCarts()

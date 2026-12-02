@@ -1,4 +1,4 @@
-﻿using Idempotency.Core;
+using Idempotency.Core;
 using Database = Idempotency.Core.Database;
 
 namespace Idempotency.Sagas.Version2_ImmutableEntities.GroupCheckouts;
@@ -17,7 +17,7 @@ public class GroupCheckOutFacade(Database database, EventStore eventStore)
         );
 
         await database.Store(command.GroupCheckoutId, GroupCheckOut.Initial.Evolve(@event), ct);
-        await eventStore.AppendToStream(command.GroupCheckoutId.ToString(),  [@event], ct);
+        await eventStore.AppendToStream(command.GroupCheckoutId.ToString(), [@event], ct);
     }
 
     public async ValueTask RecordGuestCheckoutCompletion(
@@ -36,7 +36,7 @@ public class GroupCheckOutFacade(Database database, EventStore eventStore)
         await database.Store(command.GroupCheckoutId,
             events.Aggregate(groupCheckout, (state, @event) => state.Evolve(@event)), ct);
 
-        await eventStore.AppendToStream(command.GroupCheckoutId.ToString(),  events.Cast<object>().ToArray(), ct);
+        await eventStore.AppendToStream(command.GroupCheckoutId.ToString(), events.Cast<object>().ToArray(), ct);
     }
 
     public async ValueTask RecordGuestCheckoutFailure(
@@ -56,7 +56,7 @@ public class GroupCheckOutFacade(Database database, EventStore eventStore)
 
         await database.Store(command.GroupCheckoutId, newState, ct);
 
-        await eventStore.AppendToStream(command.GroupCheckoutId.ToString(),  events.Cast<object>().ToArray(), ct);
+        await eventStore.AppendToStream(command.GroupCheckoutId.ToString(), events.Cast<object>().ToArray(), ct);
     }
 }
 

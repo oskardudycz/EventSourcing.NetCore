@@ -8,7 +8,7 @@ namespace Tools.Tools;
 /// </summary>
 public class PostgresSchemaProvider(NpgsqlConnection databaseConnection)
 {
-    const string GetTableColumnsSql =
+    private const string GetTableColumnsSql =
         @"SELECT column_name AS name, data_type AS type
               FROM INFORMATION_SCHEMA.COLUMNS
               WHERE
@@ -26,7 +26,7 @@ public class PostgresSchemaProvider(NpgsqlConnection databaseConnection)
     /// <returns></returns>
     public Table? GetTable(string tableName)
     {
-        var columns =  databaseConnection.Query<Column>(GetTableColumnsSql, new { tableName }).ToList();
+        var columns = databaseConnection.Query<Column>(GetTableColumnsSql, new { tableName }).ToList();
 
         return columns.Any() ? new Table(tableName, columns) : null;
     }
@@ -37,7 +37,7 @@ public class PostgresSchemaProvider(NpgsqlConnection databaseConnection)
     /// <param name="functionName">function name</param>
     /// <returns></returns>
     public bool FunctionExists(string functionName) =>
-        databaseConnection.QuerySingle<bool>(FunctionExistsSql, new {functionName});
+        databaseConnection.QuerySingle<bool>(FunctionExistsSql, new { functionName });
 }
 
 /// <summary>

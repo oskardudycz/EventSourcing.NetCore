@@ -2,8 +2,8 @@ using EntitiesDefinition.Core;
 
 namespace EntitiesDefinition;
 
-using static GuestStayAccountCommand;
 using static GroupCheckoutCommand;
+using static GuestStayAccountCommand;
 
 public class GuestStayFacade(EventStore eventStore)
 {

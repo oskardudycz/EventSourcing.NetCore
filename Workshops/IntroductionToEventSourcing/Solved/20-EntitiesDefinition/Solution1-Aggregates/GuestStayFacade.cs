@@ -4,8 +4,8 @@ using EntitiesDefinition.Solution1_Aggregates.GuestStayAccounts;
 
 namespace EntitiesDefinition.Solution1_Aggregates;
 
-using static GuestStayAccountCommand;
 using static GroupCheckoutCommand;
+using static GuestStayAccountCommand;
 
 public class GuestStayFacade(EventStore eventStore)
 {
