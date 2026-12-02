@@ -19,6 +19,7 @@
         <PackageReference Include="xunit.v3" />
         <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" PrivateAssets="all" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+        <PackageReference Include="Ogooreck.Marten" />
         <PackageReference Include="xunit.runner.visualstudio">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

@@ -10,7 +10,8 @@ namespace Payments.Api.Tests.Payments.RequestingPayment;
 
 public class RequestPaymentsTests: IDisposable
 {
-    private readonly ApiSpecification<Program> api = For<Program>(_ => new TestWebApplicationFactory<Program>());
+    private readonly ApiSpecification<Program> api = For<Program>(_ => new TestWebApplicationFactory<Program>())
+        .Use(EventStore.Marten);
 
     [Fact]
     [Trait("Category", "Acceptance")]

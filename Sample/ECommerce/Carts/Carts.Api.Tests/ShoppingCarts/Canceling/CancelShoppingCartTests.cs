@@ -1,10 +1,8 @@
 using System.Text.Json;
-using Carts.Api.Requests;
 using Carts.ShoppingCarts;
 using Shouldly;
 using Xunit;
 using static System.Net.HttpStatusCode;
-using static Carts.Api.Tests.ShoppingCarts.Scenarios;
 using static Carts.Api.Tests.ShoppingCarts.ShoppingCartsApi;
 using static Ogooreck.API.ApiSpecification;
 
@@ -25,7 +23,7 @@ public class CancelShoppingCartTests(ApiFixture fixture): ApiTest(fixture)
     [Trait("Category", "Acceptance")]
     public Task ReadingACanceledCart_ShowsItCanceled() =>
         API.Given(OpenShoppingCart(clientId), CancelShoppingCart(1))
-            .When(Eventually(GetShoppingCart(2)))
+            .When(GetShoppingCart(2))
             .Then([
                 ExpectResponse(OK,
                     Body(new

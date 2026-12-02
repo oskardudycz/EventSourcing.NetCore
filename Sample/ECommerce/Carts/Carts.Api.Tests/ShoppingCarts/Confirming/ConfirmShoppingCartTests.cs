@@ -26,7 +26,7 @@ public class ConfirmShoppingCartTests(ApiFixture fixture): ApiTest(fixture)
     [Trait("Category", "Acceptance")]
     public Task ReadingAConfirmedCart_ShowsItConfirmed() =>
         API.Given(CartWithProduct(clientId, product), ConfirmShoppingCart(2))
-            .When(Eventually(GetShoppingCart(3)))
+            .When(GetShoppingCart(3))
             .Then([
                 ExpectResponse(OK,
                     Body(new

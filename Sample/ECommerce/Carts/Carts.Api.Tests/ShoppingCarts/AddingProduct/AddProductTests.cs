@@ -26,7 +26,7 @@ public class AddProductTests(ApiFixture fixture): ApiTest(fixture)
     [Trait("Category", "Acceptance")]
     public Task ReadingACartAfterAddingAProduct_ShowsTheProduct() =>
         API.Given(CartWithProduct(clientId, product))
-            .When(Eventually(GetShoppingCart(2)))
+            .When(GetShoppingCart(2))
             .Then([
                 ExpectResponse(OK,
                     Body(new

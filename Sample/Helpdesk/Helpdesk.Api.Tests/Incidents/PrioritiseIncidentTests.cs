@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Helpdesk.Api.Incidents;
 using Helpdesk.Api.Incidents.GetIncidentDetails;
-using Ogooreck.API;
 using Shouldly;
 using Xunit;
 using static System.Net.HttpStatusCode;
@@ -11,7 +10,7 @@ using static Ogooreck.API.ApiSpecification;
 
 namespace Helpdesk.Api.Tests.Incidents;
 
-public class PrioritiseIncidentTests(ApiSpecification<Program> api): IClassFixture<ApiSpecification<Program>>
+public class PrioritiseIncidentTests(HelpdeskApi api): IClassFixture<HelpdeskApi>
 {
     private readonly Guid customerId = Guid.NewGuid();
     private readonly Guid agentId = Guid.NewGuid();
