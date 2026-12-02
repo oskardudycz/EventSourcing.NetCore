@@ -1,40 +1,47 @@
+using System.Text.Json;
+using Carts.Api.Requests;
 using Carts.ShoppingCarts;
-using Carts.ShoppingCarts.GettingCartById;
 using Shouldly;
-using Ogooreck.API;
 using Xunit;
-using static Ogooreck.API.ApiSpecification;
+using static System.Net.HttpStatusCode;
+using static Carts.Api.Tests.ShoppingCarts.Scenarios;
 using static Carts.Api.Tests.ShoppingCarts.ShoppingCartsApi;
+using static Ogooreck.API.ApiSpecification;
 
 namespace Carts.Api.Tests.ShoppingCarts.Canceling;
 
 public class CancelShoppingCartTests(ApiFixture fixture): ApiTest(fixture)
 {
-    public readonly Guid ClientId = Guid.CreateVersion7();
+    private readonly Guid clientId = Guid.CreateVersion7();
 
     [Fact]
     [Trait("Category", "Acceptance")]
-    public Task Delete_Should_Return_OK_And_Cancel_Shopping_Cart() =>
-        API
-            .Given("Opened Shopping Cart", OpenShoppingCart(ClientId))
-            .When(
-                "Cancel Shopping Cart",
-                DELETE,
-                URI(ctx => $"/api/ShoppingCarts/{ctx.OpenedShoppingCartId()}"),
-                HEADERS(IF_MATCH(0))
-            )
-            .Then(OK)
-            .And()
-            .When(GET, URI(ctx => $"/api/ShoppingCarts/{ctx.OpenedShoppingCartId()}"), HEADERS(IF_MATCH(1)))
-            .Until(RESPONSE_ETAG_IS(1))
-            .Then(
-                OK,
-                RESPONSE_BODY<ShoppingCartDetails>((details, ctx) =>
-                {
-                    details.Id.ShouldBe(ctx.OpenedShoppingCartId());
-                    details.Status.ShouldBe(ShoppingCartStatus.Canceled);
-                    details.ProductItems.ShouldBeEmpty();
-                    details.ClientId.ShouldBe(ClientId);
-                    details.Version.ShouldBe(1);
-                }));
+    public Task CancelingAnOpenCart_Succeeds() =>
+        API.Given(OpenShoppingCart(clientId))
+            .When(CancelShoppingCart(0))
+            .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
+
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingACanceledCart_ShowsItCanceled() =>
+        API.Given(OpenShoppingCart(clientId), CancelShoppingCart(0))
+            .When(Eventually(GetShoppingCart(1)))
+            .Then([
+                ExpectResponse(OK,
+                    Body(new
+                    {
+                        ClientId = clientId,
+                        Status = ShoppingCartStatus.Canceled,
+                        ProductItems = Array.Empty<object>(),
+                        Version = 1
+                    }),
+                    ETag(WeakETag(1)),
+                    Satisfying(async response =>
+                    {
+                        using var body = JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                        var requestedId = Guid.Parse(response.RequestMessage!.RequestUri!.Segments.Last());
+                        body.RootElement.GetProperty("id").GetGuid().ShouldBe(requestedId);
+                    }))
+            ], TestContext.Current.CancellationToken);
 }

@@ -1,47 +1,32 @@
-using Shouldly;
-using MeetingsManagement.Meetings.CreatingMeeting;
-using MeetingsManagement.Meetings.GettingMeeting;
-using MeetingsManagement.Meetings.ValueObjects;
 using Xunit;
-using Ogooreck.API;
+using static System.Net.HttpStatusCode;
+using static MeetingsManagement.IntegrationTests.Meetings.MeetingRequests;
 using static Ogooreck.API.ApiSpecification;
 
 namespace MeetingsManagement.IntegrationTests.Meetings.SchedulingMeetings;
 
-public class ScheduleMeetingTests(ApiSpecification<Program> api): IClassFixture<ApiSpecification<Program>>
+public class ScheduleMeetingTests(MeetingsApi api): IClassFixture<MeetingsApi>
 {
+    private readonly Guid meetingId = Guid.CreateVersion7();
+    private const string meetingName = "Event Sourcing Workshop";
+    private static readonly DateTime start = new(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime end = start.AddHours(1);
+
     [Fact]
     [Trait("Category", "Acceptance")]
-    public async Task UpdateCommand_Should_Succeed()
-    {
-        await api
-            .Given(
-                "Created Meeting",
-                SEND(POST, URI(MeetingsManagementApi.MeetingsUrl), BODY(new CreateMeeting(MeetingId, MeetingName)))
-            )
-            .When(
-                POST,
-                URI(ctx => $"{MeetingsManagementApi.MeetingsUrl}/{ctx.GetCreatedId()}/schedule"),
-                BODY(DateRange.Create(Start, End)),
-                HEADERS(IF_MATCH(1))
-            )
-            .Then(OK)
-            .AndWhen(GET, URI(ctx => $"{MeetingsManagementApi.MeetingsUrl}/{ctx.GetCreatedId()}"))
-            .Until(RESPONSE_ETAG_IS(2))
-            .Then(
-                OK,
-                RESPONSE_BODY<MeetingView>(meeting =>
-                {
-                    meeting.Id.ShouldBe(MeetingId);
-                    meeting.Name.ShouldBe(MeetingName);
-                    meeting.Start.ShouldBe(Start);
-                    meeting.End.ShouldBe(End);
-                }));
-    }
+    public Task SchedulingAMeeting_Succeeds() =>
+        api.Given(CreateMeeting(meetingId, meetingName))
+            .When(ScheduleMeeting(meetingId, start, end, 1))
+            .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
 
-    private readonly DateTime Start = DateTime.UtcNow;
-    private readonly DateTime End = DateTime.UtcNow;
-
-    public readonly Guid MeetingId = Guid.CreateVersion7();
-    public readonly string MeetingName = "Event Sourcing Workshop";
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingAScheduledMeeting_ShowsItsTimeRange() =>
+        api.Given(CreateMeeting(meetingId, meetingName), ScheduleMeeting(meetingId, start, end, 1))
+            .When(Eventually(GetMeeting(meetingId)))
+            .Then([
+                ExpectResponse(OK,
+                    Body(new { Id = meetingId, Name = meetingName, Start = start, End = end, Version = 2 }),
+                    ETag(WeakETag(2)))
+            ], TestContext.Current.CancellationToken);
 }

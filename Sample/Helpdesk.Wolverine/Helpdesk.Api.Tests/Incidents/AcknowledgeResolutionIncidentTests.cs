@@ -22,7 +22,8 @@ public class AcknowledgeResolutionIncidentTests(AppFixture fixture): ApiWithReso
 
         await Host.IncidentDetailsShouldBe(Incident with
         {
-            Status = IncidentStatus.ResolutionAcknowledgedByCustomer, Version = 3
+            Status = IncidentStatus.ResolutionAcknowledgedByCustomer,
+            Version = 3
         });
     }
 }

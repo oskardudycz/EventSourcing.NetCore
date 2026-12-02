@@ -1,13 +1,16 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using Ogooreck.API;
+using Shouldly;
 using Xunit;
-using static Ogooreck.API.ApiSpecification;
-using static ApplicationLogic.Marten.Tests.ShoppingCarts.Scenarios;
+using static System.Net.HttpStatusCode;
 using static ApplicationLogic.Marten.Tests.ShoppingCarts.Fixtures;
+using static ApplicationLogic.Marten.Tests.ShoppingCarts.ShoppingCartRequests;
+using static Ogooreck.API.ApiSpecification;
 
 namespace ApplicationLogic.Marten.Tests.ShoppingCarts;
 
-public class OpenShoppingCartTests(ApiSpecification<Program> api):
-    IClassFixture<ApiSpecification<Program>>
+public class OpenShoppingCartTests(ApiSpecification<Program> api): IClassFixture<ApiSpecification<Program>>
 {
 
     [Theory]
@@ -15,21 +18,25 @@ public class OpenShoppingCartTests(ApiSpecification<Program> api):
     [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task OpensShoppingCart(string apiPrefix) =>
+    public Task OpeningACart_ReturnsItsLocation(string apiPrefix) =>
         api.Given()
-            .When(POST, URI(ShoppingCartsUrl(apiPrefix, ClientId)))
-            .Then(CREATED_WITH_DEFAULT_HEADERS(locationHeaderPrefix: ShoppingCartsUrl(apiPrefix, ClientId)));
-
+            .When(OpenShoppingCart(apiPrefix, ClientId))
+            .Then([
+                ExpectResponse(
+                    Created,
+                    Location(location => location.StartsWith(ShoppingCartsUrl(apiPrefix, ClientId), StringComparison.Ordinal))
+                )
+            ], TestContext.Current.CancellationToken);
 
     [Theory]
     [Trait("Category", "SkipCI")]
     [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task ReturnsOpenedShoppingCart(string apiPrefix) =>
-        api.Given(OpenedShoppingCart(apiPrefix, ClientId))
-            .When(GET, URI(ctx => ShoppingCartUrl(apiPrefix, ClientId, ctx.GetCreatedId<Guid>())))
-            .Then(OK);
+    public Task ReadingANewCart_Succeeds(string apiPrefix) =>
+        api.Given(OpenShoppingCart(apiPrefix, ClientId))
+            .When(GetShoppingCart(apiPrefix, ClientId))
+            .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
 
     private readonly Guid ClientId = Guid.CreateVersion7();
 }

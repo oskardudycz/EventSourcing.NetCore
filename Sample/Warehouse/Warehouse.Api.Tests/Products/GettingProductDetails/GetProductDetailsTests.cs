@@ -1,51 +1,48 @@
-﻿using Ogooreck.API;
-using static Ogooreck.API.ApiSpecification;
-using Warehouse.Products.GettingProductDetails;
+using System.Text.Json;
+using Ogooreck.API;
+using Shouldly;
 using Warehouse.Products.RegisteringProduct;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Ogooreck.API.ApiSpecification;
+using static Warehouse.Api.Tests.Products.ProductRequests;
 
 namespace Warehouse.Api.Tests.Products.GettingProductDetails;
 
-public class GetProductDetailsTests(GetProductDetailsFixture api): IClassFixture<GetProductDetailsFixture>
+public class GetProductDetailsTests: IDisposable
 {
+    private readonly ApiSpecification<Program> api = For<Program>(_ => new WarehouseTestWebApplicationFactory());
+    private readonly RegisterProductRequest product = new("IN11111", "ValidName", "ValidDescription");
+    private Guid productId;
+
     [Fact]
-    public Task ValidRequest_With_NoParams_ShouldReturn_200() =>
-        api.Given()
-            .When(GET, URI($"/api/products/{api.ExistingProduct.Id}"))
-            .Then(OK, RESPONSE_BODY(api.ExistingProduct));
+    public Task ReadingARegisteredProduct_ReturnsItsDetails() =>
+        api.Given(RegisterProduct(product, id => productId = id))
+            .When(GetProduct())
+            .Then([
+                ExpectResponse(OK,
+                    Body(new { Sku = product.SKU, product.Name, product.Description }),
+                    Satisfying(async response =>
+                    {
+                        using var body = JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                        body.RootElement.GetProperty("id").GetGuid().ShouldBe(productId);
+                    }))
+            ], TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(12)]
     [InlineData("not-a-guid")]
-    public Task InvalidGuidId_ShouldReturn_404(object invalidId) =>
+    public Task ReadingAProductWithAnInvalidId_IsNotFound(object invalidId) =>
         api.Given()
-            .When(GET, URI($"/api/products/{invalidId}"))
-            .Then(NOT_FOUND);
+            .When(GetProduct(invalidId))
+            .Then([ExpectError(NotFound)], TestContext.Current.CancellationToken);
 
     [Fact]
-    public Task NotExistingId_ShouldReturn_404() =>
+    public Task ReadingAnUnknownProduct_IsNotFound() =>
         api.Given()
-            .When(GET, URI($"/api/products/{Guid.CreateVersion7()}"))
-            .Then(NOT_FOUND);
-}
+            .When(GetProduct(Guid.CreateVersion7()))
+            .Then([ExpectError(NotFound)], TestContext.Current.CancellationToken);
 
-
-public class GetProductDetailsFixture()
-    : ApiSpecification<Program>(new WarehouseTestWebApplicationFactory()), IAsyncLifetime
-{
-    public ProductDetails ExistingProduct = null!;
-
-    public async ValueTask InitializeAsync()
-    {
-        var registerProduct = new RegisterProductRequest("IN11111", "ValidName", "ValidDescription");
-        var productId = await Given()
-            .When(POST, URI("/api/products"), BODY(registerProduct))
-            .Then(CREATED)
-            .GetCreatedId<Guid>();
-
-        var (sku, name, description) = registerProduct;
-        ExistingProduct = new ProductDetails(productId, sku!, name!, description);
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    public void Dispose() => api.Dispose();
 }

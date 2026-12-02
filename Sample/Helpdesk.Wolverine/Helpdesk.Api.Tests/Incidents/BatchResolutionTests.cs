@@ -1,12 +1,12 @@
 using System.Collections.Immutable;
 using Alba;
-using Shouldly;
 using Helpdesk.Api.Incidents;
 using Helpdesk.Api.Incidents.ResolutionBatch;
 using Helpdesk.Api.Tests.Incidents.Fixtures;
-using Xunit;
+using Shouldly;
 using Wolverine.Http;
 using Wolverine.Tracking;
+using Xunit;
 
 namespace Helpdesk.Api.Tests.Incidents;
 

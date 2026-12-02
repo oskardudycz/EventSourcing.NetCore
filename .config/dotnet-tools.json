@@ -6,7 +6,22 @@
       "version": "8.1.1",
       "commands": [
         "fantomas"
-      ]
+      ],
+      "rollForward": false
+    },
+    "ogooreck.mcp": {
+      "version": "1.1.1",
+      "commands": [
+        "ogooreck-mcp"
+      ],
+      "rollForward": false
+    },
+    "dotnet-package-skills": {
+      "version": "0.1.0-beta.26530.1",
+      "commands": [
+        "dotnet-package-skills"
+      ],
+      "rollForward": false
     }
   }
 }

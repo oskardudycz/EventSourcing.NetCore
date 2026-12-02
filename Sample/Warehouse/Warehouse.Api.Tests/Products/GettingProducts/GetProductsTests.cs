@@ -1,86 +1,87 @@
-﻿using Ogooreck.API;
-using static Ogooreck.API.ApiSpecification;
-using Warehouse.Products.GettingProducts;
+using System.Text.Json;
+using Ogooreck.API;
+using Shouldly;
 using Warehouse.Products.RegisteringProduct;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Ogooreck.API.ApiSpecification;
+using static Warehouse.Api.Tests.Products.ProductRequests;
 
 namespace Warehouse.Api.Tests.Products.GettingProducts;
 
-public class GetProductsTests(GetProductsFixture api): IClassFixture<GetProductsFixture>
+public class GetProductsTests: IDisposable
 {
+    private readonly ApiSpecification<Program> api = For<Program>(_ => new WarehouseTestWebApplicationFactory());
+    private readonly List<Guid> productIds = [];
+    private static readonly RegisterProductRequest[] products =
+    [
+        new("ZX1234", "ValidName", "ValidDescription"),
+        new("AD5678", "OtherValidName", "OtherValidDescription"),
+        new("BH90210", "AnotherValid", "AnotherValidDescription")
+    ];
+
+    private TestStep[] RegisteredProducts => products.Select(product =>
+        RegisterProduct(product, id => productIds.Add(id))).ToArray();
+
     [Fact]
-    public Task ValidRequest_With_NoParams_ShouldReturn_200() =>
+    public Task ListingProducts_ReturnsTheRegisteredProducts() =>
+        api.Given(RegisteredProducts)
+            .When(GetProducts())
+            .Then([
+                ExpectResponse(OK,
+                    Body(products.Select(product => new { Sku = product.SKU, product.Name }).ToArray()),
+                    Satisfying(async response =>
+                    {
+                        using var body = JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                        body.RootElement.EnumerateArray().Select(product => product.GetProperty("id").GetGuid())
+                            .ShouldBe(productIds);
+                    }))
+            ], TestContext.Current.CancellationToken);
+
+    [Fact]
+    public Task FilteringProducts_ReturnsOnlyTheMatchingProduct() =>
+        api.Given(RegisteredProducts)
+            .When(GetProducts($"?filter={products[0].SKU![1..]}"))
+            .Then([
+                ExpectResponse(OK,
+                    Body(new[] { new { Sku = products[0].SKU, products[0].Name } }),
+                    Satisfying(async response =>
+                    {
+                        using var body = JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                        body.RootElement[0].GetProperty("id").GetGuid().ShouldBe(productIds[0]);
+                    }))
+            ], TestContext.Current.CancellationToken);
+
+    [Fact]
+    public Task ReadingTheSecondPage_ReturnsTheSecondProduct() =>
+        api.Given(RegisteredProducts)
+            .When(GetProducts("?page=2&pageSize=1"))
+            .Then([
+                ExpectResponse(OK,
+                    Body(new[] { new { Sku = products[1].SKU, products[1].Name } }),
+                    Satisfying(async response =>
+                    {
+                        using var body = JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                        body.RootElement[0].GetProperty("id").GetGuid().ShouldBe(productIds[1]);
+                    }))
+            ], TestContext.Current.CancellationToken);
+
+    [Fact]
+    public Task ReadingANegativePage_IsRejected() =>
         api.Given()
-            .When(GET, URI("/api/products/"))
-            .Then(OK, RESPONSE_BODY(api.RegisteredProducts));
-
-    [Fact]
-    public Task ValidRequest_With_Filter_ShouldReturn_SubsetOfRecords()
-    {
-        var registeredProduct = api.RegisteredProducts.First();
-        var filter = registeredProduct.Sku[1..];
-
-        return api.Given()
-            .When(GET, URI($"/api/products/?filter={filter}"))
-            .Then(OK, RESPONSE_BODY(new List<ProductListItem> { registeredProduct }));
-    }
-
-    [Fact]
-    public Task ValidRequest_With_Paging_ShouldReturn_PageOfRecords()
-    {
-        // Given
-        const int page = 2;
-        const int pageSize = 1;
-        var pagedRecords = api.RegisteredProducts
-            .Skip(page - 1)
-            .Take(pageSize)
-            .ToList();
-
-        return api.Given()
-            .When(GET, URI($"/api/products/?page={page}&pageSize={pageSize}"))
-            .Then(OK, RESPONSE_BODY(pagedRecords));
-    }
-
-    [Fact]
-    public Task NegativePage_ShouldReturn_400() =>
-        api.Given()
-            .When(GET, URI($"/api/products/?page={-20}"))
-            .Then(BAD_REQUEST);
+            .When(GetProducts("?page=-20"))
+            .Then([ExpectError(BadRequest)], TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData(0)]
     [InlineData(-20)]
-    public Task NegativeOrZeroPageSize_ShouldReturn_400(int pageSize) =>
+    public Task ReadingWithANonpositivePageSize_IsRejected(int pageSize) =>
         api.Given()
-            .When(GET, URI($"/api/products/?pageSize={pageSize}"))
-            .Then(BAD_REQUEST);
-}
+            .When(GetProducts($"?pageSize={pageSize}"))
+            .Then([ExpectError(BadRequest)], TestContext.Current.CancellationToken);
 
-
-public class GetProductsFixture(): ApiSpecification<Program>(new WarehouseTestWebApplicationFactory()), IAsyncLifetime
-{
-    public List<ProductListItem> RegisteredProducts { get; } = [];
-
-    public async ValueTask InitializeAsync()
-    {
-        var productsToRegister = new[]
-        {
-            new RegisterProductRequest("ZX1234", "ValidName", "ValidDescription"),
-            new RegisterProductRequest("AD5678", "OtherValidName", "OtherValidDescription"),
-            new RegisterProductRequest("BH90210", "AnotherValid", "AnotherValidDescription")
-        };
-
-        foreach (var registerProduct in productsToRegister)
-        {
-            var createdId = await Given()
-                .When(POST, URI("/api/products"), BODY(registerProduct))
-                .Then(CREATED)
-                .GetCreatedId<Guid>();
-
-            var (sku, name, _) = registerProduct;
-            RegisteredProducts.Add(new ProductListItem(createdId, sku!, name!));
-        }
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    public void Dispose() => api.Dispose();
 }

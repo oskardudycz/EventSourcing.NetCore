@@ -1,83 +1,91 @@
+using System.Text.Json;
 using Core.Testing;
-using Shouldly;
-using Tickets.Api.Requests;
-using Tickets.Api.Responses;
-using Tickets.Reservations;
-using Tickets.Reservations.GettingReservationById;
-using Tickets.Reservations.GettingReservationHistory;
-using Tickets.Reservations.GettingReservations;
 using Ogooreck.API;
+using Shouldly;
+using Tickets.Reservations;
 using Xunit;
+using static System.Net.HttpStatusCode;
 using static Ogooreck.API.ApiSpecification;
+using static Tickets.Api.Tests.Reservations.ReservationRequests;
 
 namespace Tickets.Api.Tests.Reservations.CreatingTentativeReservation;
 
-public class CreateTentativeReservationTests
+public class CreateTentativeReservationTests: IDisposable
 {
+    private readonly Guid seatId = Guid.CreateVersion7();
+    private Guid reservationId;
+    private readonly ApiSpecification<Program> api = For<Program>(_ => new TestWebApplicationFactory<Program>());
+
     [Fact]
-    public Task Post_ShouldReturn_CreatedStatus_With_CartId() =>
-        API.Given()
-            .When(
-                POST,
-                URI("/api/Reservations/"),
-                BODY(new CreateTentativeReservationRequest { SeatId = SeatId })
-            )
-            .Then(CREATED_WITH_DEFAULT_HEADERS(eTag: 1))
-            .And()
-            .When(GET, URI(ctx => $"/api/Reservations/{ctx.GetCreatedId()}"))
-            .Then(
-                OK,
-                RESPONSE_BODY<ReservationDetails>((reservation, ctx) =>
-                {
-                    reservation.Id.ShouldBe(ctx.GetCreatedId<Guid>());
-                    reservation.Status.ShouldBe(ReservationStatus.Tentative);
-                    reservation.SeatId.ShouldBe(SeatId);
-                    reservation.Number.ShouldNotBeEmpty();
-                    reservation.Version.ShouldBe(1);
-                })
-            )
-            .And()
-            .When(GET, URI("/api/Reservations/"))
-            .Then(
-                OK,
-                RESPONSE_BODY<PagedListResponse<ReservationShortInfo>>((reservations, ctx) =>
-                {
-                    reservations.ShouldNotBeNull();
-                    reservations.Items.ShouldNotBeNull();
+    [Trait("Category", "Acceptance")]
+    public Task ReservingASeat_ReturnsTheReservationLocation() =>
+        api.Given()
+            .When(ReserveSeat(seatId))
+            .Then([
+                ExpectResponse(Created,
+                    Location(location => location.StartsWith("/api/Reservations/", StringComparison.Ordinal)),
+                    ETag(WeakETag(1)))
+            ], TestContext.Current.CancellationToken);
 
-                    reservations.Items.Count().ShouldBe(1);
-                    reservations.TotalItemCount.ShouldBe(1);
-                    reservations.HasNextPage.ShouldBe(false);
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingAReservation_ShowsItsSeatAndNumber() =>
+        api.Given(ReserveSeat(seatId, id => reservationId = id))
+            .When(GetReservation())
+            .Then([
+                ExpectResponse(OK,
+                    Body(new { SeatId = seatId, Status = ReservationStatus.Tentative, Version = 1 }),
+                    Satisfying(async response =>
+                    {
+                        using var body = JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                        body.RootElement.GetProperty("id").GetGuid().ShouldBe(reservationId);
+                        body.RootElement.GetProperty("number").GetString().ShouldNotBeNullOrEmpty();
+                    }))
+            ], TestContext.Current.CancellationToken);
 
-                    var reservationInfo = reservations.Items.Single();
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ListingReservations_IncludesTheTentativeReservation() =>
+        api.Given(ReserveSeat(seatId, id => reservationId = id))
+            .When(GetReservations())
+            .Then([
+                ExpectResponse(OK,
+                    Body(new
+                    {
+                        Items = new[] { new { Status = ReservationStatus.Tentative } },
+                        TotalItemCount = 1,
+                        HasNextPage = false
+                    }),
+                    Satisfying(async response =>
+                    {
+                        using var body = JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                        var reservation = body.RootElement.GetProperty("items")[0];
+                        reservation.GetProperty("id").GetGuid().ShouldBe(reservationId);
+                        reservation.GetProperty("number").GetString().ShouldNotBeNullOrEmpty();
+                    }))
+            ], TestContext.Current.CancellationToken);
 
-                    reservationInfo.Id.ShouldBe(ctx.GetCreatedId<Guid>());
-                    reservationInfo.Number.ShouldNotBeNullOrEmpty();
-                    reservationInfo.Status.ShouldBe(ReservationStatus.Tentative);
-                }))
-            .And()
-            .When(GET, URI(ctx => $"/api/Reservations/{ctx.GetCreatedId()}/history"))
-            .Then(
-                OK,
-                RESPONSE_BODY<PagedListResponse<ReservationHistory>>((reservations, ctx) =>
-                {
-                    reservations.ShouldNotBeNull();
-                    reservations.Items.ShouldNotBeNull();
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingReservationHistory_ShowsItsCreation() =>
+        api.Given(ReserveSeat(seatId, id => reservationId = id))
+            .When(GetReservationHistory())
+            .Then([
+                ExpectResponse(OK,
+                    Body(new { TotalItemCount = 1, HasNextPage = false }),
+                    Satisfying(async response =>
+                    {
+                        using var body = JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                        var history = body.RootElement.GetProperty("items");
+                        history.GetArrayLength().ShouldBe(1);
+                        history[0].GetProperty("reservationId").GetGuid().ShouldBe(reservationId);
+                        history[0].GetProperty("description").GetString()
+                            .ShouldStartWith("Created tentative reservation with number");
+                    }))
+            ], TestContext.Current.CancellationToken);
 
-                    reservations.Items.Count().ShouldBe(1);
-                    reservations.TotalItemCount.ShouldBe(1);
-                    reservations.HasNextPage.ShouldBe(false);
-
-                    var reservationInfo = reservations.Items.Single();
-
-                    reservationInfo.ReservationId.ShouldBe(ctx.GetCreatedId<Guid>());
-                    reservationInfo.Description.ShouldStartWith("Created tentative reservation with number");
-                })
-            );
-
-    private readonly Guid SeatId = Guid.CreateVersion7();
-
-    private readonly ApiSpecification<Program> API = ApiSpecification<Program>.Setup(
-        new TestWebApplicationFactory<Program>()
-    );
+    public void Dispose() => api.Dispose();
 }
