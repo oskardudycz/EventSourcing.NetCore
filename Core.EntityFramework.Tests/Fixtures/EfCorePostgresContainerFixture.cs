@@ -1,5 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using Core.Testing.Fixtures;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace Core.EntityFramework.Tests.Fixtures;

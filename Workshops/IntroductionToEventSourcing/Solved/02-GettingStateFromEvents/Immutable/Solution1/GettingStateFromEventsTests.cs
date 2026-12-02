@@ -2,6 +2,7 @@ using Shouldly;
 using Xunit;
 
 namespace IntroductionToEventSourcing.GettingStateFromEvents.Immutable.Solution1;
+
 using static ShoppingCartEvent;
 
 // EVENTS
@@ -33,7 +34,7 @@ public abstract record ShoppingCartEvent
     ): ShoppingCartEvent;
 
     // This won't allow external inheritance
-    private ShoppingCartEvent(){}
+    private ShoppingCartEvent() { }
 }
 
 // VALUE OBJECTS
@@ -89,7 +90,7 @@ public class GettingStateFromEventsTests
                         ProductItems = shoppingCart.ProductItems
                             .Concat([productItemAdded.ProductItem])
                             .GroupBy(pi => pi.ProductId)
-                            .Select(group => group.Count() == 1?
+                            .Select(group => group.Count() == 1 ?
                                 group.First()
                                 : new PricedProductItem(
                                     group.Key,
@@ -104,9 +105,9 @@ public class GettingStateFromEventsTests
                     shoppingCart = shoppingCart with
                     {
                         ProductItems = shoppingCart.ProductItems
-                            .Select(pi => pi.ProductId == productItemRemoved.ProductItem.ProductId?
+                            .Select(pi => pi.ProductId == productItemRemoved.ProductItem.ProductId ?
                                 pi with { Quantity = pi.Quantity - productItemRemoved.ProductItem.Quantity }
-                                :pi
+                                : pi
                             )
                             .Where(pi => pi.Quantity > 0)
                             .ToArray()

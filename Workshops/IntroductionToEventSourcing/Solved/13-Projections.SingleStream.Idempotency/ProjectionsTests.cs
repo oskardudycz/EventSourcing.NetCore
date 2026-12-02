@@ -1,5 +1,5 @@
-using Shouldly;
 using IntroductionToEventSourcing.GettingStateFromEvents.Tools;
+using Shouldly;
 using Xunit;
 
 namespace IntroductionToEventSourcing.GettingStateFromEvents;
@@ -49,7 +49,7 @@ public enum ShoppingCartStatus
 
 public interface IVersioned
 {
-    ulong Version { get; set; }
+    public ulong Version { get; set; }
 }
 
 public class ShoppingCartDetails: IVersioned
@@ -80,12 +80,10 @@ public static class DatabaseExtensions
     public static void GetAndStore<T>(this Database database, Guid id, ulong version, Func<T, T> update)
         where T : class, IVersioned, new()
     {
-        var item = database.Get<T>(id);
+        var item = database.Get<T>(id) ?? throw new Exception($"Item with id: '{id}' and expected version: {version} not found!");
 
-        if(item == null)
-            throw new Exception($"Item with id: '{id}' and expected version: {version} not found!");
-
-        if (item.Version >= version) return;
+        if (item.Version >= version)
+            return;
 
         database.Store(id, version, update(item));
     }

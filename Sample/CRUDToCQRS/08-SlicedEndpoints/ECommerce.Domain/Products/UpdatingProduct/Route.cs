@@ -1,4 +1,4 @@
-﻿using ECommerce.Domain.Core.Http;
+using ECommerce.Domain.Core.Http;
 using ECommerce.Domain.Core.Repositories;
 using ECommerce.Domain.Storage;
 using Microsoft.AspNetCore.Builder;
@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.Routing;
 
 namespace ECommerce.Domain.Products.UpdatingProduct;
 
-using static UpdateProductHandler;
 using static HttpExtensions;
+using static UpdateProductHandler;
 
 internal static class Route
 {

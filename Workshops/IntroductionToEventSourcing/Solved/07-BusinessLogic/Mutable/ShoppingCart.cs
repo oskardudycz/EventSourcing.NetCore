@@ -185,7 +185,7 @@ public class ShoppingCart: Aggregate<ShoppingCartEvent>
             throw new InvalidOperationException(
                 $"Confirming cart in '{Status}' status is not allowed.");
 
-        if(ProductItems.Count == 0)
+        if (ProductItems.Count == 0)
             throw new InvalidOperationException($"Cannot confirm empty shopping cart");
 
         var @event = new ShoppingCartConfirmed(Id, DateTime.UtcNow);

@@ -1,4 +1,4 @@
-﻿using Consistency.Sagas.Version1_Aggregates.GuestStayAccounts;
+using Consistency.Sagas.Version1_Aggregates.GuestStayAccounts;
 
 namespace Consistency.Sagas.Version1_Aggregates.GroupCheckouts;
 

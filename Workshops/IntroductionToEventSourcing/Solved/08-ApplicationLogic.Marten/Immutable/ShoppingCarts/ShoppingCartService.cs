@@ -1,8 +1,9 @@
 using ApplicationLogic.Marten.Immutable.Pricing;
 
 namespace ApplicationLogic.Marten.Immutable.ShoppingCarts;
-using static ShoppingCartEvent;
+
 using static ShoppingCartCommand;
+using static ShoppingCartEvent;
 
 public abstract record ShoppingCartCommand
 {
@@ -34,7 +35,7 @@ public abstract record ShoppingCartCommand
         DateTimeOffset Now
     ): ShoppingCartCommand;
 
-    private ShoppingCartCommand() {}
+    private ShoppingCartCommand() { }
 }
 
 public static class ShoppingCartService
@@ -97,7 +98,7 @@ public static class ShoppingCartService
         if (shoppingCart.IsClosed)
             throw new InvalidOperationException($"Confirming cart in '{shoppingCart.Status}' status is not allowed.");
 
-        if(shoppingCart.ProductItems.Length == 0)
+        if (shoppingCart.ProductItems.Length == 0)
             throw new InvalidOperationException($"Cannot confirm empty shopping cart");
 
         return new ShoppingCartConfirmed(

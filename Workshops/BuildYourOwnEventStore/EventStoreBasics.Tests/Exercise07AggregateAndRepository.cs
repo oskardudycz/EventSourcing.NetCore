@@ -1,5 +1,5 @@
-using Shouldly;
 using Npgsql;
+using Shouldly;
 using Tools.Tools;
 using Xunit;
 
@@ -8,7 +8,7 @@ namespace EventStoreBasics.Tests;
 public class Exercise07AggregateAndRepository: IAsyncLifetime
 {
 
-    internal class User : Aggregate
+    internal class User: Aggregate
     {
         public string Name { get; private set; } = null!;
 

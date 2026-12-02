@@ -1,8 +1,8 @@
 using System.Linq.Expressions;
 using Dapper;
 using Dapper.Contrib.Extensions;
-using Shouldly;
 using Npgsql;
+using Shouldly;
 using SimpleMigrations;
 using SimpleMigrations.DatabaseProvider;
 using Tools.Tools;
@@ -12,12 +12,12 @@ namespace EventStoreBasics.Tests;
 
 public class Exercise08Snapshots: IAsyncLifetime
 {
-    internal class User : Aggregate
+    internal class User: Aggregate
     {
         public string Name { get; private set; } = null!;
 
         // added only for dapper deserialization needs
-        private User() {}
+        private User() { }
 
         public User(Guid id, string name)
         {
@@ -61,7 +61,7 @@ public class Exercise08Snapshots: IAsyncLifetime
     }
 
     [Migration(1, "Create Users table")]
-    public class CreateUsers : Migration
+    public class CreateUsers: Migration
     {
         protected override void Up() =>
             Execute(@"CREATE TABLE users (
@@ -86,7 +86,7 @@ public class Exercise08Snapshots: IAsyncLifetime
         databaseConnection = PostgresDbConnectionProvider.GetFreshDbConnection();
 
         var databaseProvider =
-            new PostgresqlDatabaseProvider(databaseConnection) {SchemaName = typeof(Exercise08Snapshots).Name};
+            new PostgresqlDatabaseProvider(databaseConnection) { SchemaName = typeof(Exercise08Snapshots).Name };
 
         var migrationsAssembly = typeof(Exercise08Snapshots).Assembly;
         var migrator = new SimpleMigrator(migrationsAssembly, databaseProvider);
@@ -150,7 +150,7 @@ public class Exercise08Snapshots: IAsyncLifetime
         var users = await databaseConnection.QueryAsync<User>(
             @"SELECT id, name, version
                     FROM USERS
-                    WHERE name LIKE '%" + john + "%'" );
+                    WHERE name LIKE '%" + john + "%'");
 
         users.Count().ShouldBe(2);
 

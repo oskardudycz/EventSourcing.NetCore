@@ -1,4 +1,4 @@
-﻿using Core.Aggregates;
+using Core.Aggregates;
 using Core.OpenTelemetry;
 
 namespace Core.KurrentDB.Repository;

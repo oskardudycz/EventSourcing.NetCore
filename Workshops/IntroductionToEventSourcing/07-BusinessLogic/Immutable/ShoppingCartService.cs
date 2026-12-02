@@ -1,6 +1,7 @@
 namespace IntroductionToEventSourcing.BusinessLogic.Immutable;
-using static ShoppingCartEvent;
+
 using static ShoppingCartCommand;
+using static ShoppingCartEvent;
 
 public abstract record ShoppingCartCommand
 {
@@ -27,7 +28,7 @@ public abstract record ShoppingCartCommand
         Guid ShoppingCartId
     ): ShoppingCartCommand;
 
-    private ShoppingCartCommand() {}
+    private ShoppingCartCommand() { }
 }
 
 public static class ShoppingCartService

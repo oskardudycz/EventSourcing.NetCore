@@ -8,7 +8,7 @@ public class Maybe<TSomething>
     private Maybe(TSomething value, bool isPresent)
     {
         this.value = value;
-        this.IsPresent = isPresent;
+        IsPresent = isPresent;
     }
 
     public static readonly Maybe<TSomething> Empty = new(default!, false);

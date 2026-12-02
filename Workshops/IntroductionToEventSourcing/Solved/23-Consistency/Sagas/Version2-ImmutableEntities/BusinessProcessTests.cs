@@ -7,10 +7,10 @@ using Database = Consistency.Core.Database;
 
 namespace Consistency.Sagas.Version2_ImmutableEntities;
 
-using static GuestStayAccountEvent;
-using static GuestStayAccountCommand;
 using static GroupCheckoutCommand;
 using static GroupCheckoutsConfig;
+using static GuestStayAccountCommand;
+using static GuestStayAccountEvent;
 using static GuestStayAccountsConfig;
 
 public class BusinessProcessTests

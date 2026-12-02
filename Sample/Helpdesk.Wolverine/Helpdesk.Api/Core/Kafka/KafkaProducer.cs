@@ -1,9 +1,9 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Confluent.Kafka;
-using Marten;
 using JasperFx.Events;
 using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
+using Marten;
 using Marten.Subscriptions;
 
 namespace Helpdesk.Api.Core.Kafka;

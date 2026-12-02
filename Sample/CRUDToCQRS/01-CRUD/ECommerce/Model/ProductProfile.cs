@@ -3,7 +3,7 @@ using ECommerce.Requests;
 
 namespace ECommerce.Model;
 
-public class ProductProfile : Profile
+public class ProductProfile: Profile
 {
     public ProductProfile()
     {

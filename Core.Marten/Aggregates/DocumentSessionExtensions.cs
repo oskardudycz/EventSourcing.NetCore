@@ -32,10 +32,7 @@ public static class DocumentSessionExtensions
         CancellationToken ct
     ) where T : IAggregate
     {
-        var aggregate = await documentSession.LoadAsync<T>(id, ct).ConfigureAwait(false);
-
-        if (aggregate is null)
-            throw AggregateNotFoundException.For<T>(id);
+        var aggregate = await documentSession.LoadAsync<T>(id, ct).ConfigureAwait(false) ?? throw AggregateNotFoundException.For<T>(id);
 
         handle(aggregate);
 

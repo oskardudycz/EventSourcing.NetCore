@@ -3,13 +3,14 @@ using ApplicationLogic.Marten.Mixed.Pricing;
 using Marten;
 
 namespace ApplicationLogic.Marten.Mixed.ShoppingCarts;
+
 using static ShoppingCartEvent;
 
 public static class Configure
 {
     private const string ModulePrefix = "Mixed";
 
-    public  static IServiceCollection AddMixedShoppingCarts(this IServiceCollection services)
+    public static IServiceCollection AddMixedShoppingCarts(this IServiceCollection services)
     {
         services.AddSingleton<IProductPriceCalculator>(FakeProductPriceCalculator.Returning(100));
 

@@ -1,8 +1,8 @@
 using Core.Testing.Fixtures;
-using Shouldly;
 using JasperFx.Events;
 using Marten.Exceptions;
 using Marten.Integration.Tests.TestsInfrastructure;
+using Shouldly;
 using Xunit;
 
 namespace Marten.Integration.Tests.EventStore.Stream;

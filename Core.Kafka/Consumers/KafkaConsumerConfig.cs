@@ -9,7 +9,7 @@ public class KafkaConsumerConfig
     public ConsumerConfig ConsumerConfig { get; set; } = null!;
     public string[] Topics { get; set; } = null!;
 
-    public bool IgnoreDeserializationErrors { get; set; } =  true;
+    public bool IgnoreDeserializationErrors { get; set; } = true;
 }
 
 public static class KafkaConsumerConfigExtensions
@@ -24,7 +24,8 @@ public static class KafkaConsumerConfigExtensions
         var connectionString = configuration.GetConnectionString("kafka");
         var kafkaProducerConfig = configuration.GetRequiredConfig<KafkaConsumerConfig>(DefaultConfigKey);
 
-        if (connectionString == null) return kafkaProducerConfig;
+        if (connectionString == null)
+            return kafkaProducerConfig;
 
         kafkaProducerConfig.ConsumerConfig.BootstrapServers = connectionString;
         kafkaProducerConfig.ConsumerConfig.AllowAutoCreateTopics = true; //TODO: fix that!

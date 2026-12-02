@@ -1,5 +1,5 @@
-using Core.KurrentDB.Serialization;
 using Core.Exceptions;
+using Core.KurrentDB.Serialization;
 using Core.OpenTelemetry;
 using KurrentDB.Client;
 

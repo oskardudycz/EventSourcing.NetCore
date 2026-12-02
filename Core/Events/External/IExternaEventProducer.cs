@@ -2,7 +2,7 @@ namespace Core.Events.External;
 
 public interface IExternalEventProducer
 {
-    Task Publish(IEventEnvelope @event, CancellationToken ct);
+    public Task Publish(IEventEnvelope @event, CancellationToken ct);
 }
 
 

@@ -1,8 +1,8 @@
 using Core.EntityFramework.Projections;
 using Core.EntityFramework.Tests.Fixtures;
 using Core.Events;
-using Shouldly;
 using Microsoft.EntityFrameworkCore;
+using Shouldly;
 using Xunit;
 
 namespace Core.EntityFramework.Tests;

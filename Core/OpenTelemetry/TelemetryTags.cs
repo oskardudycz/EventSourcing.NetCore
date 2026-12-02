@@ -4,7 +4,7 @@ public static class TelemetryTags
 {
     public static class Logic
     {
-        public static class  Entities
+        public static class Entities
         {
             public const string Entity = $"{ActivitySourceProvider.DefaultSourceName}.entity";
             public const string EntityType = $"{Entity}.type";

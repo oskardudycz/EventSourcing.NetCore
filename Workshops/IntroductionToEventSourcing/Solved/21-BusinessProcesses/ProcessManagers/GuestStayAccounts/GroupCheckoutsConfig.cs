@@ -1,4 +1,4 @@
-﻿using BusinessProcesses.Core;
+using BusinessProcesses.Core;
 
 namespace BusinessProcesses.ProcessManagers.GuestStayAccounts;
 

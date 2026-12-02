@@ -33,7 +33,7 @@ public record GuestCheckoutFailed(
 /// </summary>
 public class GuestStayAccount: Aggregate, IVersioned
 {
-    private DateTimeOffset checkedInDate;
+    private readonly DateTimeOffset checkedInDate;
     private decimal balance;
     private GuestStayAccountStatus status;
     private DateTimeOffset? checkedOutDate;

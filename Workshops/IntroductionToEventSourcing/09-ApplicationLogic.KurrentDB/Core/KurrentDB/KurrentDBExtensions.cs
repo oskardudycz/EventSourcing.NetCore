@@ -27,7 +27,7 @@ public static class KurrentDBExtensions
     throw new NotImplementedException("KurrentDB Extensions not implemented!");
 
     public static Task Add<T>(this KurrentDBClient eventStore, Guid id, object[] events, CancellationToken ct)
-        where T : class  =>
+        where T : class =>
         throw new NotImplementedException("KurrentDB Extensions not implemented!");
 
     public static Task GetAndUpdate<T, TEvent>(
@@ -38,7 +38,7 @@ public static class KurrentDBExtensions
         CancellationToken ct
     )
         where T : Aggregate<TEvent>
-        where TEvent: notnull  =>
+        where TEvent : notnull =>
         throw new NotImplementedException("KurrentDB Extensions not implemented!");
 
     public static Task GetAndUpdate<T, TEvent>(
@@ -50,6 +50,6 @@ public static class KurrentDBExtensions
         CancellationToken ct
     )
         where T : class
-        where TEvent: notnull =>
+        where TEvent : notnull =>
         throw new NotImplementedException("KurrentDB Extensions not implemented!");
 }

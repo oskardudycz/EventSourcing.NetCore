@@ -1,6 +1,7 @@
 using OptimisticConcurrency.Immutable.Pricing;
 
 namespace OptimisticConcurrency.Immutable.ShoppingCarts;
+
 using static ShoppingCartEvent;
 
 // EVENTS
@@ -35,7 +36,7 @@ public abstract record ShoppingCartEvent
     ): ShoppingCartEvent;
 
     // This won't allow external inheritance
-    private ShoppingCartEvent(){}
+    private ShoppingCartEvent() { }
 }
 
 // ENTITY
@@ -62,7 +63,7 @@ public record ShoppingCart(
     }
 
     public static ShoppingCart Initial() =>
-        new (Guid.Empty, Guid.Empty, default, [], default);
+        new(Guid.Empty, Guid.Empty, default, [], default);
 
     public static ShoppingCart Evolve(ShoppingCart state, ShoppingCartEvent @event) =>
         @event switch
@@ -80,7 +81,7 @@ public record ShoppingCart(
                     ProductItems = state.ProductItems
                         .Concat([pricedProductItem])
                         .GroupBy(pi => pi.ProductId)
-                        .Select(group => group.Count() == 1?
+                        .Select(group => group.Count() == 1 ?
                             group.First()
                             : new PricedProductItem(
                                 group.Key,
@@ -94,9 +95,9 @@ public record ShoppingCart(
                 state with
                 {
                     ProductItems = state.ProductItems
-                        .Select(pi => pi.ProductId == pricedProductItem.ProductId?
+                        .Select(pi => pi.ProductId == pricedProductItem.ProductId ?
                             pi with { Quantity = pi.Quantity - pricedProductItem.Quantity }
-                            :pi
+                            : pi
                         )
                         .Where(pi => pi.Quantity > 0)
                         .ToArray()

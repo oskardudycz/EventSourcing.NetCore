@@ -5,8 +5,8 @@ using Xunit;
 
 namespace BusinessProcesses.ProcessManagers;
 
-using static GuestStayAccountEvent;
 using static GuestStayAccountCommand;
+using static GuestStayAccountEvent;
 
 public class EntityDefinitionTests
 {

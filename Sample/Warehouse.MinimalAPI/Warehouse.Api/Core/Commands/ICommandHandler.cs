@@ -1,8 +1,8 @@
-﻿namespace Warehouse.Api.Core.Commands;
+namespace Warehouse.Api.Core.Commands;
 
 public interface ICommandHandler<in T>
 {
-    Task Handle(T command, CancellationToken token);
+    public Task Handle(T command, CancellationToken token);
 }
 
 public delegate Task CommandHandler<in T>(T query, CancellationToken ct);

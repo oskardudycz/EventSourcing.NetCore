@@ -1,24 +1,24 @@
 using System.Text.Json.Serialization;
 using Helpdesk.Api.Core.Http.Middlewares.ExceptionHandling;
 using JasperFx;
-using Marten;
-using Marten.AspNetCore;
 using JasperFx.Events;
 using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
+using Marten;
+using Marten.AspNetCore;
 using Marten.Exceptions;
 using PointOfSales.Api.Core;
 using PointOfSales.Api.Core.Marten;
 using PointOfSales.CashierShifts;
 using PointOfSales.CashRegister;
 using Weasel.Core;
-using static Microsoft.AspNetCore.Http.TypedResults;
-using static PointOfSales.CashierShifts.CashierShiftDecider;
-using static PointOfSales.CashRegister.CashRegisterDecider;
-using static PointOfSales.CashierShifts.CashierShiftCommand;
-using static PointOfSales.CashierShifts.CashierShiftEvent;
-using static PointOfSales.Api.Core.ETagExtensions;
 using static System.DateTimeOffset;
+using static Microsoft.AspNetCore.Http.TypedResults;
+using static PointOfSales.Api.Core.ETagExtensions;
+using static PointOfSales.CashierShifts.CashierShiftCommand;
+using static PointOfSales.CashierShifts.CashierShiftDecider;
+using static PointOfSales.CashierShifts.CashierShiftEvent;
+using static PointOfSales.CashRegister.CashRegisterDecider;
 using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -99,10 +99,7 @@ app.MapPost("/api/cash-registers/{cashRegisterId}/cashier-shifts",
         var lastClosedShift = await documentSession.GetLastCashierShift(cashRegisterId);
         var result = Decide(new OpenShift(cashRegisterId, body.CashierId, Now), lastClosedShift);
 
-        var opened = result.OfType<ShiftOpened>().SingleOrDefault();
-
-        if (opened == null)
-            throw new InvalidOperationException("Cannot Open Shift");
+        var opened = result.OfType<ShiftOpened>().SingleOrDefault() ?? throw new InvalidOperationException("Cannot Open Shift");
 
         await documentSession.Add<CashierShift, CashierShiftEvent>(opened.CashierShiftId, result, ct);
 

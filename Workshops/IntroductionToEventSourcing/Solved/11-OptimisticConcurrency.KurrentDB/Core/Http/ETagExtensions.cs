@@ -12,10 +12,7 @@ public static class ETagExtensions
         if (eTag is null)
             throw new ArgumentNullException(nameof(eTag));
 
-        var value = EntityTagHeaderValue.Parse(eTag).Tag.Value;
-
-        if (value is null)
-            throw new ArgumentNullException(nameof(eTag));
+        var value = EntityTagHeaderValue.Parse(eTag).Tag.Value ?? throw new ArgumentNullException(nameof(eTag));
 
         var version = long.Parse(value.Substring(1, value.Length - 2));
 

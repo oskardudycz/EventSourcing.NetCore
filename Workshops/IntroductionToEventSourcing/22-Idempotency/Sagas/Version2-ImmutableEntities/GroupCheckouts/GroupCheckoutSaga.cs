@@ -1,4 +1,4 @@
-﻿using Idempotency.Sagas.Version2_ImmutableEntities.GuestStayAccounts;
+using Idempotency.Sagas.Version2_ImmutableEntities.GuestStayAccounts;
 
 namespace Idempotency.Sagas.Version2_ImmutableEntities.GroupCheckouts;
 

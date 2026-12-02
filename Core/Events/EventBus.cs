@@ -2,7 +2,7 @@ namespace Core.Events;
 
 public interface IEventBus
 {
-    Task Publish(IEventEnvelope @event, CancellationToken ct);
+    public Task Publish(IEventEnvelope @event, CancellationToken ct);
 }
 
 public class EventBus(

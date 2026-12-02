@@ -1,6 +1,6 @@
-using Weasel.Core;
-using Marten;
 using IntroductionToEventSourcing.Tools;
+using Marten;
+using Weasel.Core;
 
 namespace IntroductionToEventSourcing.GettingStateFromEvents.Tools;
 

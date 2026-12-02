@@ -40,7 +40,8 @@ public class EventsBatchProcessor(
 
         foreach (var resolvedEvent in resolvedEvents)
         {
-            if (IsEventWithEmptyData(resolvedEvent) || IsCheckpointEvent(resolvedEvent)) continue;
+            if (IsEventWithEmptyData(resolvedEvent) || IsCheckpointEvent(resolvedEvent))
+                continue;
 
             var eventEnvelope = resolvedEvent.ToEventEnvelope();
 
@@ -69,7 +70,8 @@ public class EventsBatchProcessor(
 
     private bool IsEventWithEmptyData(ResolvedEvent resolvedEvent)
     {
-        if (resolvedEvent.Event.Data.Length != 0) return false;
+        if (resolvedEvent.Event.Data.Length != 0)
+            return false;
 
         logger.LogInformation("Event without data received");
         return true;
@@ -77,7 +79,8 @@ public class EventsBatchProcessor(
 
     private bool IsCheckpointEvent(ResolvedEvent resolvedEvent)
     {
-        if (resolvedEvent.Event.EventType != eventTypeMapper.ToName<CheckpointStored>()) return false;
+        if (resolvedEvent.Event.EventType != eventTypeMapper.ToName<CheckpointStored>())
+            return false;
 
         logger.LogInformation("Checkpoint event - ignoring");
         return true;

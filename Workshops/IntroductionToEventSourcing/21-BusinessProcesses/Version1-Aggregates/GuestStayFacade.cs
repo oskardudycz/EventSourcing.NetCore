@@ -4,8 +4,8 @@ using BusinessProcesses.Version1_Aggregates.GuestStayAccounts;
 
 namespace BusinessProcesses.Version1_Aggregates;
 
-using static GuestStayAccountCommand;
 using static GroupCheckoutCommand;
+using static GuestStayAccountCommand;
 
 public class GuestStayFacade(EventStore eventStore)
 {

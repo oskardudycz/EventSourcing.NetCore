@@ -1,9 +1,9 @@
 using Core.Configuration;
-using Orders.Orders;
 using Core.Marten;
 using JasperFx.Events;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Orders.Orders;
 using Orders.Payments;
 using Orders.Shipments;
 

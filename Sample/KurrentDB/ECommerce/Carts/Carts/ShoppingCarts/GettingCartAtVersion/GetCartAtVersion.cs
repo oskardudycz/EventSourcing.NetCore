@@ -1,6 +1,6 @@
 using Carts.ShoppingCarts.GettingCartById;
-using Core.KurrentDB.Events;
 using Core.Exceptions;
+using Core.KurrentDB.Events;
 using Core.Queries;
 using KurrentDB.Client;
 
@@ -31,10 +31,7 @@ internal class HandleGetCartAtVersion(KurrentDBClient eventStore):
             request.CartId,
             cancellationToken,
             request.Version
-        );
-
-        if (cart == null)
-            throw AggregateNotFoundException.For<ShoppingCart>(request.CartId);
+        ) ?? throw AggregateNotFoundException.For<ShoppingCart>(request.CartId);
 
         return cart;
     }

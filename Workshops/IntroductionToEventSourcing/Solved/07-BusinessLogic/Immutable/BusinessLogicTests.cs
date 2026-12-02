@@ -1,11 +1,11 @@
-using Shouldly;
 using IntroductionToEventSourcing.BusinessLogic.Tools;
+using Shouldly;
 using Xunit;
 
 namespace IntroductionToEventSourcing.BusinessLogic.Immutable;
 
-using static ShoppingCartEvent;
 using static ShoppingCartCommand;
+using static ShoppingCartEvent;
 
 public static class ShoppingCartExtensions
 {

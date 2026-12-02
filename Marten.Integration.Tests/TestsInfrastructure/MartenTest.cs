@@ -1,7 +1,7 @@
 using System.Data;
-using Shouldly;
 using Marten.Events;
 using Npgsql;
+using Shouldly;
 using Xunit;
 
 namespace Marten.Integration.Tests.TestsInfrastructure;

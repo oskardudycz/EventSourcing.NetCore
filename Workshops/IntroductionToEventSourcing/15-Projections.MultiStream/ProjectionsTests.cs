@@ -1,5 +1,5 @@
-using Shouldly;
 using IntroductionToEventSourcing.Projections.MultiStream.Tools;
+using Shouldly;
 using Xunit;
 
 namespace IntroductionToEventSourcing.Projections.MultiStream;

@@ -1,7 +1,7 @@
 using Dapper;
 using Dapper.Contrib.Extensions;
-using Shouldly;
 using Npgsql;
+using Shouldly;
 using SimpleMigrations;
 using SimpleMigrations.DatabaseProvider;
 using Tools.Tools;
@@ -11,12 +11,12 @@ namespace EventStoreBasics.Tests;
 
 public class Exercise09Projections: IAsyncLifetime
 {
-    internal class User : Aggregate
+    internal class User: Aggregate
     {
         public string Name { get; private set; } = null!;
 
         // added only for dapper deserialization needs
-        private User() {}
+        private User() { }
 
         public User(Guid id, string name)
         {
@@ -59,14 +59,14 @@ public class Exercise09Projections: IAsyncLifetime
         public string UserName { get; } = userName;
     }
 
-    internal class Order : Aggregate
+    internal class Order: Aggregate
     {
         public string Number { get; private set; } = null!;
 
         public decimal Amount { get; private set; }
 
         // added only for dapper deserialization needs
-        private Order() {}
+        private Order() { }
 
         public Order(Guid id, Guid userId, string number, decimal price)
         {
@@ -101,7 +101,7 @@ public class Exercise09Projections: IAsyncLifetime
         public decimal TotalAmount { get; } = totalAmount;
     }
 
-    public class UserDashboardProjection : Projection
+    public class UserDashboardProjection: Projection
     {
         private readonly NpgsqlConnection databaseConnection;
 
@@ -114,14 +114,14 @@ public class Exercise09Projections: IAsyncLifetime
             Projects<OrderCreated>(Apply);
         }
 
-        void Apply(UserCreated @event) =>
+        private void Apply(UserCreated @event) =>
             databaseConnection.Execute(
                 @"INSERT INTO UserDashboards (Id, UserName, OrdersCount, TotalAmount)
                     VALUES (@UserId, @UserName, 0, 0)",
                 @event
             );
 
-        void Apply(UserNameUpdated @event) =>
+        private void Apply(UserNameUpdated @event) =>
             databaseConnection.Execute(
                 @"UPDATE UserDashboards
                     SET UserName = @UserName
@@ -129,7 +129,7 @@ public class Exercise09Projections: IAsyncLifetime
                 @event
             );
 
-        void Apply(OrderCreated @event) =>
+        private void Apply(OrderCreated @event) =>
             databaseConnection.Execute(
                 @"UPDATE UserDashboards
                     SET OrdersCount = OrdersCount + 1,
@@ -140,7 +140,7 @@ public class Exercise09Projections: IAsyncLifetime
     }
 
     [Migration(2, "Create Users dashboard table")]
-    public class CreateUsersDashboard : Migration
+    public class CreateUsersDashboard: Migration
     {
         protected override void Up() =>
             Execute(@"CREATE TABLE UserDashboards (
@@ -167,7 +167,7 @@ public class Exercise09Projections: IAsyncLifetime
         databaseConnection = PostgresDbConnectionProvider.GetFreshDbConnection();
 
         var databaseProvider =
-            new PostgresqlDatabaseProvider(databaseConnection) {SchemaName = typeof(Exercise09Projections).Name};
+            new PostgresqlDatabaseProvider(databaseConnection) { SchemaName = typeof(Exercise09Projections).Name };
 
         var migrationsAssembly = typeof(Exercise09Projections).Assembly;
         var migrator = new SimpleMigrator(migrationsAssembly, databaseProvider);

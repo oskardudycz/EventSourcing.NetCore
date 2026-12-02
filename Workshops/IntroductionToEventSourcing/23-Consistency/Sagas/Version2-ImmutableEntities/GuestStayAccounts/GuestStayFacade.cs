@@ -13,7 +13,7 @@ public class GuestStayFacade(Database database, EventStore eventStore)
         var @event = GuestStayAccount.CheckIn(command.GuestStayId, command.Now);
 
         await database.Store(command.GuestStayId, GuestStayAccount.Initial.Evolve(@event), ct);
-        await eventStore.AppendToStream(command.GuestStayId.ToString(),  [@event], ct);
+        await eventStore.AppendToStream(command.GuestStayId.ToString(), [@event], ct);
     }
 
     public async ValueTask RecordCharge(RecordCharge command, CancellationToken ct = default)
@@ -46,16 +46,16 @@ public class GuestStayFacade(Database database, EventStore eventStore)
         switch (account.CheckOut(command.Now, command.GroupCheckOutId))
         {
             case GuestCheckedOut checkedOut:
-            {
-                await database.Store(command.GuestStayId, account.Evolve(checkedOut), ct);
-                await eventStore.AppendToStream(command.GuestStayId.ToString(), [checkedOut], ct);
-                return;
-            }
+                {
+                    await database.Store(command.GuestStayId, account.Evolve(checkedOut), ct);
+                    await eventStore.AppendToStream(command.GuestStayId.ToString(), [checkedOut], ct);
+                    return;
+                }
             case GuestCheckOutFailed checkOutFailed:
-            {
-                await eventStore.AppendToStream(command.GuestStayId.ToString(), [checkOutFailed], ct);
-                return;
-            }
+                {
+                    await eventStore.AppendToStream(command.GuestStayId.ToString(), [checkOutFailed], ct);
+                    return;
+                }
         }
     }
 }

@@ -1,6 +1,6 @@
-﻿    using Consistency.Core;
+using Consistency.Core;
 
-    namespace Consistency.Sagas.Version1_Aggregates.GuestStayAccounts;
+namespace Consistency.Sagas.Version1_Aggregates.GuestStayAccounts;
 
 using static GuestStayAccountCommand;
 

@@ -3,8 +3,8 @@ using ProjectManagement.Workspaces;
 
 namespace ProjectManagement.Scenarios.WorkspaceCreation;
 
-using static WorkspaceService;
 using static ProjectService;
+using static WorkspaceService;
 
 public static class WorkspaceCreationScenario
 {

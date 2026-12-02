@@ -1,4 +1,4 @@
-﻿using BusinessProcesses.Choreography.GuestStayAccounts;
+using BusinessProcesses.Choreography.GuestStayAccounts;
 using BusinessProcesses.Core;
 
 namespace BusinessProcesses.Choreography.GroupCheckouts;

@@ -1,7 +1,7 @@
-﻿using EventPipelines.MediatR;
-using Shouldly;
+using EventPipelines.MediatR;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
 using Xunit;
 
 namespace EventPipelines.Tests;
@@ -12,18 +12,18 @@ public class PureFunctionsWithMediatRTest
         string FirstName,
         string LastName,
         bool IsAdmin
-    ) : INotification;
+    ): INotification;
 
     public record AdminAdded(
         string FirstName,
         string LastName
-    ) : INotification;
+    ): INotification;
 
     public record AdminGrantedInTenant(
         string FirstName,
         string LastName,
         string TenantName
-    ) : INotification;
+    ): INotification;
 
     public static class AdminPipeline
     {

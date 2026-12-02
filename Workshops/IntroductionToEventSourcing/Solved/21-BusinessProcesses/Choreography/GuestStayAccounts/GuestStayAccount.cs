@@ -59,7 +59,8 @@ public record GuestStayAccount(
         {
             GuestCheckedIn checkedIn => this with
             {
-                Id = checkedIn.GuestStayId, Status = GuestStayAccountStatus.Opened
+                Id = checkedIn.GuestStayId,
+                Status = GuestStayAccountStatus.Opened
             },
             ChargeRecorded charge => this with { Balance = Balance - charge.Amount },
             PaymentRecorded payment => this with { Balance = Balance + payment.Amount },

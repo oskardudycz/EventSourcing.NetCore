@@ -3,8 +3,8 @@ using Xunit;
 
 namespace IntroductionToEventSourcing.BusinessLogic.Slimmed.Immutable;
 
-using static ShoppingCartEvent;
 using static ShoppingCartCommand;
+using static ShoppingCartEvent;
 using static ShoppingCartService;
 
 public class BusinessLogicTests

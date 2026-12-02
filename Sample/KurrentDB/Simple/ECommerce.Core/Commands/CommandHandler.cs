@@ -1,4 +1,4 @@
-﻿using Core.OptimisticConcurrency;
+using Core.OptimisticConcurrency;
 using ECommerce.Core.KurrentDB;
 using KurrentDB.Client;
 using Microsoft.Extensions.DependencyInjection;

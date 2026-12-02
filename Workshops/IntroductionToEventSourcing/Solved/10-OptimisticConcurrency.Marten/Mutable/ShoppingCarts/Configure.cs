@@ -3,13 +3,14 @@ using OptimisticConcurrency.Core.Marten;
 using OptimisticConcurrency.Mutable.Pricing;
 
 namespace OptimisticConcurrency.Mutable.ShoppingCarts;
+
 using static ShoppingCartEvent;
 
 public static class Configure
 {
     private const string ModulePrefix = "mutable";
 
-    public  static IServiceCollection AddMutableShoppingCarts(this IServiceCollection services)
+    public static IServiceCollection AddMutableShoppingCarts(this IServiceCollection services)
     {
         services.AddSingleton<IProductPriceCalculator>(FakeProductPriceCalculator.Returning(100));
 

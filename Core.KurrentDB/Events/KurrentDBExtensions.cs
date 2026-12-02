@@ -1,5 +1,5 @@
-using Core.KurrentDB.Serialization;
 using Core.Exceptions;
+using Core.KurrentDB.Serialization;
 using Core.OpenTelemetry;
 using Core.Reflection;
 using KurrentDB.Client;
@@ -13,7 +13,7 @@ public static class KurrentDBExtensions
         Func<TEntity, object, TEntity> when,
         string id,
         CancellationToken cancellationToken
-    ) where TEntity: class
+    ) where TEntity : class
     {
         var readResult = eventStore.ReadStreamAsync(
             Direction.Forwards,
@@ -69,7 +69,7 @@ public static class KurrentDBExtensions
         if (await readResult.ReadState.ConfigureAwait(false) == ReadState.StreamNotFound)
             return [];
 
-        var result =  new List<object>();
+        var result = new List<object>();
         await foreach (var @event in readResult)
             result.Add(@event.Deserialize()!);
         return result;

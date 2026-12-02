@@ -12,7 +12,7 @@ public class MartenAsyncCommandBus(IDocumentSession documentSession): IAsyncComm
 {
     public const string CommandsStreamId = "__commands";
 
-    public Task Schedule<TCommand>(TCommand command, CancellationToken ct = default) where TCommand: notnull
+    public Task Schedule<TCommand>(TCommand command, CancellationToken ct = default) where TCommand : notnull
     {
         documentSession.Events.Append(CommandsStreamId, command);
         return documentSession.SaveChangesAsync(ct);

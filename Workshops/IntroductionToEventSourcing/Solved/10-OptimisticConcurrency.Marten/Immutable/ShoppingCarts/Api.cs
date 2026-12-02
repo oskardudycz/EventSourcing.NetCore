@@ -5,14 +5,14 @@ using Microsoft.AspNetCore.Mvc;
 using OptimisticConcurrency.Core.Http;
 using OptimisticConcurrency.Core.Marten;
 using OptimisticConcurrency.Immutable.Pricing;
-using static Microsoft.AspNetCore.Http.TypedResults;
 using static System.DateTimeOffset;
+using static Microsoft.AspNetCore.Http.TypedResults;
 
 namespace OptimisticConcurrency.Immutable.ShoppingCarts;
 
-using static ShoppingCartService;
-using static ShoppingCartCommand;
 using static ETagExtensions;
+using static ShoppingCartCommand;
+using static ShoppingCartService;
 
 public static class Api
 {

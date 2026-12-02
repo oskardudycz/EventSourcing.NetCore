@@ -1,4 +1,4 @@
-﻿using Core.Aggregates;
+using Core.Aggregates;
 using Core.OptimisticConcurrency;
 
 namespace Core.Marten.Repository;

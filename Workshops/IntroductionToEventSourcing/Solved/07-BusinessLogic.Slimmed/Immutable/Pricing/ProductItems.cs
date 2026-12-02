@@ -3,10 +3,10 @@ using IntroductionToEventSourcing.BusinessLogic.Slimmed.Tools;
 
 namespace IntroductionToEventSourcing.BusinessLogic.Slimmed.Immutable.Pricing;
 
+using Price = decimal;
 using ProductId = Guid;
 using ProductIdWithPrice = string;
 using Quantity = int;
-using Price = decimal;
 
 public record ProductItem(ProductId ProductId, Quantity Quantity);
 

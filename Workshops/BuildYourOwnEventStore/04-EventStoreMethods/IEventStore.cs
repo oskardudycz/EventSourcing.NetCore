@@ -4,11 +4,11 @@ namespace EventStoreBasics;
 
 public interface IEventStore
 {
-    void Init();
+    public void Init();
 
-    bool AppendEvent<TStream>(Guid streamId, object @event, long? expectedVersion = null);
+    public bool AppendEvent<TStream>(Guid streamId, object @event, long? expectedVersion = null);
 
-    StreamState GetStreamState(Guid streamId);
+    public StreamState GetStreamState(Guid streamId);
 
-    IEnumerable GetEvents(Guid streamId);
+    public IEnumerable GetEvents(Guid streamId);
 }

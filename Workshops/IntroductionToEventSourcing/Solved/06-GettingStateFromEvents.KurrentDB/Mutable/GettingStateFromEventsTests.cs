@@ -1,10 +1,11 @@
 using System.Text.Json;
+using IntroductionToEventSourcing.GettingStateFromEvents.Tools;
 using KurrentDB.Client;
 using Shouldly;
-using IntroductionToEventSourcing.GettingStateFromEvents.Tools;
 using Xunit;
 
 namespace IntroductionToEventSourcing.GettingStateFromEvents.Mutable;
+
 using static ShoppingCartEvent;
 
 // EVENTS
@@ -36,7 +37,7 @@ public abstract record ShoppingCartEvent
     ): ShoppingCartEvent;
 
     // This won't allow external inheritance
-    private ShoppingCartEvent(){}
+    private ShoppingCartEvent() { }
 }
 
 // VALUE OBJECTS

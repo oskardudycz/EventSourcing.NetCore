@@ -1,5 +1,5 @@
-using Shouldly;
 using IntroductionToEventSourcing.Projections.MultiStream.OutOfOrder.Tools;
+using Shouldly;
 using Xunit;
 
 namespace IntroductionToEventSourcing.Projections.MultiStream.OutOfOrder;
@@ -93,14 +93,11 @@ public class PaymentVerificationProjection(Database database)
             if (item.Status != PaymentStatus.Pending)
                 return item;
 
-            if (item.MerchantLimitStatus == VerificationStatus.Failed)
-                item.Status = PaymentStatus.Rejected;
-            else if (item.FraudScore > 0.75m)
-                item.Status = PaymentStatus.Rejected;
-            else if (item.Amount > 10000m && item.FraudScore > 0.5m)
-                item.Status = PaymentStatus.Rejected;
-            else
-                item.Status = PaymentStatus.Approved;
+            item.Status = item.MerchantLimitStatus == VerificationStatus.Failed
+                ? PaymentStatus.Rejected
+                : item.FraudScore > 0.75m
+                ? PaymentStatus.Rejected
+                : item.Amount > 10000m && item.FraudScore > 0.5m ? PaymentStatus.Rejected : PaymentStatus.Approved;
 
             return item;
         });

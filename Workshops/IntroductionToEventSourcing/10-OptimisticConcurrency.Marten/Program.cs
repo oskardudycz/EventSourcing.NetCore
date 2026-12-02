@@ -41,23 +41,23 @@ builder.Host.ApplyJasperFxExtensions();
 var app = builder.Build();
 
 app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    AllowStatusCode404Response = true,
+    ExceptionHandler = context =>
     {
-        AllowStatusCode404Response = true,
-        ExceptionHandler = context =>
+        var exception = context.Features.Get<IExceptionHandlerPathFeature>()?.Error;
+
+        context.Response.StatusCode = exception switch
         {
-            var exception = context.Features.Get<IExceptionHandlerPathFeature>()?.Error;
+            ArgumentException => StatusCodes.Status400BadRequest,
+            NotFoundException => StatusCodes.Status404NotFound,
+            InvalidOperationException => StatusCodes.Status409Conflict,
+            _ => StatusCodes.Status500InternalServerError,
+        };
 
-            context.Response.StatusCode = exception switch
-            {
-                ArgumentException => StatusCodes.Status400BadRequest,
-                NotFoundException => StatusCodes.Status404NotFound,
-                InvalidOperationException => StatusCodes.Status409Conflict,
-                _ => StatusCodes.Status500InternalServerError,
-            };
-
-            return Task.CompletedTask;
-        }
-    })
+        return Task.CompletedTask;
+    }
+})
     .UseRouting();
 
 app.ConfigureImmutableShoppingCarts()

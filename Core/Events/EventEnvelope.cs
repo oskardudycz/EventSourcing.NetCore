@@ -1,4 +1,4 @@
-﻿namespace Core.Events;
+namespace Core.Events;
 
 public record EventMetadata(
     string EventId,
@@ -9,8 +9,8 @@ public record EventMetadata(
 
 public interface IEventEnvelope
 {
-    object Data { get; }
-    EventMetadata Metadata { get; init; }
+    public object Data { get; }
+    public EventMetadata Metadata { get; init; }
 }
 
 public record EventEnvelope<T>(

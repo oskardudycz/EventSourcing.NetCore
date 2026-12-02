@@ -1,5 +1,5 @@
-using Shouldly;
 using IntroductionToEventSourcing.BusinessLogic.Tools;
+using Shouldly;
 using Xunit;
 
 namespace IntroductionToEventSourcing.BusinessLogic.Mixed;
@@ -39,7 +39,7 @@ public class BusinessLogicTests
         var eventStore = new EventStore();
 
         // Open
-        var (opened,_) = ShoppingCart.Open(shoppingCartId, clientId);
+        var (opened, _) = ShoppingCart.Open(shoppingCartId, clientId);
         eventStore.AppendToStream(shoppingCartId, [opened]);
 
         // Add Two Pair of Shoes

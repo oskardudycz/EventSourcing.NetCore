@@ -45,7 +45,7 @@ public abstract record GroupCheckoutEvent
 public class GroupCheckOut: Aggregate<GroupCheckoutEvent, Guid>
 {
     [JsonInclude] private readonly Dictionary<Guid, CheckoutStatus> guestStayCheckouts = new();
-    [JsonInclude] private CheckoutStatus status;
+    [JsonInclude] private readonly CheckoutStatus status;
 
     [JsonConstructor]
     private GroupCheckOut(
@@ -82,7 +82,7 @@ public class GroupCheckOut: Aggregate<GroupCheckoutEvent, Guid>
         DateTimeOffset now
     )
     {
-        if (status != CheckoutStatus.Initiated || this.guestStayCheckouts[guestStayId] == CheckoutStatus.Completed)
+        if (status != CheckoutStatus.Initiated || guestStayCheckouts[guestStayId] == CheckoutStatus.Completed)
             return;
 
         var guestCheckoutCompleted = new GuestCheckoutCompleted(Id, guestStayId, now);
@@ -100,7 +100,7 @@ public class GroupCheckOut: Aggregate<GroupCheckoutEvent, Guid>
         DateTimeOffset now
     )
     {
-        if (status != CheckoutStatus.Initiated || this.guestStayCheckouts[guestStayId] == CheckoutStatus.Failed)
+        if (status != CheckoutStatus.Initiated || guestStayCheckouts[guestStayId] == CheckoutStatus.Failed)
             return;
 
         var guestCheckoutFailed = new GuestCheckOutFailed(Id, guestStayId, now);

@@ -1,4 +1,4 @@
-﻿using Consistency.Core;
+using Consistency.Core;
 using Database = Consistency.Core.Database;
 
 namespace Consistency.Sagas.Version2_ImmutableEntities.GroupCheckouts;

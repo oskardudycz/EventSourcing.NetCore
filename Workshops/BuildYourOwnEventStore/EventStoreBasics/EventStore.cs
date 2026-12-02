@@ -1,8 +1,8 @@
 using System.Collections;
 using System.Data;
+using System.Text.Json;
 using Dapper;
 using EventStoreBasics.Tools;
-using System.Text.Json;
 using Npgsql;
 
 namespace EventStoreBasics;

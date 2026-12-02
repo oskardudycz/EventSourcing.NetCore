@@ -1,5 +1,5 @@
-using Marten.Pagination;
 using System.Text.Json.Serialization;
+using Marten.Pagination;
 
 namespace Tickets.Api.Responses;
 

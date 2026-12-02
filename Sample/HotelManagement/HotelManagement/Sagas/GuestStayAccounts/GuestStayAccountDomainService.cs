@@ -47,7 +47,7 @@ public class GuestStayDomainService(IDocumentSession documentSession):
             ct
         );
 
-    public Task Handle(RecordPayment command,CancellationToken ct) =>
+    public Task Handle(RecordPayment command, CancellationToken ct) =>
         documentSession.GetAndUpdate(
             command.GuestStayId,
             command.ExpectedVersion,

@@ -40,10 +40,7 @@ public static class EFRepositoryExtensions
         CancellationToken ct
     ) where TDbContext : DbContext where T : class
     {
-        var entity = await repository.FindAsync(id, ct);
-
-        if (entity == null)
-            throw new InvalidOperationException($"{nameof(T)} with id '{id}' was not found!");
+        var entity = await repository.FindAsync(id, ct) ?? throw new InvalidOperationException($"{nameof(T)} with id '{id}' was not found!");
 
         handle(entity);
 

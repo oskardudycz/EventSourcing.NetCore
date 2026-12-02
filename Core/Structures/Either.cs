@@ -78,8 +78,8 @@ public static class EitherExtensions
         Func<TLeft, TMapped> mapLeft,
         Func<TRight, TMapped> mapRight
     )
-        where TLeft: struct
-        where TRight: struct
+        where TLeft : struct
+        where TRight : struct
     {
         var (left, right) = value.AssertAnyDefined();
 

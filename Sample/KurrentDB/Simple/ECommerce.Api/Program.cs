@@ -1,13 +1,13 @@
+using Core.Exceptions;
 using Core.KurrentDB;
 using Core.KurrentDB.Subscriptions;
-using Core.Exceptions;
 using Core.OpenTelemetry;
 using Core.WebApi.Middlewares.ExceptionHandling;
 using Core.WebApi.OptimisticConcurrency;
 using Core.WebApi.Swagger;
 using ECommerce;
-using KurrentDB.Client;
 using ECommerce.Core;
+using KurrentDB.Client;
 using Microsoft.OpenApi;
 using OpenTelemetry.Trace;
 

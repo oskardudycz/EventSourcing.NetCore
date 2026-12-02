@@ -1,4 +1,4 @@
-﻿using Idempotency.Core;
+using Idempotency.Core;
 
 namespace Idempotency.Sagas.Version2_ImmutableEntities.GuestStayAccounts;
 

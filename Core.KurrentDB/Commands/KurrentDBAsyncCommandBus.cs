@@ -13,7 +13,7 @@ public class KurrentDBAsyncCommandBus(KurrentDBClient kurrentDBClient): IAsyncCo
 {
     public static readonly string CommandsStreamId = "commands-external";
 
-    public Task Schedule<TCommand>(TCommand command, CancellationToken ct = default) where TCommand: notnull =>
+    public Task Schedule<TCommand>(TCommand command, CancellationToken ct = default) where TCommand : notnull =>
         kurrentDBClient.Append(CommandsStreamId, command, ct);
 }
 

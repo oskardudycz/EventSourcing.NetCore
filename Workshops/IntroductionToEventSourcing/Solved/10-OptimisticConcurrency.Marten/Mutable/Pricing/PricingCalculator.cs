@@ -2,7 +2,7 @@ namespace OptimisticConcurrency.Mutable.Pricing;
 
 public interface IProductPriceCalculator
 {
-    PricedProductItem Calculate(ProductItem productItems);
+    public PricedProductItem Calculate(ProductItem productItems);
 }
 
 public class FakeProductPriceCalculator: IProductPriceCalculator

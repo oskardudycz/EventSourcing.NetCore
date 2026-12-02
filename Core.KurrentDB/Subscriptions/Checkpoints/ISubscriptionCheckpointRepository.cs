@@ -1,12 +1,12 @@
-﻿namespace Core.KurrentDB.Subscriptions.Checkpoints;
+namespace Core.KurrentDB.Subscriptions.Checkpoints;
 
 public interface ISubscriptionCheckpointRepository
 {
-    ValueTask<Checkpoint> Load(string subscriptionId, CancellationToken ct);
+    public ValueTask<Checkpoint> Load(string subscriptionId, CancellationToken ct);
 
-    ValueTask<StoreResult> Store(string subscriptionId, ulong position, Checkpoint previousCheckpoint, CancellationToken ct);
+    public ValueTask<StoreResult> Store(string subscriptionId, ulong position, Checkpoint previousCheckpoint, CancellationToken ct);
 
-    ValueTask<Checkpoint> Reset(string subscriptionId, CancellationToken ct);
+    public ValueTask<Checkpoint> Reset(string subscriptionId, CancellationToken ct);
 
     public record StoreResult
     {
@@ -19,7 +19,7 @@ public interface ISubscriptionCheckpointRepository
 
 public interface ISubscriptionStoreSetup
 {
-    ValueTask EnsureStoreExists(CancellationToken ct);
+    public ValueTask EnsureStoreExists(CancellationToken ct);
 }
 
 public class NulloSubscriptionStoreSetup: ISubscriptionStoreSetup

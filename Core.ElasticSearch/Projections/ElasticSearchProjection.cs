@@ -1,4 +1,4 @@
-﻿using Core.ElasticSearch.Indices;
+using Core.ElasticSearch.Indices;
 using Core.Events;
 using Core.Projections;
 using Elastic.Clients.Elasticsearch;
@@ -22,7 +22,7 @@ public class ElasticSearchProjection<TEvent, TView>(
         var indexName = IndexNameMapper.ToIndexName<TView>();
 
         var entity = (await elasticClient.GetAsync<TView>(id, i => i.Index(indexName), ct).ConfigureAwait(false))?.Source ??
-                     (TView) Activator.CreateInstance(typeof(TView), true)!;
+                     (TView)Activator.CreateInstance(typeof(TView), true)!;
 
         entity.Apply(eventEnvelope);
 

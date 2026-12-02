@@ -2,8 +2,8 @@ using IntroductionToEventSourcing.BusinessLogic.Slimmed.Immutable.Pricing;
 
 namespace IntroductionToEventSourcing.BusinessLogic.Slimmed.Immutable;
 
-using static ShoppingCart.Event;
 using static ShoppingCart.Command;
+using static ShoppingCart.Event;
 
 public partial record ShoppingCart
 {

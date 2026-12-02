@@ -1,4 +1,4 @@
-﻿using BusinessProcesses.Core;
+using BusinessProcesses.Core;
 
 namespace BusinessProcesses.Sagas.Version2_ImmutableEntities.GroupCheckouts;
 
@@ -15,7 +15,7 @@ public class GroupCheckOutFacade(EventStore eventStore)
             command.Now
         );
 
-        await eventStore.AppendToStream(command.GroupCheckoutId.ToString(),[@event], ct);
+        await eventStore.AppendToStream(command.GroupCheckoutId.ToString(), [@event], ct);
     }
 
     public async ValueTask RecordGuestCheckoutCompletion(
@@ -27,7 +27,7 @@ public class GroupCheckOutFacade(EventStore eventStore)
 
         var events = groupCheckout.RecordGuestCheckoutCompletion(command.GuestStayId, command.CompletedAt);
 
-        await eventStore.AppendToStream(command.GroupCheckoutId.ToString(),events.Cast<object>().ToArray(), ct);
+        await eventStore.AppendToStream(command.GroupCheckoutId.ToString(), events.Cast<object>().ToArray(), ct);
     }
 
     public async ValueTask RecordGuestCheckoutFailure(
@@ -39,7 +39,7 @@ public class GroupCheckOutFacade(EventStore eventStore)
 
         var events = groupCheckout.RecordGuestCheckoutFailure(command.GuestStayId, command.FailedAt);
 
-        await eventStore.AppendToStream(command.GroupCheckoutId.ToString(),events.Cast<object>().ToArray(), ct);
+        await eventStore.AppendToStream(command.GroupCheckoutId.ToString(), events.Cast<object>().ToArray(), ct);
     }
 
     private async ValueTask<GroupCheckOut> GetGroupCheckout(Guid guestStayId, CancellationToken ct)

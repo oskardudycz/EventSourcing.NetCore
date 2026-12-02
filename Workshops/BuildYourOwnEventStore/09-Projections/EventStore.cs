@@ -1,7 +1,7 @@
 using System.Collections;
 using System.Data;
-using Dapper;
 using System.Text.Json;
+using Dapper;
 using Npgsql;
 using Tools.Tools;
 
@@ -86,7 +86,7 @@ public class EventStore(NpgsqlConnection databaseConnection): IDisposable, IEven
                   WHERE id = @streamId";
 
         return databaseConnection
-            .Query<dynamic>(getStreamSql, new {streamId})
+            .Query<dynamic>(getStreamSql, new { streamId })
             .Select(streamData =>
                 new StreamState(
                     streamData.id,
@@ -107,7 +107,7 @@ public class EventStore(NpgsqlConnection databaseConnection): IDisposable, IEven
                   ORDER BY version";
 
         return databaseConnection
-            .Query<dynamic>(getStreamSql, new {streamId, atStreamVersion, atTimestamp})
+            .Query<dynamic>(getStreamSql, new { streamId, atStreamVersion, atTimestamp })
             .Select(@event =>
                 JsonSerializer.Deserialize(
                     @event.data,

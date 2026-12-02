@@ -1,12 +1,12 @@
-using Shouldly;
+using IntroductionToEventSourcing.Tools;
 using JasperFx;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Events.Projections;
+using Shouldly;
 using Weasel.Core;
 using Xunit;
-using IntroductionToEventSourcing.Tools;
 
 namespace IntroductionToEventSourcing.Projections.MultiStream.OutOfOrder.Marten;
 
@@ -77,21 +77,17 @@ public class PaymentVerification
         var hasFraudCheck = FraudStatus != VerificationStatus.Pending;
         var hasPaymentData = OrderId != null && Amount.HasValue;
 
-        if (hasPaymentData && hasMerchantCheck && hasFraudCheck)
-            DataQuality = DataQuality.Complete;
-        else if (hasMerchantCheck || hasFraudCheck)
-            DataQuality = DataQuality.Sufficient;
-        else
-            DataQuality = DataQuality.Partial;
+        DataQuality = hasPaymentData && hasMerchantCheck && hasFraudCheck
+            ? DataQuality.Complete
+            : hasMerchantCheck || hasFraudCheck ? DataQuality.Sufficient : DataQuality.Partial;
 
         if (!hasPaymentData || !hasMerchantCheck || !hasFraudCheck)
             return;
 
-        if (MerchantLimitStatus == VerificationStatus.Failed || FraudScore > 0.75m ||
-            Amount > 10000m && FraudScore > 0.5m)
-            Status = PaymentStatus.Rejected;
-        else
-            Status = PaymentStatus.Approved;
+        Status = MerchantLimitStatus == VerificationStatus.Failed || FraudScore > 0.75m ||
+            Amount > 10000m && FraudScore > 0.5m
+            ? PaymentStatus.Rejected
+            : PaymentStatus.Approved;
     }
 }
 

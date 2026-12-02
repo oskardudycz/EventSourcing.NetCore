@@ -1,10 +1,10 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
+using System.Text.Json;
 using Core.KurrentDB.Events;
 using Core.OpenTelemetry;
-using Shouldly;
-using System.Text.Json;
 using OpenTelemetry;
 using OpenTelemetry.Context.Propagation;
+using Shouldly;
 using Xunit;
 
 namespace Core.KurrentDB.Tests.Events;

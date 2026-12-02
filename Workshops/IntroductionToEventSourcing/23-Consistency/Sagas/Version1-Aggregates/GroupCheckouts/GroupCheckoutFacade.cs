@@ -1,4 +1,4 @@
-﻿using BusinessProcesses.Core;
+using BusinessProcesses.Core;
 using Consistency.Core;
 using Database = Consistency.Core.Database;
 

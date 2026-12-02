@@ -1,5 +1,5 @@
-using Marten;
 using IntroductionToEventSourcing.Tools;
+using Marten;
 
 namespace IntroductionToEventSourcing.GettingStateFromEvents.Tools;
 

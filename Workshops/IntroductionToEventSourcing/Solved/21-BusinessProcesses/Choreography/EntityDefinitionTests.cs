@@ -5,8 +5,8 @@ using Xunit;
 
 namespace BusinessProcesses.Choreography;
 
-using static GuestStayAccountEvent;
 using static GuestStayAccountCommand;
+using static GuestStayAccountEvent;
 
 public class EntityDefinitionTests
 {

@@ -1,6 +1,6 @@
 using System.Text.Json;
-using KurrentDB.Client;
 using IntroductionToEventSourcing.Tools;
+using KurrentDB.Client;
 
 namespace IntroductionToEventSourcing.GettingStateFromEvents.Tools;
 

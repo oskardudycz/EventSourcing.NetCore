@@ -41,8 +41,8 @@ public class ChemicalReaction
 
     private bool IsMoleConservationSatisfied()
     {
-        double initialMoles = Participants.Where(p => p.Type == ParticipantType.Reactant).Sum(p => p.Moles);
-        double finalMoles = Participants.Where(p => p.Type == ParticipantType.Product).Sum(p => p.Moles);
+        var initialMoles = Participants.Where(p => p.Type == ParticipantType.Reactant).Sum(p => p.Moles);
+        var finalMoles = Participants.Where(p => p.Type == ParticipantType.Product).Sum(p => p.Moles);
 
         return Math.Abs(initialMoles - finalMoles) < 1e-6;
     }

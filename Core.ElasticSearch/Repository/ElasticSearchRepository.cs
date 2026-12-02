@@ -7,10 +7,10 @@ namespace Core.ElasticSearch.Repository;
 
 public interface IElasticSearchRepository<T> where T : class, IAggregate
 {
-    Task<T?> Find(Guid id, CancellationToken cancellationToken);
-    Task Add(Guid id, T aggregate, CancellationToken cancellationToken);
-    Task Update(Guid id, T aggregate, CancellationToken cancellationToken);
-    Task Delete(Guid id, T aggregate, CancellationToken cancellationToken);
+    public Task<T?> Find(Guid id, CancellationToken cancellationToken);
+    public Task Add(Guid id, T aggregate, CancellationToken cancellationToken);
+    public Task Update(Guid id, T aggregate, CancellationToken cancellationToken);
+    public Task Delete(Guid id, T aggregate, CancellationToken cancellationToken);
 }
 
 public class ElasticSearchRepository<T>(ElasticsearchClient elasticClient): IElasticSearchRepository<T>

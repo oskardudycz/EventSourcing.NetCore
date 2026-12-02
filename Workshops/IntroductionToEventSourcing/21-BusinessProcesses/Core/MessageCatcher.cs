@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Shouldly;
 
 namespace BusinessProcesses.Core;
@@ -16,7 +16,7 @@ public class MessageCatcher
         Published.ShouldBeEmpty();
 
 
-    public void ShouldReceiveMessage<T>(T message) where T: notnull
+    public void ShouldReceiveMessage<T>(T message) where T : notnull
     {
         Published.ShouldContain(message);
     }

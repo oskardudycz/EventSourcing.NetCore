@@ -3,9 +3,9 @@ using BusinessProcesses.Sagas.Version2_ImmutableEntities.Core;
 
 namespace BusinessProcesses.ProcessManagers.GroupCheckouts;
 
-using static GuestStayAccountCommand;
-using static GroupCheckoutEvent;
 using static GroupCheckoutCommand;
+using static GroupCheckoutEvent;
+using static GuestStayAccountCommand;
 using static ProcessManagerResult;
 
 public abstract record GroupCheckoutEvent

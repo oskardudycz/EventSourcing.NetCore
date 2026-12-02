@@ -1,4 +1,4 @@
-﻿namespace ECommerce.ShoppingCarts.ProductItems;
+namespace ECommerce.ShoppingCarts.ProductItems;
 
 public class ProductItemsList(List<PricedProductItem> items)
 {
@@ -20,10 +20,7 @@ public class ProductItemsList(List<PricedProductItem> items)
     {
         var clone = new List<PricedProductItem>(items);
 
-        var currentProductItem = Find(productItem);
-
-        if (currentProductItem == null)
-            throw new InvalidOperationException("Product item wasn't found");
+        var currentProductItem = Find(productItem) ?? throw new InvalidOperationException("Product item wasn't found");
 
         clone.Remove(currentProductItem);
 
