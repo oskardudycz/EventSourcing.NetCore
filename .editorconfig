@@ -12,6 +12,9 @@ trim_trailing_whitespace = true
 max_line_length = off
 trim_trailing_whitespace = false
 
+[Sample/ECommerce/eventcatalog/**]
+indent_size = 2
+
 ###############################
 # .NET Coding Conventions     #
 ###############################

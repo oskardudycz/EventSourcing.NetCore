@@ -1,0 +1,47 @@
+---
+id: CheckOutShoppingCart
+version: 1.0.0
+name: CheckOutShoppingCart
+summary: ''
+schemaPath: ''
+badges:
+  - content: POST
+    textColor: blue
+    backgroundColor: blue
+  - content: 'tag:Shopping carts'
+    textColor: blue
+    backgroundColor: blue
+operation:
+  method: POST
+  path: '/customers/{customerId}/shopping-carts/current/checkout'
+  statusCodes:
+    - '202'
+    - '400'
+    - '404'
+    - '409'
+    - '412'
+    - '428'
+owners:
+  - shopping-carts
+sidebar:
+  badge: POST
+---
+## POST `(/customers/{customerId}/shopping-carts/current/checkout)`
+
+### Parameters
+- **customerId** (path) (required)
+- **If-Match** (header) (required)
+
+
+
+
+### Responses
+
+#### <span className="text-green-500">202 Accepted</span>
+Accepted. The orders module places the order, and the Location header points to its status.
+
+
+
+## Architecture
+
+<NodeGraph />

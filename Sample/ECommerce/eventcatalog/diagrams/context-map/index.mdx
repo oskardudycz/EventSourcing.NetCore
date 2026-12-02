@@ -1,0 +1,31 @@
+---
+id: context-map
+name: Context map
+version: 1.0.0
+summary: The four bounded contexts of the shop and the two outside systems, with the team relationship and the pattern on each side of every relationship.
+---
+
+Each arrow goes from the upstream context to the downstream one: the upstream's changes affect the downstream, and not the other way round. Each label names the pattern on both sides, in the terms of [DDD-Crew's context mapping](https://github.com/ddd-crew/context-mapping).
+
+```mermaid
+flowchart LR
+    Provider["Payment provider<br/>(outside system)"]
+    Warehouse["Fulfillment service<br/>(outside system)"]
+    subgraph Shop["The shop"]
+        Carts["Shopping carts"]
+        Payments["Payments"]
+        Shipments["Shipments"]
+        Orders["Orders"]
+    end
+
+    Provider -- "Upstream: OHS + PL<br/>Downstream:<br/>ACL (PaymentGateway)" --> Payments
+    Warehouse -- "Upstream<br/>Downstream:<br/>ACL (FulfillmentService)" --> Shipments
+    Carts -- "Upstream: OHS + PL<br/>Downstream:<br/>ACL (OrderSaga)" --> Orders
+    Payments -- "Supplier, upstream:<br/>OHS + PL<br/>Customer, downstream:<br/>ACL (OrderSaga)" --> Orders
+    Shipments -- "Supplier, upstream:<br/>OHS + PL<br/>Customer, downstream:<br/>ACL (OrderSaga)" --> Orders
+```
+
+- **OHS + PL**, open host service with a published language: the upstream context offers a documented contract that anyone can use, its commands and external events, documented in its AsyncAPI document.
+- **ACL**, anti-corruption layer: the downstream context translates the upstream model into its own. `OrderSaga` does it for Orders, `PaymentGateway` and `FulfillmentService` for the outside systems.
+- **Supplier and customer:** the downstream team's needs go into the upstream team's plans. The orders team is the customer of the payments and shipments teams.
+- **Upstream and downstream** without a team relationship: the upstream doesn't plan for the downstream. Shopping carts publishes its events for anyone; the outside systems don't change for the shop.

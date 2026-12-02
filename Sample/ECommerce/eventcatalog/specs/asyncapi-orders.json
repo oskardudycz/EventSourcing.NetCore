@@ -1,0 +1,1720 @@
+{
+  "asyncapi": "3.1.0",
+  "info": {
+    "title": "E-commerce",
+    "version": "1.0.0",
+    "description": "The customer\u0027s order and the process around it. OrderSaga reacts to the checkout, the payment and the shipment, and sends the next command. The order decides when it is confirmed, completed or canceled.",
+    "x-generator": "springwolf"
+  },
+  "defaultContentType": "application/json",
+  "servers": {
+    "in-memory": {
+      "host": "localhost",
+      "protocol": "in-memory",
+      "description": "The message bus inside the application. Each channel delivers a message to the queues bound to it with a matching routing key, as a RabbitMQ topic exchange does."
+    },
+    "kafka": {
+      "host": "localhost:9092",
+      "protocol": "kafka",
+      "description": "Apache Kafka, with messaging.bus\u003dkafka. Each channel is a topic. A queue is a consumer group."
+    },
+    "rabbitmq": {
+      "host": "localhost:5672",
+      "protocol": "amqp",
+      "description": "RabbitMQ, with messaging.bus\u003drabbitmq. Each channel is a topic exchange. A queue is a quorum queue bound to it with a routing key pattern."
+    }
+  },
+  "channels": {
+    "orders-internal": {
+      "address": "orders-internal",
+      "messages": {
+        "io.eventdriven.ecommerce.orders.OrderCommand.CloseUnpaidOrder": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.orders.OrderCommand.CloseUnpaidOrder"
+        },
+        "io.eventdriven.ecommerce.orders.OrderCommand.PlaceOrder": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.orders.OrderCommand.PlaceOrder"
+        },
+        "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPackageSent": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPackageSent"
+        },
+        "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentAuthorization": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentAuthorization"
+        },
+        "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentCapture": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentCapture"
+        },
+        "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentFailure": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentFailure"
+        },
+        "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderShipmentFailure": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderShipmentFailure"
+        },
+        "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderStockReservation": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderStockReservation"
+        }
+      },
+      "bindings": {}
+    },
+    "orders-payments-responses": {
+      "address": "orders-payments-responses",
+      "messages": {
+        "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentAuthorized": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentAuthorized"
+        },
+        "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentCaptured": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentCaptured"
+        },
+        "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed"
+        }
+      },
+      "description": "Bound to `payments-responses` with `ecommerce.order.*`.",
+      "bindings": {}
+    },
+    "orders-shipments-responses": {
+      "address": "orders-shipments-responses",
+      "messages": {
+        "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.PackageWasSent": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.PackageWasSent"
+        },
+        "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed"
+        },
+        "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.StockReserved": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.StockReserved"
+        }
+      },
+      "description": "Bound to `shipments-responses` with `ecommerce.order.*`.",
+      "bindings": {}
+    },
+    "orders-shopping_carts-external": {
+      "address": "orders-shopping_carts-external",
+      "messages": {
+        "io.eventdriven.ecommerce.shoppingcarts.external.ShoppingCartExternalEvent.ShoppingCartCheckedOut": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.shoppingcarts.external.ShoppingCartExternalEvent.ShoppingCartCheckedOut"
+        }
+      },
+      "description": "Bound to `shopping_carts-external` with `#`.",
+      "bindings": {}
+    },
+    "payments-requests": {
+      "address": "payments-requests",
+      "messages": {
+        "io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment"
+        },
+        "io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment"
+        },
+        "io.eventdriven.ecommerce.payments.PaymentCommand.CapturePayment": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.PaymentCommand.CapturePayment"
+        }
+      },
+      "bindings": {}
+    },
+    "shipments-requests": {
+      "address": "shipments-requests",
+      "messages": {
+        "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock"
+        },
+        "io.eventdriven.ecommerce.shipments.ShipmentCommand.RequestFulfillment": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.RequestFulfillment"
+        },
+        "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReserveStock": {
+          "$ref": "#/components/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.ReserveStock"
+        }
+      },
+      "bindings": {}
+    }
+  },
+  "components": {
+    "schemas": {
+      "HeadersNotDocumented": {
+        "title": "HeadersNotDocumented",
+        "type": "object",
+        "properties": {},
+        "description": "There can be headers, but they are not explicitly documented.",
+        "examples": [
+          {}
+        ]
+      },
+      "io.eventdriven.ecommerce.orders.Order.PricedProductItem": {
+        "title": "PricedProductItem",
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "examples": [
+          {
+            "productId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "quantity": 0,
+            "unitPrice": 1.1
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.orders.OrderCommand.CloseUnpaidOrder": {
+        "title": "CloseUnpaidOrder",
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "orderId": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "description": "Closes an order that is still unpaid at its due date. An order that was not sent is canceled. An order that was sent is closed as unpaid.",
+        "examples": [
+          {
+            "now": "2015-07-20T15:49:04-07:00",
+            "orderId": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.orders.OrderCommand.PlaceOrder": {
+        "title": "PlaceOrder",
+        "type": "object",
+        "properties": {
+          "cartId": {
+            "title": "Id",
+            "type": "string"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "orderId": {
+            "title": "Id",
+            "type": "string"
+          },
+          "productItems": {
+            "title": "PricedProductItem[]",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/io.eventdriven.ecommerce.orders.Order.PricedProductItem"
+            }
+          },
+          "totalPrice": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "Places an order for the products of a checked-out shopping cart, at the prices of the checkout.",
+        "examples": [
+          {
+            "cartId": "string",
+            "customerId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "now": "2015-07-20T15:49:04-07:00",
+            "orderId": "string",
+            "productItems": [
+              {
+                "productId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                "quantity": 0,
+                "unitPrice": 1.1
+              }
+            ],
+            "totalPrice": 1.1
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPackageSent": {
+        "title": "RecordOrderPackageSent",
+        "type": "object",
+        "properties": {
+          "carrier": {
+            "type": "string"
+          },
+          "orderId": {
+            "title": "Id",
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "trackingNumber": {
+            "type": "string"
+          }
+        },
+        "description": "Records that the package left the warehouse, with the carrier and the tracking number.",
+        "examples": [
+          {
+            "carrier": "string",
+            "orderId": "string",
+            "sentAt": "2015-07-20T15:49:04-07:00",
+            "trackingNumber": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentAuthorization": {
+        "title": "RecordOrderPaymentAuthorization",
+        "type": "object",
+        "properties": {
+          "authorizedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "orderId": {
+            "title": "Id",
+            "type": "string"
+          },
+          "paymentId": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "description": "Records that the order\u0027s payment is authorized. The customer is not charged yet.",
+        "examples": [
+          {
+            "authorizedAt": "2015-07-20T15:49:04-07:00",
+            "orderId": "string",
+            "paymentId": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentCapture": {
+        "title": "RecordOrderPaymentCapture",
+        "type": "object",
+        "properties": {
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "orderId": {
+            "title": "Id",
+            "type": "string"
+          },
+          "paymentId": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "description": "Records that the customer was charged for the order.",
+        "examples": [
+          {
+            "capturedAt": "2015-07-20T15:49:04-07:00",
+            "orderId": "string",
+            "paymentId": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentFailure": {
+        "title": "RecordOrderPaymentFailure",
+        "type": "object",
+        "properties": {
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "failedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "orderId": {
+            "title": "Id",
+            "type": "string"
+          },
+          "paymentId": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "description": "Records that the order\u0027s payment failed.",
+        "examples": [
+          {
+            "dueAt": "2015-07-20T15:49:04-07:00",
+            "failedAt": "2015-07-20T15:49:04-07:00",
+            "orderId": "string",
+            "paymentId": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderShipmentFailure": {
+        "title": "RecordOrderShipmentFailure",
+        "type": "object",
+        "properties": {
+          "failedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "orderId": {
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "CancellationReason",
+            "type": "string",
+            "enum": [
+              "ProductWasOutOfStock",
+              "CouldNotShip",
+              "PaymentFailed",
+              "Requested"
+            ]
+          }
+        },
+        "description": "Records that the order\u0027s products cannot ship, and why.",
+        "examples": [
+          {
+            "failedAt": "2015-07-20T15:49:04-07:00",
+            "orderId": "string",
+            "reason": "ProductWasOutOfStock"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderStockReservation": {
+        "title": "RecordOrderStockReservation",
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "title": "Id",
+            "type": "string"
+          },
+          "reservedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shipmentId": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "description": "Records that the warehouse set aside the order\u0027s products.",
+        "examples": [
+          {
+            "orderId": "string",
+            "reservedAt": "2015-07-20T15:49:04-07:00",
+            "shipmentId": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment": {
+        "title": "AuthorizePayment",
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentId": {
+            "title": "Id",
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "string"
+          },
+          "timesOutAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "Asks for a payment of the amount. The payment waits until the customer authorizes it on the payment provider\u0027s page.",
+        "examples": [
+          {
+            "amount": 1.1,
+            "now": "2015-07-20T15:49:04-07:00",
+            "paymentId": "string",
+            "referenceId": "string",
+            "timesOutAt": "2015-07-20T15:49:04-07:00"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment": {
+        "title": "CancelPayment",
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentId": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "description": "Cancels an authorized payment before the customer is charged.",
+        "examples": [
+          {
+            "now": "2015-07-20T15:49:04-07:00",
+            "paymentId": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.payments.PaymentCommand.CapturePayment": {
+        "title": "CapturePayment",
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentId": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "description": "Asks to charge the customer the authorized amount.",
+        "examples": [
+          {
+            "now": "2015-07-20T15:49:04-07:00",
+            "paymentId": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentAuthorized": {
+        "title": "PaymentAuthorized",
+        "type": "object",
+        "properties": {
+          "authorizedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentId": {
+            "title": "Id",
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "string"
+          }
+        },
+        "description": "The payment is authorized: the payment provider keeps the amount for the requester. The customer is not charged yet.",
+        "examples": [
+          {
+            "authorizedAt": "2015-07-20T15:49:04-07:00",
+            "paymentId": "string",
+            "referenceId": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentCaptured": {
+        "title": "PaymentCaptured",
+        "type": "object",
+        "properties": {
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentId": {
+            "title": "Id",
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "string"
+          }
+        },
+        "description": "The customer was charged.",
+        "examples": [
+          {
+            "capturedAt": "2015-07-20T15:49:04-07:00",
+            "paymentId": "string",
+            "referenceId": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed": {
+        "title": "PaymentFailed",
+        "type": "object",
+        "properties": {
+          "failedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentId": {
+            "title": "Id",
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "string"
+          }
+        },
+        "description": "The payment failed: the customer did not authorize it in time, the authorization ran out, or charging the customer failed.",
+        "examples": [
+          {
+            "failedAt": "2015-07-20T15:49:04-07:00",
+            "paymentId": "string",
+            "referenceId": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.shipments.Shipment.ProductItem": {
+        "title": "ProductItem",
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "examples": [
+          {
+            "productId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "quantity": 0
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock": {
+        "title": "ReleaseStock",
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shipmentId": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "description": "Puts the products that are set aside back on sale.",
+        "examples": [
+          {
+            "now": "2015-07-20T15:49:04-07:00",
+            "shipmentId": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.shipments.ShipmentCommand.RequestFulfillment": {
+        "title": "RequestFulfillment",
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shipmentId": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "description": "Asks the fulfillment service to pick, pack and send the products that are set aside.",
+        "examples": [
+          {
+            "now": "2015-07-20T15:49:04-07:00",
+            "shipmentId": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReserveStock": {
+        "title": "ReserveStock",
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "productItems": {
+            "title": "ProductItem[]",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.Shipment.ProductItem"
+            }
+          },
+          "productsAvailable": {
+            "type": "boolean"
+          },
+          "referenceId": {
+            "type": "string"
+          }
+        },
+        "description": "Asks the warehouse to set aside the products, so that nobody else can buy them.",
+        "examples": [
+          {
+            "now": "2015-07-20T15:49:04-07:00",
+            "productItems": [
+              {
+                "productId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                "quantity": 0
+              }
+            ],
+            "productsAvailable": true,
+            "referenceId": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.PackageWasSent": {
+        "title": "PackageWasSent",
+        "type": "object",
+        "properties": {
+          "carrier": {
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shipmentId": {
+            "title": "Id",
+            "type": "string"
+          },
+          "trackingNumber": {
+            "type": "string"
+          }
+        },
+        "description": "The package left the warehouse. It carries the carrier and the tracking number.",
+        "examples": [
+          {
+            "carrier": "string",
+            "referenceId": "string",
+            "sentAt": "2015-07-20T15:49:04-07:00",
+            "shipmentId": "string",
+            "trackingNumber": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed": {
+        "title": "ShipmentFailed",
+        "type": "object",
+        "properties": {
+          "failedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string",
+            "enum": [
+              "ProductsOutOfStock",
+              "FulfillmentRejected"
+            ]
+          },
+          "referenceId": {
+            "type": "string"
+          },
+          "shipmentId": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "description": "The products cannot ship. The reason tells if they are out of stock or the fulfillment service rejected the request.",
+        "examples": [
+          {
+            "failedAt": "2015-07-20T15:49:04-07:00",
+            "reason": "ProductsOutOfStock",
+            "referenceId": "string",
+            "shipmentId": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.StockReserved": {
+        "title": "StockReserved",
+        "type": "object",
+        "properties": {
+          "referenceId": {
+            "type": "string"
+          },
+          "reservedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shipmentId": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "description": "The warehouse set aside the products for the requester.",
+        "examples": [
+          {
+            "referenceId": "string",
+            "reservedAt": "2015-07-20T15:49:04-07:00",
+            "shipmentId": "string"
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.shoppingcarts.external.ShoppingCartExternalEvent.ShoppingCartCheckedOut": {
+        "title": "ShoppingCartCheckedOut",
+        "type": "object",
+        "properties": {
+          "cartId": {
+            "title": "Id",
+            "type": "string"
+          },
+          "checkedOutAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productItems": {
+            "title": "PricedProductItem[]",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/io.eventdriven.ecommerce.shoppingcarts.productitems.PricedProductItem"
+            }
+          },
+          "totalPrice": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "The customer checked out the shopping cart. It carries the customer, the products, their prices and the total.",
+        "examples": [
+          {
+            "cartId": "string",
+            "checkedOutAt": "2015-07-20T15:49:04-07:00",
+            "customerId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "productItems": [
+              {
+                "productItem": {
+                  "productId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                  "quantity": 0
+                },
+                "unitPrice": 1.1
+              }
+            ],
+            "totalPrice": 1.1
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.shoppingcarts.productitems.PricedProductItem": {
+        "title": "PricedProductItem",
+        "type": "object",
+        "properties": {
+          "productItem": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shoppingcarts.productitems.ProductItem"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "examples": [
+          {
+            "productItem": {
+              "productId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+              "quantity": 0
+            },
+            "unitPrice": 1.1
+          }
+        ]
+      },
+      "io.eventdriven.ecommerce.shoppingcarts.productitems.ProductItem": {
+        "title": "ProductItem",
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "examples": [
+          {
+            "productId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+            "quantity": 0
+          }
+        ]
+      }
+    },
+    "messages": {
+      "io.eventdriven.ecommerce.orders.OrderCommand.CloseUnpaidOrder": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.orders.OrderCommand.CloseUnpaidOrder"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.orders.OrderCommand.CloseUnpaidOrder",
+        "title": "CloseUnpaidOrder",
+        "description": "Closes an order that is still unpaid at its due date. An order that was not sent is canceled. An order that was sent is closed as unpaid.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command"
+      },
+      "io.eventdriven.ecommerce.orders.OrderCommand.PlaceOrder": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.orders.OrderCommand.PlaceOrder"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.orders.OrderCommand.PlaceOrder",
+        "title": "PlaceOrder",
+        "description": "Places an order for the products of a checked-out shopping cart, at the prices of the checkout.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command"
+      },
+      "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPackageSent": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPackageSent"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPackageSent",
+        "title": "RecordOrderPackageSent",
+        "description": "Records that the package left the warehouse, with the carrier and the tracking number.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command"
+      },
+      "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentAuthorization": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentAuthorization"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentAuthorization",
+        "title": "RecordOrderPaymentAuthorization",
+        "description": "Records that the order\u0027s payment is authorized. The customer is not charged yet.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command"
+      },
+      "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentCapture": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentCapture"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentCapture",
+        "title": "RecordOrderPaymentCapture",
+        "description": "Records that the customer was charged for the order.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command"
+      },
+      "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentFailure": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentFailure"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentFailure",
+        "title": "RecordOrderPaymentFailure",
+        "description": "Records that the order\u0027s payment failed.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command"
+      },
+      "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderShipmentFailure": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderShipmentFailure"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderShipmentFailure",
+        "title": "RecordOrderShipmentFailure",
+        "description": "Records that the order\u0027s products cannot ship, and why.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command"
+      },
+      "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderStockReservation": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderStockReservation"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderStockReservation",
+        "title": "RecordOrderStockReservation",
+        "description": "Records that the warehouse set aside the order\u0027s products.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command"
+      },
+      "io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment",
+        "title": "AuthorizePayment",
+        "description": "Asks for a payment of the amount. The payment waits until the customer authorizes it on the payment provider\u0027s page.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command"
+      },
+      "io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment",
+        "title": "CancelPayment",
+        "description": "Cancels an authorized payment before the customer is charged.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command"
+      },
+      "io.eventdriven.ecommerce.payments.PaymentCommand.CapturePayment": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.PaymentCommand.CapturePayment"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.payments.PaymentCommand.CapturePayment",
+        "title": "CapturePayment",
+        "description": "Asks to charge the customer the authorized amount.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command"
+      },
+      "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentAuthorized": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentAuthorized"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentAuthorized",
+        "title": "PaymentAuthorized",
+        "description": "The payment is authorized: the payment provider keeps the amount for the requester. The customer is not charged yet.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "event"
+      },
+      "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentCaptured": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentCaptured"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentCaptured",
+        "title": "PaymentCaptured",
+        "description": "The customer was charged.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "event"
+      },
+      "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed",
+        "title": "PaymentFailed",
+        "description": "The payment failed: the customer did not authorize it in time, the authorization ran out, or charging the customer failed.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "event"
+      },
+      "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock",
+        "title": "ReleaseStock",
+        "description": "Puts the products that are set aside back on sale.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command"
+      },
+      "io.eventdriven.ecommerce.shipments.ShipmentCommand.RequestFulfillment": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.ShipmentCommand.RequestFulfillment"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.shipments.ShipmentCommand.RequestFulfillment",
+        "title": "RequestFulfillment",
+        "description": "Asks the fulfillment service to pick, pack and send the products that are set aside.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command"
+      },
+      "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReserveStock": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.ShipmentCommand.ReserveStock"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReserveStock",
+        "title": "ReserveStock",
+        "description": "Asks the warehouse to set aside the products, so that nobody else can buy them.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command"
+      },
+      "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.PackageWasSent": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.PackageWasSent"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.PackageWasSent",
+        "title": "PackageWasSent",
+        "description": "The package left the warehouse. It carries the carrier and the tracking number.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "event"
+      },
+      "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed",
+        "title": "ShipmentFailed",
+        "description": "The products cannot ship. The reason tells if they are out of stock or the fulfillment service rejected the request.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "event"
+      },
+      "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.StockReserved": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.StockReserved"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.StockReserved",
+        "title": "StockReserved",
+        "description": "The warehouse set aside the products for the requester.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "event"
+      },
+      "io.eventdriven.ecommerce.shoppingcarts.external.ShoppingCartExternalEvent.ShoppingCartCheckedOut": {
+        "headers": {
+          "$ref": "#/components/schemas/HeadersNotDocumented"
+        },
+        "payload": {
+          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
+          "schema": {
+            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shoppingcarts.external.ShoppingCartExternalEvent.ShoppingCartCheckedOut"
+          }
+        },
+        "name": "io.eventdriven.ecommerce.shoppingcarts.external.ShoppingCartExternalEvent.ShoppingCartCheckedOut",
+        "title": "ShoppingCartCheckedOut",
+        "description": "The customer checked out the shopping cart. It carries the customer, the products, their prices and the total.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "event"
+      }
+    }
+  },
+  "operations": {
+    "orders-internal_receive_closeUnpaidOrder": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/orders-internal"
+      },
+      "title": "orders-internal_receive",
+      "description": "Closes the order if it is still unpaid at its due date.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-internal/messages/io.eventdriven.ecommerce.orders.OrderCommand.CloseUnpaidOrder"
+        }
+      ]
+    },
+    "orders-internal_receive_placeOrder": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/orders-internal"
+      },
+      "title": "orders-internal_receive",
+      "description": "Places the order.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-internal/messages/io.eventdriven.ecommerce.orders.OrderCommand.PlaceOrder"
+        }
+      ]
+    },
+    "orders-internal_receive_recordOrderPackageSent": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/orders-internal"
+      },
+      "title": "orders-internal_receive",
+      "description": "Records that the package was sent. Then the shop charges the customer.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-internal/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPackageSent"
+        }
+      ]
+    },
+    "orders-internal_receive_recordOrderPaymentAuthorization": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/orders-internal"
+      },
+      "title": "orders-internal_receive",
+      "description": "Records that the payment is authorized. If the products are set aside too, the order is confirmed.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-internal/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentAuthorization"
+        }
+      ]
+    },
+    "orders-internal_receive_recordOrderPaymentCapture": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/orders-internal"
+      },
+      "title": "orders-internal_receive",
+      "description": "Records that the customer was charged. If the package was sent, the order is completed.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-internal/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentCapture"
+        }
+      ]
+    },
+    "orders-internal_receive_recordOrderPaymentFailure": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/orders-internal"
+      },
+      "title": "orders-internal_receive",
+      "description": "Records that the payment failed. The order waits for the customer to pay again, until its due date.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-internal/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentFailure"
+        }
+      ]
+    },
+    "orders-internal_receive_recordOrderShipmentFailure": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/orders-internal"
+      },
+      "title": "orders-internal_receive",
+      "description": "Records that the products cannot ship. The order is canceled when the payment has answered.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-internal/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderShipmentFailure"
+        }
+      ]
+    },
+    "orders-internal_receive_recordOrderStockReservation": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/orders-internal"
+      },
+      "title": "orders-internal_receive",
+      "description": "Records that the products are set aside. If the payment is authorized too, the order is confirmed.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-internal/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderStockReservation"
+        }
+      ]
+    },
+    "orders-internal_send_onPackageWasSent": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/orders-internal"
+      },
+      "title": "orders-internal_send",
+      "description": "Records on the order that the package was sent.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-internal/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPackageSent"
+        }
+      ]
+    },
+    "orders-internal_send_onPaymentAuthorized": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/orders-internal"
+      },
+      "title": "orders-internal_send",
+      "description": "Records on the order that the payment is authorized.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-internal/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentAuthorization"
+        }
+      ]
+    },
+    "orders-internal_send_onPaymentCaptured": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/orders-internal"
+      },
+      "title": "orders-internal_send",
+      "description": "Records on the order that the customer was charged.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-internal/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentCapture"
+        }
+      ]
+    },
+    "orders-internal_send_onPaymentFailed": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/orders-internal"
+      },
+      "title": "orders-internal_send",
+      "description": "Records on the order that the payment failed.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-internal/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderPaymentFailure"
+        }
+      ]
+    },
+    "orders-internal_send_onShipmentFailed": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/orders-internal"
+      },
+      "title": "orders-internal_send",
+      "description": "Records on the order that the products cannot ship.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-internal/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderShipmentFailure"
+        }
+      ]
+    },
+    "orders-internal_send_onShoppingCartCheckedOut": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/orders-internal"
+      },
+      "title": "orders-internal_send",
+      "description": "Places an order for the checked-out shopping cart.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-internal/messages/io.eventdriven.ecommerce.orders.OrderCommand.PlaceOrder"
+        }
+      ]
+    },
+    "orders-internal_send_onStockReserved": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/orders-internal"
+      },
+      "title": "orders-internal_send",
+      "description": "Records on the order that the products are set aside.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-internal/messages/io.eventdriven.ecommerce.orders.OrderCommand.RecordOrderStockReservation"
+        }
+      ]
+    },
+    "orders-payments-responses_receive_onPaymentAuthorized": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/orders-payments-responses"
+      },
+      "title": "orders-payments-responses_receive",
+      "description": "Passes the authorized payment on to the order.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-payments-responses/messages/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentAuthorized"
+        }
+      ]
+    },
+    "orders-payments-responses_receive_onPaymentCaptured": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/orders-payments-responses"
+      },
+      "title": "orders-payments-responses_receive",
+      "description": "Passes the charge on to the order.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-payments-responses/messages/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentCaptured"
+        }
+      ]
+    },
+    "orders-payments-responses_receive_onPaymentFailed": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/orders-payments-responses"
+      },
+      "title": "orders-payments-responses_receive",
+      "description": "Passes the failed payment on to the order.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-payments-responses/messages/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed"
+        }
+      ]
+    },
+    "orders-shipments-responses_receive_onPackageWasSent": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/orders-shipments-responses"
+      },
+      "title": "orders-shipments-responses_receive",
+      "description": "Passes the sent package on to the order.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-shipments-responses/messages/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.PackageWasSent"
+        }
+      ]
+    },
+    "orders-shipments-responses_receive_onShipmentFailed": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/orders-shipments-responses"
+      },
+      "title": "orders-shipments-responses_receive",
+      "description": "Passes the failed shipment on to the order.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-shipments-responses/messages/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed"
+        }
+      ]
+    },
+    "orders-shipments-responses_receive_onStockReserved": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/orders-shipments-responses"
+      },
+      "title": "orders-shipments-responses_receive",
+      "description": "Passes the products that are set aside on to the order.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-shipments-responses/messages/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.StockReserved"
+        }
+      ]
+    },
+    "orders-shopping_carts-external_receive_onShoppingCartCheckedOut": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/orders-shopping_carts-external"
+      },
+      "title": "orders-shopping_carts-external_receive",
+      "description": "Starts an order for the checked-out shopping cart.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/orders-shopping_carts-external/messages/io.eventdriven.ecommerce.shoppingcarts.external.ShoppingCartExternalEvent.ShoppingCartCheckedOut"
+        }
+      ]
+    },
+    "payments-requests_send_onOrderCanceled": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/payments-requests"
+      },
+      "title": "payments-requests_send",
+      "description": "Cancels the authorized payment when the order is canceled.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/payments-requests/messages/io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment"
+        }
+      ]
+    },
+    "payments-requests_send_onOrderPaymentDue": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/payments-requests"
+      },
+      "title": "payments-requests_send",
+      "description": "Asks to charge the customer when the package was sent.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/payments-requests/messages/io.eventdriven.ecommerce.payments.PaymentCommand.CapturePayment"
+        }
+      ]
+    },
+    "payments-requests_send_onOrderPaymentReleaseRequested": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/payments-requests"
+      },
+      "title": "payments-requests_send",
+      "description": "Cancels a payment that the customer authorized after the order was canceled.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/payments-requests/messages/io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment"
+        }
+      ]
+    },
+    "payments-requests_send_onOrderPaymentRetried": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/payments-requests"
+      },
+      "title": "payments-requests_send",
+      "description": "Asks for the order\u0027s payment when the order is placed, and again when the customer retries a failed payment.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/payments-requests/messages/io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment"
+        }
+      ]
+    },
+    "payments-requests_send_onOrderPlaced": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/payments-requests"
+      },
+      "title": "payments-requests_send",
+      "description": "Asks for the order\u0027s payment when the order is placed, and again when the customer retries a failed payment.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/payments-requests/messages/io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment"
+        }
+      ]
+    },
+    "shipments-requests_send_onOrderCanceled": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/shipments-requests"
+      },
+      "title": "shipments-requests_send",
+      "description": "Puts the products back on sale when the order is canceled.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/shipments-requests/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock"
+        }
+      ]
+    },
+    "shipments-requests_send_onOrderConfirmed": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/shipments-requests"
+      },
+      "title": "shipments-requests_send",
+      "description": "Asks the warehouse to send the products when the order is confirmed.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/shipments-requests/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.RequestFulfillment"
+        }
+      ]
+    },
+    "shipments-requests_send_onOrderPlaced": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/shipments-requests"
+      },
+      "title": "shipments-requests_send",
+      "description": "Asks the warehouse to set aside the order\u0027s products when the order is placed.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/shipments-requests/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.ReserveStock"
+        }
+      ]
+    },
+    "shipments-requests_send_onOrderStockReleaseRequested": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/shipments-requests"
+      },
+      "title": "shipments-requests_send",
+      "description": "Puts back on sale the products reserved after the order was canceled.",
+      "bindings": {
+        "x-in-memory": {}
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/shipments-requests/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock"
+        }
+      ]
+    }
+  }
+}
