@@ -8,7 +8,9 @@ public record ProductItem(
     public static ProductItem From(Guid? productId, int? quantity)
     {
         if (!productId.HasValue)
+        {
             throw new ArgumentNullException(nameof(productId));
+        }
 
         return quantity switch
         {

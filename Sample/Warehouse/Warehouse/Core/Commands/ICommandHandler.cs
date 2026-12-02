@@ -5,7 +5,7 @@ namespace Warehouse.Core.Commands;
 
 public interface ICommandHandler<in T>
 {
-    public Task Handle(T command, CancellationToken token);
+    Task Handle(T command, CancellationToken token);
 }
 
 public static class CommandHandlerConfiguration

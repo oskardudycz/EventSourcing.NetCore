@@ -1,8 +1,8 @@
 using Marten;
 
-namespace PointOfSales.CashierShifts;
+using static PointOfSales.CashierShifts.CashierShiftEvent;
 
-using static CashierShiftEvent;
+namespace PointOfSales.CashierShifts;
 
 public static class LastCashierShiftLocator
 {

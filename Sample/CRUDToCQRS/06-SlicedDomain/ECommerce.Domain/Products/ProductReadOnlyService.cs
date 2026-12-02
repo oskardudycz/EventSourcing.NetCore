@@ -1,10 +1,10 @@
 using ECommerce.Domain.Products.GettingById;
 using ECommerce.Domain.Products.GettingProducts;
 
-namespace ECommerce.Domain.Products;
+using static ECommerce.Domain.Products.GettingById.GetProductByIdHandler;
+using static ECommerce.Domain.Products.GettingProducts.GetProductsHandler;
 
-using static GetProductByIdHandler;
-using static GetProductsHandler;
+namespace ECommerce.Domain.Products;
 
 public class ProductReadOnlyService(IQueryable<Product> products)
 {

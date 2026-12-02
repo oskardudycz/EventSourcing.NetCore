@@ -4,9 +4,9 @@ using ProjectManagement.Api.Core.Users;
 using ProjectManagement.Scenarios.WorkspaceCreation;
 using ProjectManagement.Workspaces;
 
-namespace ProjectManagement.Api.Controllers;
+using static ProjectManagement.Api.Core.Users.UserIdProvider;
 
-using static UserIdProvider;
+namespace ProjectManagement.Api.Controllers;
 
 [ApiController]
 [Route("[controller]")]

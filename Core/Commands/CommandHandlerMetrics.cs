@@ -62,7 +62,9 @@ public class CommandHandlerMetrics: IDisposable
         }
 
         if (!eventHandlingDuration.Enabled)
+        {
             return;
+        }
 
         var elapsed = timeProvider.GetElapsedTime(startingTimestamp);
 

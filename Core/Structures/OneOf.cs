@@ -41,13 +41,19 @@ public class OneOf<T1, T2, T3>
     )
     {
         if (First.IsPresent)
+        {
             return mapT1(First.GetOrThrow());
+        }
 
         if (Second.IsPresent)
+        {
             return mapT2(Second.GetOrThrow());
+        }
 
         if (Third.IsPresent)
+        {
             return mapT3(Third.GetOrThrow());
+        }
 
         throw new Exception("That should never happen!");
     }

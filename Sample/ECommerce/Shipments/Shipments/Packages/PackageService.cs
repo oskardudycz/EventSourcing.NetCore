@@ -9,9 +9,9 @@ namespace Shipments.Packages;
 
 public interface IPackageService
 {
-    public Task<Package> SendPackage(SendPackage request, CancellationToken cancellationToken = default);
-    public Task DeliverPackage(DeliverPackage request, CancellationToken cancellationToken = default);
-    public Task<Package> GetById(Guid id, CancellationToken ct);
+    Task<Package> SendPackage(SendPackage request, CancellationToken cancellationToken = default);
+    Task DeliverPackage(DeliverPackage request, CancellationToken cancellationToken = default);
+    Task<Package> GetById(Guid id, CancellationToken ct);
 }
 
 internal class PackageService(
@@ -39,10 +39,14 @@ internal class PackageService(
     public async Task<Package> SendPackage(SendPackage request, CancellationToken cancellationToken = default)
     {
         if (request == null)
+        {
             throw new ArgumentNullException(nameof(request));
+        }
 
         if (request.ProductItems?.Count == 0)
+        {
             throw new ArgumentException("It's not possible to send package with empty product items");
+        }
 
         if (!productAvailabilityService.IsEnoughOf(request.ProductItems!.ToArray()))
         {

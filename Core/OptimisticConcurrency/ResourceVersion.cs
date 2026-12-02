@@ -2,8 +2,8 @@ namespace Core.OptimisticConcurrency;
 
 public interface IExpectedResourceVersionProvider
 {
-    public string? Value { get; }
-    public bool TrySet(string value);
+    string? Value { get; }
+    bool TrySet(string value);
 }
 
 public class ExpectedResourceVersionProvider: IExpectedResourceVersionProvider
@@ -13,7 +13,9 @@ public class ExpectedResourceVersionProvider: IExpectedResourceVersionProvider
     public bool TrySet(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
+        {
             return false;
+        }
 
         Value = value;
         return true;
@@ -22,9 +24,9 @@ public class ExpectedResourceVersionProvider: IExpectedResourceVersionProvider
 
 public interface INextResourceVersionProvider
 {
-    public string? Value { get; }
+    string? Value { get; }
 
-    public bool TrySet(string value);
+    bool TrySet(string value);
 }
 
 public class NextResourceVersionProvider: INextResourceVersionProvider
@@ -34,7 +36,9 @@ public class NextResourceVersionProvider: INextResourceVersionProvider
     public bool TrySet(string newValue)
     {
         if (string.IsNullOrWhiteSpace(newValue))
+        {
             return false;
+        }
 
         Value = newValue;
         return true;

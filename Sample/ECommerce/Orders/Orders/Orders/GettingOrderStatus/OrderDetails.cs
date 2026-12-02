@@ -3,9 +3,9 @@ using JasperFx.Events;
 using Marten.Events.Aggregation;
 using Orders.Products;
 
-namespace Orders.Orders.GettingOrderStatus;
+using static Orders.Orders.OrderEvent;
 
-using static OrderEvent;
+namespace Orders.Orders.GettingOrderStatus;
 
 public class OrderDetails
 {

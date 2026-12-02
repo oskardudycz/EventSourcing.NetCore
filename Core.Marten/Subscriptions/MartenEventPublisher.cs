@@ -73,7 +73,9 @@ public class MartenEventPublisher(
         try
         {
             if (headers!.TryGetValue(key, out var value) != true)
+            {
                 return [];
+            }
 
             var stringValue = value.ToString();
 

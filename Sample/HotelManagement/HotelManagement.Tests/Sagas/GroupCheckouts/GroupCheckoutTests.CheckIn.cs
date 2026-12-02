@@ -11,7 +11,7 @@ public partial class GroupCheckoutTests
     {
         var guestStaysIds = new[] { Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7() };
 
-        Spec.Given()
+        spec.Given()
             .When(_ => GroupCheckout.Initiate(groupCheckoutId, clerkId, guestStaysIds, now))
             .Then(new GroupCheckoutInitiated(groupCheckoutId, clerkId, guestStaysIds, now));
     }

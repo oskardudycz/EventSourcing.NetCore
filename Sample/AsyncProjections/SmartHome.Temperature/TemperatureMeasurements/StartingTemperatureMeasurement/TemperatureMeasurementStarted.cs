@@ -17,7 +17,9 @@ public class TemperatureMeasurementStarted
     public static TemperatureMeasurementStarted Create(Guid measurementId)
     {
         if (measurementId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(measurementId));
+        }
 
         return new TemperatureMeasurementStarted(measurementId, DateTimeOffset.UtcNow);
     }

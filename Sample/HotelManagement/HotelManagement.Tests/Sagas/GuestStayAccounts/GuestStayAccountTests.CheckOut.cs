@@ -2,9 +2,9 @@ using HotelManagement.Sagas.GuestStayAccounts;
 using Ogooreck.BusinessLogic;
 using Xunit;
 
-namespace HotelManagement.Tests.Sagas.GuestStayAccounts;
+using static HotelManagement.Sagas.GuestStayAccounts.GuestCheckoutFailed;
 
-using static GuestCheckoutFailed;
+namespace HotelManagement.Tests.Sagas.GuestStayAccounts;
 
 public partial class GuestStayAccountTests
 {
@@ -12,13 +12,13 @@ public partial class GuestStayAccountTests
 
     [Fact]
     public void GivenNonExistingGuestStayAccount_WhenCheckOut_ThenFails() =>
-        Spec.Given()
+        spec.Given()
             .When(state => state.CheckOut(now, groupCheckoutId).FlatMap())
             .Then(new GuestCheckoutFailed(Guid.Empty, FailureReason.NotOpened, now, groupCheckoutId));
 
     [Fact]
     public void GivenCheckedInGuestStayAccount_WhenCheckOut_ThenSucceeds() =>
-        Spec.Given(new GuestCheckedIn(guestStayAccountId, faker.Date.RecentOffset()))
+        spec.Given(new GuestCheckedIn(guestStayAccountId, faker.Date.RecentOffset()))
             .When(state => state.CheckOut(now, groupCheckoutId).FlatMap())
             .Then(new GuestCheckedOut(guestStayAccountId, now, groupCheckoutId));
 
@@ -27,7 +27,7 @@ public partial class GuestStayAccountTests
     {
         var checkedInDate = faker.Date.RecentOffset();
 
-        Spec.Given(
+        spec.Given(
                 new GuestCheckedIn(guestStayAccountId, faker.Date.RecentOffset()),
                 new ChargeRecorded(guestStayAccountId, faker.Random.Decimal(0.1M),
                     faker.Date.RecentOffset(refDate: checkedInDate))
@@ -41,7 +41,7 @@ public partial class GuestStayAccountTests
     {
         var checkedInDate = faker.Date.RecentOffset();
 
-        Spec.Given(
+        spec.Given(
                 new GuestCheckedIn(guestStayAccountId, faker.Date.RecentOffset()),
                 new PaymentRecorded(guestStayAccountId, faker.Random.Decimal(0.1M),
                     faker.Date.RecentOffset(refDate: checkedInDate))
@@ -56,7 +56,7 @@ public partial class GuestStayAccountTests
         var settledAmount = faker.Random.Decimal(0.1M);
         var checkedInDate = faker.Date.RecentOffset();
 
-        Spec.Given(
+        spec.Given(
                 new GuestCheckedIn(guestStayAccountId, faker.Date.RecentOffset()),
                 new ChargeRecorded(guestStayAccountId, settledAmount, faker.Date.RecentOffset(refDate: checkedInDate)),
                 new PaymentRecorded(guestStayAccountId, settledAmount, faker.Date.RecentOffset(refDate: checkedInDate))
@@ -71,7 +71,7 @@ public partial class GuestStayAccountTests
         var chargeAmount = faker.Random.Decimal(0.1M);
         var checkedInDate = faker.Date.RecentOffset();
 
-        Spec.Given(
+        spec.Given(
                 new GuestCheckedIn(guestStayAccountId, faker.Date.RecentOffset()),
                 new ChargeRecorded(guestStayAccountId, chargeAmount, faker.Date.RecentOffset(refDate: checkedInDate)),
                 new PaymentRecorded(guestStayAccountId, faker.Random.Decimal(chargeAmount),
@@ -86,7 +86,7 @@ public partial class GuestStayAccountTests
     {
         var checkedInDate = faker.Date.RecentOffset();
 
-        Spec.Given(
+        spec.Given(
                 new GuestCheckedIn(guestStayAccountId, faker.Date.RecentOffset()),
                 new GuestCheckedOut(guestStayAccountId, faker.Date.RecentOffset(refDate: checkedInDate))
             )
@@ -100,7 +100,7 @@ public partial class GuestStayAccountTests
         var settledAmount = faker.Random.Decimal(0.1M);
         var checkedInDate = faker.Date.RecentOffset();
 
-        Spec.Given(
+        spec.Given(
                 new GuestCheckedIn(guestStayAccountId, faker.Date.RecentOffset()),
                 new ChargeRecorded(guestStayAccountId, settledAmount, faker.Date.RecentOffset(refDate: checkedInDate)),
                 new PaymentRecorded(guestStayAccountId, settledAmount, faker.Date.RecentOffset(refDate: checkedInDate)),

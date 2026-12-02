@@ -37,7 +37,9 @@ public class PostgresContainerFixture: IAsyncLifetime
         DataSource = new NpgsqlDataSourceBuilder(ConnectionString).Build();
 
         foreach (var variable in connectionStringVariables)
+        {
             Environment.SetEnvironmentVariable(variable, ConnectionString);
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -45,6 +47,8 @@ public class PostgresContainerFixture: IAsyncLifetime
         await DataSource.DisposeAsync().ConfigureAwait(false);
 
         if (container != null)
+        {
             await container.DisposeAsync().ConfigureAwait(false);
+        }
     }
 }

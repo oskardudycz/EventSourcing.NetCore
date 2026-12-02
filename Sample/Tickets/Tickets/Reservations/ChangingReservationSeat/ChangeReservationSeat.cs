@@ -11,9 +11,14 @@ public record ChangeReservationSeat(
     public static ChangeReservationSeat Create(Guid? reservationId, Guid? seatId)
     {
         if (!reservationId.HasValue)
+        {
             throw new ArgumentNullException(nameof(reservationId));
+        }
+
         if (!seatId.HasValue)
+        {
             throw new ArgumentNullException(nameof(seatId));
+        }
 
         return new ChangeReservationSeat(
             reservationId.Value,

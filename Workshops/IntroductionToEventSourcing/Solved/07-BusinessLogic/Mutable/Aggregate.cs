@@ -2,9 +2,9 @@ namespace IntroductionToEventSourcing.BusinessLogic.Mutable;
 
 public interface IAggregate
 {
-    public void Evolve(object @event);
+    void Evolve(object @event);
 
-    public object[] DequeueUncommittedEvents();
+    object[] DequeueUncommittedEvents();
 }
 
 public abstract class Aggregate<TEvent>: IAggregate

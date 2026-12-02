@@ -2,9 +2,9 @@ namespace EventStoreBasics;
 
 public interface IProjection
 {
-    public Type[] Handles { get; }
+    Type[] Handles { get; }
 
-    public void Handle(object @event);
+    void Handle(object @event);
 }
 
 public abstract class Projection: IProjection

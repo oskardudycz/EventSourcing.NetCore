@@ -35,7 +35,9 @@ public static class TelemetryPropagator
     public static PropagationContext? Propagate<T>(this Activity? activity, T carrier, Action<T, string, string> setter)
     {
         if (activity?.Context == null)
+        {
             return null;
+        }
 
         var propagationContext = new PropagationContext(activity.Context, Baggage.Current);
         propagationContext.Inject(carrier, setter);
@@ -47,7 +49,9 @@ public static class TelemetryPropagator
     {
         var activityContext = (activity ?? Activity.Current)?.Context;
         if (!activityContext.HasValue)
+        {
             return null;
+        }
 
         return new PropagationContext(activityContext.Value, Baggage.Current);
     }

@@ -4,5 +4,5 @@ namespace ECommerce.Pricing.ProductPricing;
 
 public interface IProductPriceCalculator
 {
-    public PricedProductItem Calculate(ProductItem productItem);
+    PricedProductItem Calculate(ProductItem productItem);
 }

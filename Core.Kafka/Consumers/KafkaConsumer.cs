@@ -81,9 +81,11 @@ public class KafkaConsumer: IExternalEventConsumer
                 logger.LogWarning("Couldn't deserialize event of type: {EventType}", message.Message.Key);
 
                 if (!config.IgnoreDeserializationErrors)
+                {
                     throw new InvalidOperationException(
                         $"Unable to deserialize event {message.Message.Key}"
                     );
+                }
 
                 return;
             }

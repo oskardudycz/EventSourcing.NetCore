@@ -25,7 +25,9 @@ public class MartenExternalProjection<TEvent, TView>(
         var eventLogPosition = eventMetadata.LogPosition;
 
         if (entity.LastProcessedPosition >= eventLogPosition)
+        {
             return;
+        }
 
         entity.Apply(@event);
 

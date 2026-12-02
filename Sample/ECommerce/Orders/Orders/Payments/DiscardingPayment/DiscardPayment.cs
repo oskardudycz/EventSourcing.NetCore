@@ -10,7 +10,9 @@ public record DiscardPayment(
     public static DiscardPayment Create(Guid paymentId)
     {
         if (paymentId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(paymentId));
+        }
 
         return new DiscardPayment(paymentId, DiscardReason.OrderCancelled);
     }

@@ -15,7 +15,9 @@ internal class ShipmentsDbContextFactory: IDesignTimeDbContextFactory<ShipmentsD
         var optionsBuilder = new DbContextOptionsBuilder<ShipmentsDbContext>();
 
         if (optionsBuilder.IsConfigured)
+        {
             return new ShipmentsDbContext(optionsBuilder.Options);
+        }
 
         //Called by parameterless ctor Usually Migrations
         var environmentName = Environment.GetEnvironmentVariable("EnvironmentName") ?? "Development";

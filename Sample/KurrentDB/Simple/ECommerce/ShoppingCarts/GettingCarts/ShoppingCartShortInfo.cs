@@ -34,7 +34,9 @@ public class ShoppingCartShortInfoProjection
     public static void Handle(ShoppingCartShortInfo view, EventEnvelope<ProductItemAddedToShoppingCart> eventEnvelope)
     {
         if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
+        {
             return;
+        }
 
         var productItem = eventEnvelope.Data.ProductItem;
 
@@ -47,7 +49,9 @@ public class ShoppingCartShortInfoProjection
     public static void Handle(ShoppingCartShortInfo view, EventEnvelope<ProductItemRemovedFromShoppingCart> eventEnvelope)
     {
         if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
+        {
             return;
+        }
 
         var productItem = eventEnvelope.Data.ProductItem;
 
@@ -60,7 +64,9 @@ public class ShoppingCartShortInfoProjection
     public static void Handle(ShoppingCartShortInfo view, EventEnvelope<ShoppingCartConfirmed> eventEnvelope)
     {
         if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
+        {
             return;
+        }
 
         view.Status = ShoppingCartStatus.Confirmed;
         view.Version++;
@@ -70,7 +76,9 @@ public class ShoppingCartShortInfoProjection
     public static void Handle(ShoppingCartShortInfo view, EventEnvelope<ShoppingCartCanceled> eventEnvelope)
     {
         if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
+        {
             return;
+        }
 
         view.Status = ShoppingCartStatus.Canceled;
         view.Version++;

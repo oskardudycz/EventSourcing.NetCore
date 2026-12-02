@@ -22,11 +22,16 @@ public static class KurrentDBExtensions
         );
 
         if (await readResult.ReadState == ReadState.StreamNotFound)
+        {
             throw AggregateNotFoundException.For<TEntity>(id);
+        }
 
         var result = getDefault();
         await foreach (var @event in readResult)
+        {
             result = when(result, @event.Deserialize()!);
+        }
+
         return result;
     }
 
@@ -43,11 +48,16 @@ public static class KurrentDBExtensions
         );
 
         if (await readResult.ReadState == ReadState.StreamNotFound)
+        {
             return [];
+        }
 
         var result = new List<object>();
         await foreach (var @event in readResult)
+        {
             result.Add(@event.Deserialize()!);
+        }
+
         return result;
     }
 

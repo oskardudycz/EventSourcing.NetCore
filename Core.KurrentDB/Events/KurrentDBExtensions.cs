@@ -23,11 +23,16 @@ public static class KurrentDBExtensions
         );
 
         if (await readResult.ReadState.ConfigureAwait(false) == ReadState.StreamNotFound)
+        {
             return null;
+        }
 
         var result = ObjectFactory<TEntity>.GetDefaultOrUninitialized();
         await foreach (var @event in readResult)
+        {
             result = when(result, @event);
+        }
+
         return result;
     }
 
@@ -46,11 +51,16 @@ public static class KurrentDBExtensions
         );
 
         if (await readResult.ReadState.ConfigureAwait(false) == ReadState.StreamNotFound)
+        {
             throw AggregateNotFoundException.For<TEntity>(id);
+        }
 
         var result = getDefault();
         await foreach (var resolvedEvent in readResult)
+        {
             result = when(result, resolvedEvent.Deserialize()!);
+        }
+
         return result;
     }
 
@@ -67,11 +77,16 @@ public static class KurrentDBExtensions
         );
 
         if (await readResult.ReadState.ConfigureAwait(false) == ReadState.StreamNotFound)
+        {
             return [];
+        }
 
         var result = new List<object>();
         await foreach (var @event in readResult)
+        {
             result.Add(@event.Deserialize()!);
+        }
+
         return result;
     }
 
@@ -142,7 +157,9 @@ public static class KurrentDBExtensions
         }
 
         await foreach (var @event in result)
+        {
             return @event;
+        }
 
         return null;
     }
@@ -168,7 +185,9 @@ public static class KurrentDBExtensions
         ).ConfigureAwait(false);
 
         if (result is SuccessResult)
+        {
             return;
+        }
 
         await eventStore.SetStreamMetadataAsync(
             id,

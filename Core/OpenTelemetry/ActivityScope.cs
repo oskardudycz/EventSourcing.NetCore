@@ -2,31 +2,31 @@ namespace Core.OpenTelemetry;
 
 public interface IActivityScope
 {
-    public Activity? Start(string name) =>
+    Activity? Start(string name) =>
         Start(name, new StartActivityOptions());
 
-    public Activity? Start(string name, StartActivityOptions options);
+    Activity? Start(string name, StartActivityOptions options);
 
-    public Task Run(
+    Task Run(
         string name,
         Func<Activity?, CancellationToken, Task> run,
         CancellationToken ct
     ) => Run(name, run, new StartActivityOptions(), ct);
 
-    public Task Run(
+    Task Run(
         string name,
         Func<Activity?, CancellationToken, Task> run,
         StartActivityOptions options,
         CancellationToken ct
     );
 
-    public Task<TResult> Run<TResult>(
+    Task<TResult> Run<TResult>(
         string name,
         Func<Activity?, CancellationToken, Task<TResult>> run,
         CancellationToken ct
     ) => Run(name, run, new StartActivityOptions(), ct);
 
-    public Task<TResult> Run<TResult>(
+    Task<TResult> Run<TResult>(
         string name,
         Func<Activity?, CancellationToken, Task<TResult>> run,
         StartActivityOptions options,

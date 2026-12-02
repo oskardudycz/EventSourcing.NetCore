@@ -15,11 +15,10 @@ using Orders.Payments.FinalizingPayment;
 using Orders.Shipments.OutOfStockProduct;
 using Orders.Shipments.SendingPackage;
 using Orders.ShoppingCarts.FinalizingCart;
+using static Core.Events.TimeHasPassed;
+using static Orders.Orders.OrderEvent;
 
 namespace Orders.Orders;
-
-using static OrderEvent;
-using static TimeHasPassed;
 
 internal static class OrdersConfig
 {

@@ -3,10 +3,10 @@ using ECommerce.Domain.Products.CreatingProduct;
 using ECommerce.Domain.Products.UpdatingProduct;
 using ECommerce.Domain.Storage;
 
-namespace ECommerce.Domain.Products;
+using static ECommerce.Domain.Products.CreatingProduct.CreateProductHandler;
+using static ECommerce.Domain.Products.UpdatingProduct.UpdateProductHandler;
 
-using static CreateProductHandler;
-using static UpdateProductHandler;
+namespace ECommerce.Domain.Products;
 
 public class ProductService(ECommerceDbContext dbContext)
 {

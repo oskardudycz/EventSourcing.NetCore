@@ -17,18 +17,22 @@ public static class ResolveFromBatchHandler
             or IncidentStatus.ResolutionAcknowledgedByCustomer
             or IncidentStatus.Closed
            )
+        {
             return ([],
             [
                 new IncidentResolutionFailed(incident.Id, command.BatchId,
                     IncidentResolutionFailed.Reason.AlreadyResolved)
             ]);
+        }
 
         if (incident.HasOutstandingResponseToCustomer)
+        {
             return ([],
             [
                 new IncidentResolutionFailed(incident.Id, command.BatchId,
                     IncidentResolutionFailed.Reason.HasOutstandingResponseToCustomer)
             ]);
+        }
 
         return ([new IncidentResolved(incident.Id, command.Resolution, command.AgentId, now, command.BatchId)], []);
     }

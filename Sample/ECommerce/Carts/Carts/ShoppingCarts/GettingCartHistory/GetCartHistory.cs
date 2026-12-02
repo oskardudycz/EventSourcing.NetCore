@@ -13,9 +13,14 @@ public record GetCartHistory(
     public static GetCartHistory Create(Guid cartId, int pageNumber = 1, int pageSize = 20)
     {
         if (pageNumber <= 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(pageNumber));
+        }
+
         if (pageSize is <= 0 or > 100)
+        {
             throw new ArgumentOutOfRangeException(nameof(pageSize));
+        }
 
         return new GetCartHistory(cartId, pageNumber, pageSize);
     }

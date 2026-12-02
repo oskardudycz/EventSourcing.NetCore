@@ -15,9 +15,14 @@ public record SendPackage(
     )
     {
         if (orderId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(orderId));
+        }
+
         if (productItems.Count == 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(productItems.Count));
+        }
 
         return new SendPackage(orderId, productItems);
     }

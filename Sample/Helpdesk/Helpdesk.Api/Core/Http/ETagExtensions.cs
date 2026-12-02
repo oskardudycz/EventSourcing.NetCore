@@ -9,7 +9,9 @@ public static class ETagExtensions
     public static int ToExpectedVersion(string? eTag)
     {
         if (eTag is null)
+        {
             throw new ArgumentNullException(nameof(eTag));
+        }
 
         var value = EntityTagHeaderValue.Parse(eTag).Tag.Value ?? throw new ArgumentNullException(nameof(eTag));
 

@@ -12,7 +12,9 @@ internal class HandleGetProductDetails(IQueryable<Product> products): IQueryHand
             .SingleOrDefaultAsync(p => p.Id == query.ProductId, ct);
 
         if (product == null)
+        {
             return null;
+        }
 
         return new ProductDetails(
             product.Id,

@@ -13,9 +13,14 @@ public record GetReservationAtVersion(
     public static GetReservationAtVersion Create(Guid reservationId, int version)
     {
         if (reservationId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(reservationId));
+        }
+
         if (version < 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(version));
+        }
 
         return new GetReservationAtVersion(reservationId, version);
     }

@@ -2,7 +2,7 @@ namespace EventStoreBasics;
 
 public interface IEventStore
 {
-    public void Init();
+    void Init();
 
-    public bool AppendEvent<TStream>(Guid streamId, object @event, long? expectedVersion = null);
+    bool AppendEvent<TStream>(Guid streamId, object @event, long? expectedVersion = null);
 }

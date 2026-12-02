@@ -2,7 +2,7 @@ namespace Tickets.Reservations.NumberGeneration;
 
 public interface IReservationNumberGenerator
 {
-    public string Next();
+    string Next();
 }
 
 internal class ReservationNumberGenerator: IReservationNumberGenerator

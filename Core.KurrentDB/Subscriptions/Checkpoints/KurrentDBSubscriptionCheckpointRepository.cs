@@ -1,9 +1,9 @@
 using Core.KurrentDB.Serialization;
 using KurrentDB.Client;
 
-namespace Core.KurrentDB.Subscriptions.Checkpoints;
+using static Core.KurrentDB.Subscriptions.Checkpoints.ISubscriptionCheckpointRepository;
 
-using static ISubscriptionCheckpointRepository;
+namespace Core.KurrentDB.Subscriptions.Checkpoints;
 
 public record CheckpointStored(string SubscriptionId, ulong? Position, DateTime CheckpointedAt);
 
@@ -21,13 +21,17 @@ public class KurrentDBSubscriptionCheckpointRepository(KurrentDBClient kurrentDB
             cancellationToken: ct);
 
         if (await readResult.ReadState.ConfigureAwait(false) == ReadState.StreamNotFound)
+        {
             return Checkpoint.None;
+        }
 
         await foreach (var resolvedEvent in readResult)
+        {
             return Checkpoint.From(
                 resolvedEvent.Deserialize<CheckpointStored>()?.Position,
                 resolvedEvent.Event.EventNumber
             );
+        }
 
         throw new InvalidOperationException("Didn't find Checkpoint!");
     }

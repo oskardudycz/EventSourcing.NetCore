@@ -1,8 +1,9 @@
-namespace PointOfSales.CashierShifts;
 
-using static CashierShift;
-using static CashierShiftCommand;
-using static CashierShiftEvent;
+using static PointOfSales.CashierShifts.CashierShift;
+using static PointOfSales.CashierShifts.CashierShiftCommand;
+using static PointOfSales.CashierShifts.CashierShiftEvent;
+
+namespace PointOfSales.CashierShifts;
 
 public abstract record CashierShiftCommand
 {

@@ -25,7 +25,9 @@ public static class KafkaConsumerConfigExtensions
         var kafkaProducerConfig = configuration.GetRequiredConfig<KafkaConsumerConfig>(DefaultConfigKey);
 
         if (connectionString == null)
+        {
             return kafkaProducerConfig;
+        }
 
         kafkaProducerConfig.ConsumerConfig.BootstrapServers = connectionString;
         kafkaProducerConfig.ConsumerConfig.AllowAutoCreateTopics = true; //TODO: fix that!

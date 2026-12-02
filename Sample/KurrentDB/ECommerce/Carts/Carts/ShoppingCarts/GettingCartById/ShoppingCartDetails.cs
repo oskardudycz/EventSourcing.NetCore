@@ -83,7 +83,9 @@ public class ShoppingCartDetails: IVersionedProjection
         var existingProductItem = FindProductItemMatchingWith(@event.ProductItem);
 
         if (existingProductItem == null)
+        {
             return;
+        }
 
         if (existingProductItem.HasTheSameQuantity(productItemToBeRemoved))
         {

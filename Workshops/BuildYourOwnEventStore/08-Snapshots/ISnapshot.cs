@@ -2,6 +2,6 @@ namespace EventStoreBasics;
 
 public interface ISnapshot
 {
-    public Type Handles { get; }
-    public void Handle(IAggregate aggregate);
+    Type Handles { get; }
+    void Handle(IAggregate aggregate);
 }

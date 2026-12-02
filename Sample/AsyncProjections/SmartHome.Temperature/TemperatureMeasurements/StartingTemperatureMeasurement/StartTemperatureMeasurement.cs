@@ -10,7 +10,9 @@ public record StartTemperatureMeasurement(
     public static StartTemperatureMeasurement Create(Guid measurementId)
     {
         if (measurementId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(measurementId));
+        }
 
         return new StartTemperatureMeasurement(measurementId);
     }

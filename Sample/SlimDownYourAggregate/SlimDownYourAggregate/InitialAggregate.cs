@@ -1,8 +1,9 @@
-namespace SlimDownYourAggregate.Initial;
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
+
+namespace SlimDownYourAggregate.Initial;
 
 public class ChemicalReaction
 {
@@ -13,7 +14,9 @@ public class ChemicalReaction
     public ChemicalReaction(Guid id, List<ReactionParticipant> participants)
     {
         if (participants.Count < 2)
+        {
             throw new ArgumentException("A chemical reaction must have at least two participants.");
+        }
 
         Id = id;
         Participants = participants;
@@ -23,7 +26,9 @@ public class ChemicalReaction
     public void StartReaction()
     {
         if (State != ReactionState.NotStarted)
+        {
             throw new InvalidOperationException("The reaction can be started only if it is in the 'NotStarted' state.");
+        }
 
         State = ReactionState.InProgress;
     }
@@ -31,10 +36,14 @@ public class ChemicalReaction
     public void StopReaction()
     {
         if (State != ReactionState.InProgress)
+        {
             throw new InvalidOperationException("The reaction can be stopped only if it is in the 'InProgress' state.");
+        }
 
         if (!IsMoleConservationSatisfied())
+        {
             throw new InvalidOperationException("The total number of moles in the reactants must be conserved.");
+        }
 
         State = ReactionState.Completed;
     }

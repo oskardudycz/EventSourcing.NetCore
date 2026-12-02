@@ -14,13 +14,24 @@ public record PaymentFinalized(
     public static PaymentFinalized Create(Guid paymentId, Guid orderId, decimal amount, DateTime finalizedAt)
     {
         if (paymentId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(paymentId));
+        }
+
         if (orderId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(orderId));
+        }
+
         if (amount <= 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(amount));
+        }
+
         if (finalizedAt == default)
+        {
             throw new ArgumentOutOfRangeException(nameof(finalizedAt));
+        }
 
         return new PaymentFinalized(paymentId, orderId, amount, finalizedAt);
     }

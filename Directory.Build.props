@@ -4,6 +4,7 @@
       <Nullable>enable</Nullable>
       <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
       <ImplicitUsings>enable</ImplicitUsings>
+      <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
       <LangVersion>latest</LangVersion>
       <Verify_SponsorshipExemption>OpenSource</Verify_SponsorshipExemption>
       <Verify_SponsorshipExemptionUntil>2027-11</Verify_SponsorshipExemptionUntil>

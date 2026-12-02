@@ -24,7 +24,9 @@ public static class ResolveEndpointHandler
         }
 
         if (incident.HasOutstandingResponseToCustomer)
+        {
             throw new InvalidOperationException("Cannot resolve incident that has outstanding responses to customer");
+        }
 
         return (Ok(), [new IncidentResolved(incident.Id, command.Resolution, command.AgentId, now, Guid.Empty)]);
     }

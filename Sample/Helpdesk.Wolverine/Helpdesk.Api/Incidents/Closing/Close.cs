@@ -20,10 +20,14 @@ public static class CloseEndpoint
     )
     {
         if (incident.Status is not IncidentStatus.ResolutionAcknowledgedByCustomer)
+        {
             throw new InvalidOperationException("Only incident with acknowledged resolution can be closed");
+        }
 
         if (incident.HasOutstandingResponseToCustomer)
+        {
             throw new InvalidOperationException("Cannot close incident that has outstanding responses to customer");
+        }
 
         return (Ok(), [new IncidentClosed(incidentId, agentId, now)]);
     }

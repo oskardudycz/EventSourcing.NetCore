@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Shouldly;
 
-namespace EventsVersioning.Tests.ExplicitSerialization;
+using static EventsVersioning.Tests.ExplicitSerialization.ShoppingCartEvent;
 
-using static ShoppingCartEvent;
+namespace EventsVersioning.Tests.ExplicitSerialization;
 
 public class ExplicitSerializationTests
 {

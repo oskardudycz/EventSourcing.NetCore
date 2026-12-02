@@ -15,19 +15,19 @@ public class RecordAgentResponseToIncidentTests(ApiSpecification<Program> api): 
 {
     private readonly Guid customerId = Guid.NewGuid();
     private readonly Guid agentId = Guid.NewGuid();
-    private const string content = "The connection is stable.";
+    private const string Content = "The connection is stable.";
 
     [Fact]
     [Trait("Category", "Acceptance")]
     public Task RecordingAnAgentResponse_Succeeds() =>
         api.Given(LoggedIncident(customerId))
-            .When(RecordAgentResponse(agentId, content, true, 1))
+            .When(RecordAgentResponse(agentId, Content, true, 1))
             .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
 
     [Fact]
     [Trait("Category", "Acceptance")]
     public Task ReadingAnIncidentWithAnAgentResponse_ShowsTheResponse() =>
-        api.Given(LoggedIncident(customerId), RecordAgentResponse(agentId, content, true, 1))
+        api.Given(LoggedIncident(customerId), RecordAgentResponse(agentId, Content, true, 1))
             .When(GetIncident())
             .Then([
                 ExpectResponse(OK,
@@ -35,7 +35,7 @@ public class RecordAgentResponseToIncidentTests(ApiSpecification<Program> api): 
                     {
                         CustomerId = customerId,
                         Status = IncidentStatus.Pending,
-                        Notes = new IncidentNote[] { new IncidentNote(IncidentNoteType.FromAgent, agentId, content, true) },
+                        Notes = new IncidentNote[] { new IncidentNote(IncidentNoteType.FromAgent, agentId, Content, true) },
                         Category = (IncidentCategory?)null,
                         Priority = (IncidentPriority?)null,
                         AgentId = (Guid?)null,

@@ -154,7 +154,9 @@ public class EntityFrameworkProjection<TView, TId, TDbContext>: EntityFrameworkP
         if (result == null)
         {
             if (current != null)
+            {
                 dbSet.Remove(current);
+            }
 
             return;
         }
@@ -162,7 +164,9 @@ public class EntityFrameworkProjection<TView, TId, TDbContext>: EntityFrameworkP
         DbContext.AddOrUpdate(result);
 
         if (current == null)
+        {
             existingViews.Add(viewId(result), result);
+        }
     }
 
     protected virtual TView GetDefault() =>

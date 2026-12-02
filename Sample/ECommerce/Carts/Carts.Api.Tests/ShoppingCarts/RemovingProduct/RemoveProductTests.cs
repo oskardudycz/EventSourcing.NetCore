@@ -45,7 +45,7 @@ public class RemoveProductTests(ApiFixture fixture): ApiTest(fixture)
                                 },
                                 ProductId = product.ProductId!.Value,
                                 Quantity = 5,
-                                UnitPrice = ApiFixture.UnitPrice
+                                 ApiFixture.UnitPrice
                             }
                         },
                         Version = 3

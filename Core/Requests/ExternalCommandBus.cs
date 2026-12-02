@@ -4,9 +4,9 @@ namespace Core.Requests;
 
 public interface IExternalCommandBus
 {
-    public Task Post<T>(string url, string path, T command, CancellationToken cancellationToken = default) where T : notnull;
-    public Task Put<T>(string url, string path, T command, CancellationToken cancellationToken = default) where T : notnull;
-    public Task Delete<T>(string url, string path, T command, CancellationToken cancellationToken = default) where T : notnull;
+    Task Post<T>(string url, string path, T command, CancellationToken cancellationToken = default) where T : notnull;
+    Task Put<T>(string url, string path, T command, CancellationToken cancellationToken = default) where T : notnull;
+    Task Delete<T>(string url, string path, T command, CancellationToken cancellationToken = default) where T : notnull;
 }
 
 public class ExternalCommandBus: IExternalCommandBus

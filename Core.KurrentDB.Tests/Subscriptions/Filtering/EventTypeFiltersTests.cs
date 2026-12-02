@@ -4,9 +4,9 @@ using Core.KurrentDB.Subscriptions.Filtering;
 using Shouldly;
 using Xunit;
 
-namespace Core.KurrentDB.Tests.Subscriptions.Filtering;
+using static Core.KurrentDB.Subscriptions.Filtering.EventFilters;
 
-using static EventFilters;
+namespace Core.KurrentDB.Tests.Subscriptions.Filtering;
 
 public class EventTypeFiltersTests
 {

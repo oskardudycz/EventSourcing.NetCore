@@ -8,13 +8,13 @@ namespace MeetingsManagement.IntegrationTests.Meetings.CreatingMeeting;
 public class CreateMeetingTests(MeetingsApi api): IClassFixture<MeetingsApi>
 {
     private readonly Guid meetingId = Guid.CreateVersion7();
-    private const string meetingName = "Event Sourcing Workshop";
+    private const string MeetingName = "Event Sourcing Workshop";
 
     [Fact]
     [Trait("Category", "Acceptance")]
     public Task CreatingAMeeting_ReturnsItsLocation() =>
         api.Given()
-            .When(CreateMeeting(meetingId, meetingName))
+            .When(CreateMeeting(meetingId, MeetingName))
             .Then([
                 ExpectResponse(Created,
                     Location($"{MeetingsManagementApi.MeetingsUrl}/{meetingId}"),
@@ -24,11 +24,11 @@ public class CreateMeetingTests(MeetingsApi api): IClassFixture<MeetingsApi>
     [Fact]
     [Trait("Category", "Acceptance")]
     public Task ReadingACreatedMeeting_ShowsItsName() =>
-        api.Given(CreateMeeting(meetingId, meetingName))
+        api.Given(CreateMeeting(meetingId, MeetingName))
             .When(Eventually(GetMeeting(meetingId)))
             .Then([
                 ExpectResponse(OK,
-                    Body(new { Id = meetingId, Name = meetingName, Version = 1 }),
+                    Body(new { Id = meetingId, Name = MeetingName, Version = 1 }),
                     ETag(WeakETag(1)))
             ], TestContext.Current.CancellationToken);
 }

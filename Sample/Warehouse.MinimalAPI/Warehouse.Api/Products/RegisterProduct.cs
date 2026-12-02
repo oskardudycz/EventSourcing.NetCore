@@ -17,8 +17,10 @@ internal class HandleRegisterProduct(
         );
 
         if (await productWithSKUExists(command.SKU, ct))
+        {
             throw new InvalidOperationException(
                 $"Product with SKU `{command.SKU} already exists.");
+        }
 
         await addProduct(product, ct);
     }
@@ -34,13 +36,24 @@ public record RegisterProduct(
     public static RegisterProduct With(Guid? id, string? sku, string? name, string? description)
     {
         if (!id.HasValue || id == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(id));
+        }
+
         if (string.IsNullOrEmpty(sku))
+        {
             throw new ArgumentOutOfRangeException(nameof(sku));
+        }
+
         if (string.IsNullOrEmpty(name))
+        {
             throw new ArgumentOutOfRangeException(nameof(name));
+        }
+
         if (description is "")
+        {
             throw new ArgumentOutOfRangeException(nameof(name));
+        }
 
         return new RegisterProduct(id.Value, SKU.Create(sku), name, description);
     }

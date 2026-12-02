@@ -11,9 +11,14 @@ public record MotionSensorInstalled(
     )
     {
         if (motionSensorId == Guid.Empty)
+        {
             throw new ArgumentOutOfRangeException(nameof(motionSensorId));
+        }
+
         if (installedAt == default)
+        {
             throw new ArgumentOutOfRangeException(nameof(installedAt));
+        }
 
         return new MotionSensorInstalled(motionSensorId, installedAt);
     }
