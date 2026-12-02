@@ -23,7 +23,7 @@ public class ScheduleMeetingTests(MeetingsApi api): IClassFixture<MeetingsApi>
     [Trait("Category", "Acceptance")]
     public Task ReadingAScheduledMeeting_ShowsItsTimeRange() =>
         api.Given(CreateMeeting(meetingId, MeetingName), ScheduleMeeting(meetingId, Start, End, 1))
-            .When(Eventually(GetMeeting(meetingId)))
+            .When(GetMeeting(meetingId))
             .Then([
                 ExpectResponse(OK,
                     Body(new { Id = meetingId, Name = MeetingName, Start, End, Version = 2 }),

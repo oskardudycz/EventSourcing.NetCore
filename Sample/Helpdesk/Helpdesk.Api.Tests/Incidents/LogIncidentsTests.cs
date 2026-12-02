@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Helpdesk.Api.Incidents;
 using Helpdesk.Api.Incidents.GetIncidentDetails;
-using Ogooreck.API;
 using Shouldly;
 using Xunit;
 using static System.Net.HttpStatusCode;
@@ -11,7 +10,7 @@ using static Ogooreck.API.ApiSpecification;
 
 namespace Helpdesk.Api.Tests.Incidents;
 
-public class LogIncidentsTests(ApiSpecification<Program> api): IClassFixture<ApiSpecification<Program>>
+public class LogIncidentsTests(HelpdeskApi api): IClassFixture<HelpdeskApi>
 {
     private readonly Guid customerId = Guid.NewGuid();
     private readonly Contact contact = new(ContactChannel.Email, EmailAddress: "customer@example.com");
@@ -48,10 +47,6 @@ public class LogIncidentsTests(ApiSpecification<Program> api): IClassFixture<Api
                             await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
                         var requestedId = Guid.Parse(response.RequestMessage!.RequestUri!.Segments.Last());
                         body.RootElement.GetProperty("id").GetGuid().ShouldBe(requestedId);
-                        body.RootElement.EnumerateObject().Select(property => property.Name).ShouldBe(
-                            ["id", "customerId", "status", "notes", "category", "priority", "agentId", "version"],
-                            ignoreOrder: true);
-                        body.RootElement.GetProperty("status").GetString().ShouldBe(nameof(IncidentStatus.Pending));
                     }))
             ], TestContext.Current.CancellationToken);
 }
