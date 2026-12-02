@@ -1,6 +1,5 @@
 using Carts.ShoppingCarts;
 using Core.KurrentDB;
-using Core.KurrentDB.Subscriptions.Checkpoints.Postgres;
 using Core.Marten;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

@@ -39,14 +39,10 @@ internal class PackageService(
     public async Task<Package> SendPackage(SendPackage request, CancellationToken cancellationToken = default)
     {
         if (request == null)
-        {
             throw new ArgumentNullException(nameof(request));
-        }
 
         if (request.ProductItems?.Count == 0)
-        {
             throw new ArgumentException("It's not possible to send package with empty product items");
-        }
 
         if (!productAvailabilityService.IsEnoughOf(request.ProductItems!.ToArray()))
         {

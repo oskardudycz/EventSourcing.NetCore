@@ -95,9 +95,7 @@ public static class CommandHandlerExtensions
                     var value = expectedStreamRevisionProvider.Value;
 
                     if (string.IsNullOrWhiteSpace(value) || !ulong.TryParse(value, out var expectedRevision))
-                    {
                         throw new ArgumentNullException("ETag", "Expected version not set");
-                    }
 
                     return expectedRevision;
                 }

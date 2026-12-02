@@ -154,9 +154,7 @@ public static class Scenarios
         var createdId = uri.Segments.Last();
 
         if (!Guid.TryParse(createdId, out var guid))
-        {
             Assert.Fail("Wrong Created Id");
-        }
 
         return guid;
     }

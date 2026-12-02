@@ -21,9 +21,7 @@ public class KurrentDBSubscriptionCheckpointRepository(KurrentDBClient kurrentDB
             cancellationToken: ct);
 
         if (await readResult.ReadState.ConfigureAwait(false) == ReadState.StreamNotFound)
-        {
             return Checkpoint.None;
-        }
 
         await foreach (var resolvedEvent in readResult)
         {

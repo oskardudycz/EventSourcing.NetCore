@@ -33,9 +33,7 @@ public class GuestStayDomainService(IDocumentSession documentSession)
     public Task Handle(GuestStayAccounts.GuestCheckedOut @event, CancellationToken ct)
     {
         if (!@event.GroupCheckOutId.HasValue)
-        {
             return Task.CompletedTask;
-        }
 
         return documentSession.GetAndUpdate<GroupCheckoutProcessManager>(
             @event.GroupCheckOutId.Value.ToString(),
@@ -47,9 +45,7 @@ public class GuestStayDomainService(IDocumentSession documentSession)
     public Task Handle(GuestStayAccounts.GuestCheckoutFailed @event, CancellationToken ct)
     {
         if (!@event.GroupCheckOutId.HasValue)
-        {
             return Task.CompletedTask;
-        }
 
         return documentSession.GetAndUpdate<GroupCheckoutProcessManager>(
             @event.GroupCheckOutId.Value.ToString(),

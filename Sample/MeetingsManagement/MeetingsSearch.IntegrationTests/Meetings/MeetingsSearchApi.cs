@@ -1,6 +1,6 @@
 namespace MeetingsSearch.IntegrationTests.Meetings;
 
-public class MeetingsSearchApi
+public static class MeetingsSearchApi
 {
     public const string MeetingsUrl = "/api/Meetings";
 }

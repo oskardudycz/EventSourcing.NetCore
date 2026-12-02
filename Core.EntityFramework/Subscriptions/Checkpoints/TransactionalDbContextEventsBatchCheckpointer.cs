@@ -1,5 +1,3 @@
-using Core.Events;
-using Core.KurrentDB.Subscriptions;
 using Core.KurrentDB.Subscriptions.Batch;
 using Core.KurrentDB.Subscriptions.Checkpoints;
 using Core.KurrentDB.Subscriptions.Checkpoints.Postgres;

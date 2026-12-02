@@ -19,9 +19,7 @@ public class ECommerceDBContextFactory: IDesignTimeDbContextFactory<ECommerceDbC
         var optionsBuilder = new DbContextOptionsBuilder<ECommerceDbContext>();
 
         if (optionsBuilder.IsConfigured)
-        {
             return new ECommerceDbContext(optionsBuilder.Options);
-        }
 
         optionsBuilder.UseNpgsql(
             "PORT = 5432; HOST = 127.0.0.1; DATABASE = 'postgres'; PASSWORD = 'postgres'; USER ID = 'postgres'");

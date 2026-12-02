@@ -2,8 +2,6 @@ using ECommerce.Contracts.Requests;
 using ECommerce.Core.Controllers;
 using ECommerce.Domain.Core.Repositories;
 using ECommerce.Domain.Products;
-using ECommerce.Domain.Products.CreatingProduct;
-using ECommerce.Domain.Products.UpdatingProduct;
 using ECommerce.Domain.Storage;
 using Microsoft.AspNetCore.Mvc;
 

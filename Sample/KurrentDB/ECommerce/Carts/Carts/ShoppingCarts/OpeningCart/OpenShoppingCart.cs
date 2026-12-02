@@ -11,14 +11,10 @@ public record OpenShoppingCart(
     public static OpenShoppingCart Create(Guid? cartId, Guid? clientId)
     {
         if (cartId == null || cartId == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(cartId));
-        }
 
         if (clientId == null || clientId == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(clientId));
-        }
 
         return new OpenShoppingCart(cartId.Value, clientId.Value);
     }

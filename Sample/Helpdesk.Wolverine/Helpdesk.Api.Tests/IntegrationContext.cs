@@ -52,9 +52,7 @@ public class AppFixture: IAsyncLifetime
     public ValueTask DisposeAsync()
     {
         if (Host != null)
-        {
             return Host.DisposeAsync();
-        }
 
         return ValueTask.CompletedTask;
     }

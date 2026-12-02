@@ -40,21 +40,15 @@ public class OptimisticConcurrencyMiddleware(RequestDelegate next)
     )
     {
         if (!supportedMethods.Contains(context.Request.Method))
-        {
             return;
-        }
 
         var ifMatchHeader = context.GetIfMatchRequestHeader();
 
         if (ifMatchHeader == null || Equals(ifMatchHeader, EntityTagHeaderValue.Any))
-        {
             return;
-        }
 
         if (!expectedResourceVersionProvider.TrySet(ifMatchHeader.GetSanitizedValue()))
-        {
             throw new ArgumentOutOfRangeException(nameof(ifMatchHeader), "Invalid format of If-Match header value");
-        }
     }
 
     private static void TrySetETagResponseHeader(
@@ -64,9 +58,7 @@ public class OptimisticConcurrencyMiddleware(RequestDelegate next)
     {
         var nextExpectedVersion = nextResourceVersionProvider.Value;
         if (nextExpectedVersion == null)
-        {
             return;
-        }
 
         context.TrySetETagResponseHeader(nextExpectedVersion);
     }

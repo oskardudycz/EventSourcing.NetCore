@@ -12,19 +12,13 @@ public record RecordOrderPayment(
     public static RecordOrderPayment Create(Guid? orderId, Guid? paymentId, DateTimeOffset? paymentRecordedAt)
     {
         if (orderId == null || orderId == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(orderId));
-        }
 
         if (paymentId == null || paymentId == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(paymentId));
-        }
 
         if (paymentRecordedAt == null || paymentRecordedAt == default(DateTimeOffset))
-        {
             throw new ArgumentOutOfRangeException(nameof(paymentRecordedAt));
-        }
 
         return new RecordOrderPayment(orderId.Value, paymentId.Value, paymentRecordedAt.Value);
     }

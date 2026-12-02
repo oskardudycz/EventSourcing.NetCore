@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Core.Extensions;
 
@@ -47,9 +46,7 @@ public static class DIExtensions
             var dict = new Dictionary<TKey, TService>(capacity: keys.Keys.Length);
 
             foreach (var key in keys.Keys)
-            {
                 dict[key] = provider.GetRequiredKeyedService<TService>(key);
-            }
 
             return dict;
         }

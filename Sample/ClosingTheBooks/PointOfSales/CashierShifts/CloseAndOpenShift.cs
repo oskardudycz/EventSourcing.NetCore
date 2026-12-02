@@ -46,14 +46,10 @@ public static class CloseAndOpenShift
 
         // Append Closing result to the old stream
         if (closingResult.Events.Length > 0)
-        {
             documentSession.Events.Append(closingResult.StreamId, version, closingResult.Events.AsEnumerable());
-        }
 
         if (openResult.Events.Length > 0)
-        {
             documentSession.Events.StartStream<CashierShift>(openResult.StreamId, openResult.Events.AsEnumerable());
-        }
 
         await documentSession.SaveChangesAsync(ct);
 

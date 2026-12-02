@@ -3,9 +3,7 @@ using JasperFx;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
 using Marten.Events.Aggregation;
-using Marten.Exceptions;
 using Marten.Integration.Tests.TestsInfrastructure;
-using Weasel.Core;
 using Xunit;
 
 namespace Marten.Integration.Tests.EventStore.UniqueConstraint;

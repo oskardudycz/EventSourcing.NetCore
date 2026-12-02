@@ -48,9 +48,7 @@ public class ReservationsController(
     public Task<ReservationDetails> GetVersion(Guid id, [FromQuery] GetReservationDetailsAtVersion request)
     {
         if (request == null)
-        {
             throw new ArgumentNullException(nameof(request));
-        }
 
         return queryBus.Query<GetReservationAtVersion, ReservationDetails>(GetReservationAtVersion.Create(id, request.Version));
     }
@@ -59,9 +57,7 @@ public class ReservationsController(
     public async Task<IActionResult> CreateTentative([FromBody] CreateTentativeReservationRequest request)
     {
         if (request == null)
-        {
             throw new ArgumentNullException(nameof(request));
-        }
 
         var reservationId = idGenerator.New();
 
@@ -80,9 +76,7 @@ public class ReservationsController(
     public async Task<IActionResult> ChangeSeat(Guid id, [FromBody] ChangeSeatRequest request)
     {
         if (request == null)
-        {
             throw new ArgumentNullException(nameof(request));
-        }
 
         var command = ChangeReservationSeat.Create(
             id,

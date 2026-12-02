@@ -58,9 +58,7 @@ public record GroupCheckout(
     )
     {
         if (Status == CheckoutStatus.Initiated)
-        {
             return null;
-        }
 
         return new GuestCheckoutsInitiated(Id, initiatedGuestStayIds, now);
     }
@@ -71,9 +69,7 @@ public record GroupCheckout(
     )
     {
         if (Status == CheckoutStatus.Initiated && GuestStayCheckouts[guestStayId] != CheckoutStatus.Completed)
-        {
             return [];
-        }
 
         var guestCheckoutCompleted = new GuestCheckoutCompleted(Id, guestStayId, now);
 
@@ -90,9 +86,7 @@ public record GroupCheckout(
     )
     {
         if (Status == CheckoutStatus.Initiated && GuestStayCheckouts[guestStayId] != CheckoutStatus.Failed)
-        {
             return [];
-        }
 
         var guestCheckoutFailed = new GuestCheckoutFailed(Id, guestStayId, now);
 

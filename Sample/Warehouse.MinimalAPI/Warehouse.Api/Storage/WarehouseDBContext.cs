@@ -19,9 +19,7 @@ public class WarehouseDBContextFactory: IDesignTimeDbContextFactory<WarehouseDBC
         var optionsBuilder = new DbContextOptionsBuilder<WarehouseDBContext>();
 
         if (optionsBuilder.IsConfigured)
-        {
             return new WarehouseDBContext(optionsBuilder.Options);
-        }
 
         //Called by parameterless ctor Usually Migrations
         var environmentName = Environment.GetEnvironmentVariable("EnvironmentName") ?? "Development";

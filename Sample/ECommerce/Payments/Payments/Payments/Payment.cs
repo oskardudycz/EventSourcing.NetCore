@@ -41,9 +41,7 @@ public class Payment: Aggregate
     public void Complete()
     {
         if (Status != PaymentStatus.Pending)
-        {
             throw new InvalidOperationException($"Completing payment in '{Status}' status is not allowed.");
-        }
 
         var @event = PaymentCompleted.Create(Id, DateTime.UtcNow);
 
@@ -59,9 +57,7 @@ public class Payment: Aggregate
     public void Discard(DiscardReason discardReason)
     {
         if (Status != PaymentStatus.Pending)
-        {
             throw new InvalidOperationException($"Discarding payment in '{Status}' status is not allowed.");
-        }
 
         var @event = PaymentDiscarded.Create(Id, discardReason, DateTime.UtcNow);
 
@@ -77,9 +73,7 @@ public class Payment: Aggregate
     public void TimeOut()
     {
         if (Status != PaymentStatus.Pending)
-        {
             throw new InvalidOperationException($"Discarding payment in '{Status}' status is not allowed.");
-        }
 
         var @event = PaymentTimedOut.Create(Id, DateTime.UtcNow);
 

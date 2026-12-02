@@ -28,9 +28,7 @@ public class Maybe<TSomething>
     public void IfExists(Action<TSomething> perform)
     {
         if (IsPresent)
-        {
             perform(value!);
-        }
     }
 }
 

@@ -21,9 +21,7 @@ public record GetCartById(
         var expectedVersion = query.ExpectedVersion;
 
         if (!expectedVersion.HasValue)
-        {
             return shoppingCarts.SingleOrDefaultAsync(x => x.Id == query.ShoppingCartId, token);
-        }
 
         return Policy
             .HandleResult<ShoppingCartDetails?>(cart =>

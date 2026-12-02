@@ -1,10 +1,8 @@
 using System.Text.Json;
-using ECommerce.Api.Requests;
 using ECommerce.ShoppingCarts;
 using Shouldly;
 using Xunit;
 using static System.Net.HttpStatusCode;
-using static ECommerce.Api.Tests.ShoppingCarts.Scenarios;
 using static ECommerce.Api.Tests.ShoppingCarts.ShoppingCartsApi;
 using static Ogooreck.API.ApiSpecification;
 

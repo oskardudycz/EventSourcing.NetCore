@@ -23,9 +23,7 @@ public static class KurrentDBSerializer
         var eventType = EventTypeMapper.Instance.ToType(resolvedEvent.Event.EventType);
 
         if (eventType == null)
-        {
             return null;
-        }
 
         // deserialize event
         return JsonSerializer.Deserialize(
@@ -41,9 +39,7 @@ public static class KurrentDBSerializer
         var eventType = EventTypeMapper.Instance.ToType(resolvedEvent.Event.EventType);
 
         if (eventType == null)
-        {
             return null;
-        }
 
         // deserialize event
         return JsonSerializer.Deserialize<PropagationContext>(

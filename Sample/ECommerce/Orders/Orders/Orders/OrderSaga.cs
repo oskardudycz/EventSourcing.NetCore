@@ -74,9 +74,7 @@ public class OrderSaga(IIdGenerator idGenerator, ICommandBus commandBus):
     public async Task Handle(OrderCancelled @event, CancellationToken ct)
     {
         if (!@event.PaymentId.HasValue)
-        {
             return;
-        }
 
         await commandBus.Send(
             DiscardPayment.Create(@event.PaymentId.Value),

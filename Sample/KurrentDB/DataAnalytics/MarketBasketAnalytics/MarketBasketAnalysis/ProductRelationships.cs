@@ -73,9 +73,7 @@ public static class ProductRelationships
     )
     {
         if (!relatedProducts.Any())
-        {
             return [accumulator];
-        }
 
         var aggregates = relatedProducts
             .Select(relatedProduct => accumulator.Union([relatedProduct]).ToList())

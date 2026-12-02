@@ -13,9 +13,7 @@ public class ShipmentsController(IPackageService packageService): Controller
     public async Task<IActionResult> Send([FromBody] SendPackage? request)
     {
         if (request == null)
-        {
             throw new ArgumentNullException(nameof(request));
-        }
 
         var package = await packageService.SendPackage(request, HttpContext.RequestAborted);
 

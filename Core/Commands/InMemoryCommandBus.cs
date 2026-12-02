@@ -13,9 +13,7 @@ public class InMemoryCommandBus(
         var wasHandled = await TrySend(command, ct).ConfigureAwait(true);
 
         if (!wasHandled)
-        {
             throw new InvalidOperationException($"Unable to find handler for command '{command.GetType().Name}'");
-        }
     }
 
     public async Task<bool> TrySend<TCommand>(TCommand command, CancellationToken ct = default) where TCommand : notnull
@@ -24,9 +22,7 @@ public class InMemoryCommandBus(
             serviceProvider.GetService<ICommandHandler<TCommand>>();
 
         if (commandHandler == null)
-        {
             return false;
-        }
 
         await retryPolicy.ExecuteAsync((token) =>
                 commandHandlerActivity.TrySend<TCommand>(activityScope, commandHandler.GetType().Name,

@@ -27,14 +27,10 @@ public class Meeting: Aggregate
     public Meeting(Guid id, string name, DateTime created)
     {
         if (id == Guid.Empty)
-        {
             throw new ArgumentException($"{nameof(id)} cannot be empty.");
-        }
 
         if (string.IsNullOrWhiteSpace(name))
-        {
             throw new ArgumentException($"{nameof(name)} cannot be empty.");
-        }
 
         var @event = MeetingCreated.Create(id, name, created);
 

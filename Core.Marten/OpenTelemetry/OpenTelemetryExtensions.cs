@@ -15,9 +15,7 @@ public static class OpenTelemetryExtensions
         );
 
         if (!propagationContext.HasValue)
-        {
             return;
-        }
 
         documentSession.CorrelationId = propagationContext.Value.ActivityContext.TraceId.ToHexString();
         documentSession.CausationId = propagationContext.Value.ActivityContext.SpanId.ToHexString();

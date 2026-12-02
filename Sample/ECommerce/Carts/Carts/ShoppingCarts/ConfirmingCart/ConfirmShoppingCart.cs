@@ -10,9 +10,7 @@ public record ConfirmShoppingCart(
     public static ConfirmShoppingCart Create(Guid cartId)
     {
         if (cartId == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(cartId));
-        }
 
         return new ConfirmShoppingCart(cartId);
     }

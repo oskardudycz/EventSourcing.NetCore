@@ -58,9 +58,7 @@ public static class TelemetryExtensions
                     );
 
                     if (!options.ShouldDisableConsoleExporter)
-                    {
                         tracing.AddConsoleExporter();
-                    }
                 }
             );
 
@@ -72,9 +70,7 @@ public static class TelemetryExtensions
         var useOtlpExporter = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
 
         if (useOtlpExporter)
-        {
             builder.Services.AddOpenTelemetry().UseOtlpExporter();
-        }
 
         // Uncomment the following lines to enable the Prometheus exporter (requires the OpenTelemetry.Exporter.Prometheus.AspNetCore package)
         // builder.Services.AddOpenTelemetry()

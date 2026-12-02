@@ -32,15 +32,11 @@ public static class SerializationExtensions
     private static JsonSerializerOptions WithConverters(JsonConverter[] converters)
     {
         if (converters.Length == 0)
-        {
             return DefaultOptions;
-        }
 
         var options = new JsonSerializerOptions(DefaultOptions);
         foreach (var converter in converters)
-        {
             options.Converters.Add(converter);
-        }
 
         return options;
     }

@@ -18,9 +18,7 @@ public static class AssignAgentEndpoint
         DateTimeOffset now)
     {
         if (incident.Status == IncidentStatus.Closed)
-        {
             throw new InvalidOperationException("Incident is already closed");
-        }
 
         return (Ok(), [new AgentAssignedToIncident(incidentId, agentId, now)]);
     }

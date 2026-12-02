@@ -8,14 +8,10 @@ public record PaymentDiscarded(
     public static PaymentDiscarded Create(Guid paymentId, DiscardReason discardReason, DateTime discardedAt)
     {
         if (paymentId == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(paymentId));
-        }
 
         if (discardedAt == default)
-        {
             throw new ArgumentOutOfRangeException(nameof(discardedAt));
-        }
 
         return new PaymentDiscarded(paymentId, discardReason, discardedAt);
     }

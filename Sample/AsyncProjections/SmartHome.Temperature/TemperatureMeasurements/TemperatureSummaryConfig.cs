@@ -3,7 +3,6 @@ using Core.Marten.Repository;
 using Core.Queries;
 using JasperFx.Events.Projections;
 using Marten;
-using Marten.Events.Projections;
 using Microsoft.Extensions.DependencyInjection;
 using SmartHome.Temperature.TemperatureMeasurements.GettingTemperatureMeasurements;
 using SmartHome.Temperature.TemperatureMeasurements.RecordingTemperature;

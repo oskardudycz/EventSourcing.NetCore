@@ -28,9 +28,7 @@ public class TenancyPerSchemaStoreFactory(Action<string, StoreOptions> configure
     public void Dispose()
     {
         foreach (var documentStore in stores.Values)
-        {
             documentStore.Dispose();
-        }
     }
 }
 

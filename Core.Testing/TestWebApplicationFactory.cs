@@ -2,7 +2,6 @@ using Core.Events;
 using Core.Events.External;
 using Core.Requests;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Open.ChannelExtensions;
@@ -89,9 +88,7 @@ public class TestWebApplicationFactory<TProject>: WebApplicationFactory<TProject
             cts.CancelAfter(TimeSpan.FromMilliseconds(timeout));
 
             await foreach (var _ in PublishedInternalEventsOfType(predicate, cts.Token).ConfigureAwait(false))
-            {
                 return;
-            }
         }
         catch (OperationCanceledException)
         {

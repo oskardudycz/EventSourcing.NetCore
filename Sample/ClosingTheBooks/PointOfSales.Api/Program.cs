@@ -6,7 +6,6 @@ using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.AspNetCore;
-using Marten.Exceptions;
 using PointOfSales.Api.Core;
 using PointOfSales.Api.Core.Marten;
 using PointOfSales.CashierShifts;

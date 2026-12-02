@@ -9,13 +9,9 @@ public class ProductItemsList(List<PricedProductItem> items)
         var currentProductItem = Find(productItem);
 
         if (currentProductItem == null)
-        {
             clone.Add(productItem);
-        }
         else
-        {
             clone[clone.IndexOf(currentProductItem)] = currentProductItem.MergeWith(productItem);
-        }
 
         return new ProductItemsList(clone);
     }

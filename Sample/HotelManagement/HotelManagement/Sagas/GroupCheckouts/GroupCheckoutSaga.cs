@@ -31,9 +31,7 @@ public class GroupCheckoutSaga(IAsyncCommandBus commandBus):
     public Task Handle(GuestStayAccounts.GuestCheckedOut @event, CancellationToken ct)
     {
         if (!@event.GroupCheckOutId.HasValue)
-        {
             return Task.CompletedTask;
-        }
 
         return commandBus.Schedule(
             new RecordGuestCheckoutCompletion(
@@ -48,9 +46,7 @@ public class GroupCheckoutSaga(IAsyncCommandBus commandBus):
     public Task Handle(GuestStayAccounts.GuestCheckoutFailed @event, CancellationToken ct)
     {
         if (!@event.GroupCheckOutId.HasValue)
-        {
             return Task.CompletedTask;
-        }
 
         return commandBus.Schedule(
             new RecordGuestCheckoutFailure(

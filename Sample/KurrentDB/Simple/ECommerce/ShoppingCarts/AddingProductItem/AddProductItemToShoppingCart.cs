@@ -11,14 +11,10 @@ public record AddProductItemToShoppingCart(
     public static AddProductItemToShoppingCart From(Guid? cartId, ProductItem? productItem)
     {
         if (cartId == null || cartId == Guid.Empty)
-        {
             throw new ArgumentOutOfRangeException(nameof(cartId));
-        }
 
         if (productItem == null)
-        {
             throw new ArgumentOutOfRangeException(nameof(productItem));
-        }
 
         return new AddProductItemToShoppingCart(cartId.Value, productItem);
     }
@@ -32,9 +28,7 @@ public record AddProductItemToShoppingCart(
         var (cartId, productItem) = command;
 
         if (shoppingCart.IsClosed)
-        {
             throw new InvalidOperationException($"Adding product item for cart in '{shoppingCart.Status}' status is not allowed.");
-        }
 
         var pricedProductItem = productPriceCalculator.Calculate(productItem);
 

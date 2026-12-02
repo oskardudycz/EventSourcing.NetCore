@@ -121,7 +121,7 @@ csharp_style_conditional_delegate_call = true:error
 csharp_preferred_modifier_order = public,private,protected,internal,static,extern,new,virtual,abstract,sealed,override,readonly,unsafe,volatile,async:error
 
 # Expression-level preferences
-csharp_prefer_braces = true:error
+csharp_prefer_braces = false:none
 csharp_style_deconstructed_variable_declaration = true:error
 csharp_prefer_simple_default_expression = true:error
 csharp_style_pattern_local_over_anonymous_function = true:error
@@ -164,6 +164,18 @@ csharp_preserve_single_line_statements = false
 csharp_preserve_single_line_blocks = true
 
 dotnet_diagnostic.IDE0055.severity = error
+
+# Remove unnecessary usings
+dotnet_diagnostic.IDE0005.severity = error
+
+# Roslynator: only the rules enabled below
+dotnet_analyzer_diagnostic.category-Roslynator.severity = none
+
+# RCS1002 Remove braces around a single-line statement
+dotnet_diagnostic.RCS1002.severity = error
+
+# RCS1004 Remove braces from if-else with single-line statements
+dotnet_diagnostic.RCS1004.severity = error
 
 
 ###############################
