@@ -1,46 +1,56 @@
+using System.Text.Json;
 using Carts.Api.Requests;
 using Carts.ShoppingCarts;
-using Carts.ShoppingCarts.GettingCartById;
 using Shouldly;
-using Ogooreck.API;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Carts.Api.Tests.ShoppingCarts.Scenarios;
+using static Carts.Api.Tests.ShoppingCarts.ShoppingCartsApi;
 using static Ogooreck.API.ApiSpecification;
 
 namespace Carts.Api.Tests.ShoppingCarts.AddingProduct;
 
-using static ShoppingCartsApi;
-
 public class AddProductTests(ApiFixture fixture): ApiTest(fixture)
 {
+    private readonly Guid clientId = Guid.CreateVersion7();
+    private readonly ProductItemRequest product = new(Guid.CreateVersion7(), 1);
+
     [Fact]
     [Trait("Category", "Acceptance")]
-    public async Task Post_Should_AddProductItem_To_ShoppingCart()
-    {
-        var product = new ProductItemRequest(Guid.CreateVersion7(), 1);
+    public Task AddingAProduct_Succeeds() =>
+        API.Given(OpenShoppingCart(clientId))
+            .When(AddProductItem(product, 0))
+            .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
 
-        await API
-            .Given("Opened Shopping Cart", OpenShoppingCart())
-            .When(
-                "Add new product",
-                POST,
-                URI(ctx => $"/api/ShoppingCarts/{ctx.OpenedShoppingCartId()}/products"),
-                BODY(new AddProductRequest(product)),
-                HEADERS(IF_MATCH(0))
-            )
-            .Then(OK)
-            .And()
-            .When(GET, URI(ctx => $"/api/ShoppingCarts/{ctx.OpenedShoppingCartId()}"), HEADERS(IF_MATCH(1)))
-            .Until(RESPONSE_ETAG_IS(1))
-            .Then(
-                RESPONSE_BODY<ShoppingCartDetails>((details, ctx) =>
-                {
-                    details.Id.ShouldBe(ctx.OpenedShoppingCartId());
-                    details.Status.ShouldBe(ShoppingCartStatus.Pending);
-                    var productItem = details.ProductItems.Single();
-                    productItem.Quantity.ShouldBe(product.Quantity!.Value);
-                    productItem.ProductId.ShouldBe(product.ProductId!.Value);
-                    details.Version.ShouldBe(1);
-                })
-            );
-    }
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingACartAfterAddingAProduct_ShowsTheProduct() =>
+        API.Given(CartWithProduct(clientId, product))
+            .When(Eventually(GetShoppingCart(1)))
+            .Then([
+                ExpectResponse(OK,
+                    Body(new
+                    {
+                        ClientId = clientId,
+                        Status = ShoppingCartStatus.Pending,
+                        ProductItems = new[]
+                        {
+                            new
+                            {
+                                ProductId = product.ProductId!.Value,
+                                Quantity = 1,
+                                UnitPrice = ApiFixture.UnitPrice
+                            }
+                        },
+                        Version = 1
+                    }),
+                    ETag(WeakETag(1)),
+                    Satisfying(async response =>
+                    {
+                        using var body = JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                        var requestedId = Guid.Parse(response.RequestMessage!.RequestUri!.Segments.Last());
+                        body.RootElement.GetProperty("id").GetGuid().ShouldBe(requestedId);
+                    }))
+            ], TestContext.Current.CancellationToken);
 }

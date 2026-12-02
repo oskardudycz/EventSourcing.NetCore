@@ -1,18 +1,18 @@
 using Alba;
 using Alba.Security;
-using Shouldly;
 using JasperFx.CommandLine;
 using Marten;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Shouldly;
 using Wolverine;
 using Wolverine.Tracking;
 using Xunit;
 
 namespace Helpdesk.Api.Tests;
 
-public class AppFixture : IAsyncLifetime
+public class AppFixture: IAsyncLifetime
 {
 #if DEBUG
     private static readonly string DefaultEnvironment = Environments.Development;
@@ -80,7 +80,7 @@ public class AppFixture : IAsyncLifetime
 
 // xUnit specific junk
 [CollectionDefinition("integration")]
-public class IntegrationCollection : ICollectionFixture<AppFixture>;
+public class IntegrationCollection: ICollectionFixture<AppFixture>;
 
 [Collection("integration")]
 public abstract class IntegrationContext(AppFixture fixture): IAsyncLifetime

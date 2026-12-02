@@ -1,77 +1,53 @@
-using System.Net;
 using Ogooreck.API;
-using static Ogooreck.API.ApiSpecification;
 using Warehouse.Products.RegisteringProduct;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Ogooreck.API.ApiSpecification;
+using static Warehouse.Api.Tests.Products.ProductRequests;
 
 namespace Warehouse.Api.Tests.Products.RegisteringProduct;
 
-public class RegisterProductTests(WarehouseTestWebApplicationFactory webApplicationFactory)
-    : IClassFixture<WarehouseTestWebApplicationFactory>
+public class RegisterProductTests: IDisposable
 {
-    private readonly ApiSpecification<Program> API = ApiSpecification<Program>.Setup(webApplicationFactory);
+    private readonly ApiSpecification<Program> api = For<Program>(_ => new WarehouseTestWebApplicationFactory());
+    private const string validName = "VALID_NAME";
+    private const string validDescription = "VALID_DESCRIPTION";
 
     [Theory]
     [MemberData(nameof(ValidRequests))]
-    public Task ValidRequest_ShouldReturn_201(RegisterProductRequest validRequest) =>
-        API.Given()
-            .When(
-                POST,
-                URI("/api/products/"),
-                BODY(validRequest)
-            )
-            .Then(CREATED);
+    public Task RegisteringAValidProduct_Succeeds(RegisterProductRequest request) =>
+        api.Given()
+            .When(RegisterProduct(request))
+            .Then([ExpectResponse(Created)], TestContext.Current.CancellationToken);
 
     [Theory]
     [MemberData(nameof(InvalidRequests))]
-    public Task InvalidRequest_ShouldReturn_400(RegisterProductRequest invalidRequest) =>
-        API.Given()
-            .When(
-                POST,
-                URI("/api/products"),
-                BODY(invalidRequest)
-            )
-            .Then(BAD_REQUEST);
+    public Task RegisteringAnInvalidProduct_IsRejected(RegisterProductRequest request) =>
+        api.Given()
+            .When(RegisterProduct(request))
+            .Then([ExpectError(BadRequest)], TestContext.Current.CancellationToken);
 
     [Fact]
-    public async Task RequestForExistingSKUShouldFail_ShouldReturn_409()
+    public Task RegisteringAnExistingSku_IsForbidden()
     {
-        // Given
-        var request = new RegisterProductRequest("AA2039485", ValidName, ValidDescription);
-
-        // first one should succeed
-        await API.Given()
-            .When(
-                POST,
-                URI("/api/products/"),
-                BODY(request)
-            )
-            .Then(CREATED);
-
-        // second one will fail with conflict
-        await API.Given()
-            .When(
-                POST,
-                URI("/api/products/"),
-                BODY(request)
-            )
-            .Then(HTTP_STATUS(HttpStatusCode.Forbidden));
+        var request = new RegisterProductRequest("AA2039485", validName, validDescription);
+        return api.Given(RegisterProduct(request))
+            .When(RegisterProduct(request))
+            .Then([ExpectError(Forbidden)], TestContext.Current.CancellationToken);
     }
 
-    private const string ValidName = "VALID_NAME";
-    private static string ValidSKU => $"CC{DateTime.Now.Ticks}";
-    private const string ValidDescription = "VALID_DESCRIPTION";
-
-    public static TheoryData<RegisterProductRequest> ValidRequests =
+    public static TheoryData<RegisterProductRequest> ValidRequests =>
     [
-        new RegisterProductRequest(ValidSKU, ValidName, ValidDescription),
-        new RegisterProductRequest(ValidSKU, ValidName, null)
+        new RegisterProductRequest("CC12345678", validName, validDescription),
+        new RegisterProductRequest("DD12345678", validName, null)
     ];
 
-    public static TheoryData<RegisterProductRequest> InvalidRequests =
+    public static TheoryData<RegisterProductRequest> InvalidRequests =>
     [
-        new RegisterProductRequest(null, ValidName, ValidDescription),
-        new RegisterProductRequest("INVALID_SKU", ValidName, ValidDescription),
-        new RegisterProductRequest(ValidSKU, null, ValidDescription)
+        new RegisterProductRequest(null, validName, validDescription),
+        new RegisterProductRequest("INVALID_SKU", validName, validDescription),
+        new RegisterProductRequest("CC12345678", null, validDescription)
     ];
+
+    public void Dispose() => api.Dispose();
 }

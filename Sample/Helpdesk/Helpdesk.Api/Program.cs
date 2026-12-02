@@ -9,21 +9,21 @@ using Helpdesk.Api.Incidents.GetIncidentDetails;
 using Helpdesk.Api.Incidents.GetIncidentHistory;
 using Helpdesk.Api.Incidents.GetIncidentShortInfo;
 using JasperFx;
-using Marten;
-using Marten.AspNetCore;
 using JasperFx.Events;
 using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
-using Marten.Pagination;
 using JasperFx.MultiTenancy;
+using Marten;
+using Marten.AspNetCore;
+using Marten.Pagination;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Weasel.Core;
-using static Microsoft.AspNetCore.Http.TypedResults;
-using static Helpdesk.Api.Incidents.IncidentService;
-using static Helpdesk.Api.Core.Http.ETagExtensions;
 using static System.DateTimeOffset;
+using static Helpdesk.Api.Core.Http.ETagExtensions;
+using static Helpdesk.Api.Incidents.IncidentService;
+using static Microsoft.AspNetCore.Http.TypedResults;
 using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -43,7 +43,10 @@ builder.Services
         options.Connection(builder.Configuration.GetConnectionString("Incidents") ??
                            throw new InvalidOperationException());
 
-        options.UseSystemTextJsonForSerialization(EnumStorage.AsString);
+        options.UseSystemTextJsonForSerialization(
+            EnumStorage.AsString,
+            casing: Casing.CamelCase
+        );
 
         options.Events.TenancyStyle = TenancyStyle.Conjoined;
         options.Policies.AllDocumentsAreMultiTenanted();

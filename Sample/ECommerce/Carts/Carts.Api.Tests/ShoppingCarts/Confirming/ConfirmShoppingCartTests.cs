@@ -1,50 +1,56 @@
+using System.Text.Json;
 using Carts.Api.Requests;
 using Carts.ShoppingCarts;
-using Carts.ShoppingCarts.GettingCartById;
 using Shouldly;
-using Ogooreck.API;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Carts.Api.Tests.ShoppingCarts.Scenarios;
+using static Carts.Api.Tests.ShoppingCarts.ShoppingCartsApi;
 using static Ogooreck.API.ApiSpecification;
 
 namespace Carts.Api.Tests.ShoppingCarts.Confirming;
 
-using static ShoppingCartsApi;
-
 public class ConfirmShoppingCartTests(ApiFixture fixture): ApiTest(fixture)
 {
+    private readonly Guid clientId = Guid.CreateVersion7();
+    private readonly ProductItemRequest product = new(Guid.CreateVersion7(), 1);
+
     [Fact]
     [Trait("Category", "Acceptance")]
-    public Task Put_Should_Return_OK_And_Confirm_Shopping_Cart() =>
-        API
-            .Given(
-                "Shopping Cart with Product Item",
-                OpenShoppingCart(clientId),
-                AddProductItem(productItem, ifMatch: 1)
-            )
-            .When(
-                PUT,
-                URI(ctx => $"/api/ShoppingCarts/{ctx.OpenedShoppingCartId()}/confirmation"),
-                HEADERS(IF_MATCH(2))
-            )
-            .Then(OK)
-            .And()
-            .When(GET, URI(ctx => $"/api/ShoppingCarts/{ctx.OpenedShoppingCartId()}"), HEADERS(IF_MATCH(3)))
-            .Until(RESPONSE_ETAG_IS(3))
-            .Then(
-                OK,
-                RESPONSE_BODY<ShoppingCartDetails>((details, ctx) =>
-                {
-                    details.Id.ShouldBe(ctx.OpenedShoppingCartId());
-                    details.Status.ShouldBe(ShoppingCartStatus.Confirmed);
-                    details.ProductItems.Count.ShouldBe(1);
-                    details.ProductItems.Single().ProductItem.ShouldBe(Carts.ShoppingCarts.Products.ProductItem.From(productItem.ProductId, productItem.Quantity));
-                    details.ClientId.ShouldBe(clientId);
-                    details.Version.ShouldBe(3);
-                }));
+    public Task ConfirmingACartWithProducts_Succeeds() =>
+        API.Given(CartWithProduct(clientId, product))
+            .When(ConfirmShoppingCart(2))
+            .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
 
-    // API.PublishedExternalEventsOfType<CartFinalized>();
-
-    private readonly Guid clientId = Guid.CreateVersion7();
-
-    private readonly ProductItemRequest productItem = new(Guid.CreateVersion7(), 1);
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingAConfirmedCart_ShowsItConfirmed() =>
+        API.Given(CartWithProduct(clientId, product), ConfirmShoppingCart(2))
+            .When(Eventually(GetShoppingCart(3)))
+            .Then([
+                ExpectResponse(OK,
+                    Body(new
+                    {
+                        ClientId = clientId,
+                        Status = ShoppingCartStatus.Confirmed,
+                        ProductItems = new[]
+                        {
+                            new
+                            {
+                                ProductId = product.ProductId!.Value,
+                                Quantity = 1,
+                                UnitPrice = ApiFixture.UnitPrice
+                            }
+                        },
+                        Version = 3
+                    }),
+                    ETag(WeakETag(3)),
+                    Satisfying(async response =>
+                    {
+                        using var body = JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                        var requestedId = Guid.Parse(response.RequestMessage!.RequestUri!.Segments.Last());
+                        body.RootElement.GetProperty("id").GetGuid().ShouldBe(requestedId);
+                    }))
+            ], TestContext.Current.CancellationToken);
 }

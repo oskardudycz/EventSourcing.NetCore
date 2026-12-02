@@ -37,11 +37,11 @@ dotnet fantomas Sample/ECommerce.Equinox/ECommerce.Domain
 dotnet build Sample/ECommerce.Equinox/ECommerce.Domain/ECommerce.Domain.fsproj
 ```
 
-The local tool manifest in `.config/dotnet-tools.json` pins Fantomas to the same version as Ogooreck. Restore tools before formatting F#.
+The local tool manifest in `.config/dotnet-tools.json` pins Fantomas, Ogooreck.Mcp and dotnet-package-skills. Run `dotnet tool restore` before formatting F# or connecting to the test MCP server.
 
 ## Code style
 
-Use `.editorconfig` as the source of truth. Apply C# formatting with `dotnet format <project-or-solution>` and F# formatting with `dotnet fantomas <folder-or-file>`. The completion hooks format and compile the edited projects; see `.agents/README.md` for their scope.
+Use `.editorconfig` as the source of truth. Apply C# formatting with `dotnet format <project-or-solution>` and F# formatting with `dotnet fantomas <folder-or-file>`. Always run the relevant formatters in apply mode and fix their issues before the final checks. Shared build settings require both formatters across the root solution. The completion hooks format and compile the edited projects; see `.agents/README.md` for their scope.
 
 Nullable reference types, implicit usings and warnings as errors are enabled by `Directory.Build.props`. Follow the existing namespace and file layout in the area you change. Samples teach different approaches deliberately: preserve each example's design instead of imposing one architecture across all of them. Within a sample, group business code by module and feature, following its existing slices, and keep reusable infrastructure in its Core area.
 
@@ -49,11 +49,11 @@ READMEs contain copied code examples, rather than generated MarkdownSnippets out
 
 ## Tests
 
-Tests describe observable usage scenarios. Use Given / When / Then: the state before an operation, the operation, then what the caller observes. Use the existing test helpers in the affected sample and `Core.Testing`, including Ogooreck where it is already used. Follow the Ogooreck API version in `Directory.Packages.props`; do not copy helpers or APIs from a different version.
+Tests describe observable usage scenarios. Use Given / When / Then: the state before an operation, the operation, then what the caller observes. Use the existing test helpers in the affected sample and `Core.Testing`, including Ogooreck where it is already used. Before adding, editing or debugging an Ogooreck test, read `.agents/skills/ogooreck-tests/SKILL.md` and follow it. The skill is installed from the version in `Directory.Packages.props`, including for renames and scripted changes. Refresh both installed copies after upgrading Ogooreck; see `.agents/README.md`.
 
 C# tests use xUnit v3 and commonly Shouldly. F# tests also use FsCheck and Unquote. Follow the nearby assertions and scenario helpers. Test behavior through the entry points calling code uses, and use real databases through the existing fixtures for integration tests. Give scenarios independent ids so tests do not depend on execution order or another test's state.
 
-Run the smallest relevant tests while changing code. Shared Core changes can affect several samples, so check the consumers too. Workshop tests may intentionally fail until the exercise is solved; distinguish that from a regression introduced by your change.
+Run the smallest relevant tests through the Ogooreck MCP server’s `ogooreck_test_run` while changing code. Pass the project or solution path and the required test-runner arguments. The server builds the tests and collects their spans; do not build first and then pass `--no-build`. Use `--no-build` only to repeat a successful run whose code has not changed. Start failure, hang and performance investigations from the run result and its spans, using `ogooreck_test_spans`, `ogooreck_find_spans`, `ogooreck_concurrent_spans`, `ogooreck_slowest_steps` or `ogooreck_critical_path`. Every run saves a spans file that can be read later with `ogooreck_import_spans`. If the MCP server is unavailable, restore the local tools and reload the agent connection; report the missing connection instead of silently switching to plain `dotnet test`. Use plain `dotnet test` when investigating a difference between an MCP run and CI, as the package’s skill describes. Shared Core changes can affect several samples, so check the consumers too. Workshop tests may intentionally fail until the exercise is solved; distinguish that from a regression introduced by your change.
 
 ## Agent skills
 
@@ -61,7 +61,7 @@ Shared skills live in `.agents/skills/<name>/SKILL.md`. That file is the canonic
 
 Codex and OpenCode read `.agents/skills/` directly. Claude Code uses the thin pointers in `.claude/commands/<name>.md`. OpenCode also has pointers in `.opencode/commands/<name>.md` for slash commands. When adding a shared skill, add both command pointers.
 
-The brainstorm, specification, planning, implementation and review workflows are copied from EventSourcing.JVM; they are shared with Ogooreck. Use them for the workflows they describe. A routine edit does not need a new specification and plan.
+The brainstorm, specification, planning, implementation and review workflows are copied from EventSourcing.JVM; they are shared with Ogooreck. Use them for the workflows they describe. A routine edit does not need a new specification and plan. The Ogooreck test skill is supplied by its NuGet package rather than maintained here: `.agents/skills/ogooreck-tests` is read by Codex and OpenCode, and `.claude/skills/ogooreck-tests` by Claude Code. Do not edit these installed skill bodies by hand.
 
 See `.agents/README.md` for hook setup, manual checks and limitations. Run hook and plugin tests from the root with:
 
@@ -75,7 +75,7 @@ The completion hooks format and compile each edited project, without running app
 
 For documentation or agent-configuration changes, validate the changed files and configuration. The application build is not required.
 
-Before reporting a code development phase complete, run the relevant tests and the affected CI checks. The main workflow in `.github/workflows/build.dotnet.yml` is the source of truth for the full check. It starts `docker compose --profile ci up -d --wait`, generates Wolverine code, restores and builds Release, then runs the suite in two parts:
+Before reporting a code development phase complete, run the relevant tests through `ogooreck_test_run` and the affected CI checks. For the full suite, call the tool once on `EventSourcing.NetCore.slnx` with the Release configuration and the main workflow’s filter, then once on `Marten.Integration.Tests/Marten.Integration.Tests.csproj` with its filter. Let those runs build the current code. The shell commands below describe CI; agent test runs use their matching arguments through MCP. The main workflow in `.github/workflows/build.dotnet.yml` is the source of truth for the full check. It starts `docker compose --profile ci up -d --wait`, generates Wolverine code, restores and builds Release, then runs the suite in two parts:
 
 ```shell
 dotnet run --project Sample/Helpdesk.Wolverine/Helpdesk.Api/Helpdesk.Api.csproj --configuration Debug -- codegen write
@@ -91,6 +91,7 @@ Report which verification commands ran, whether they passed, and why any relevan
 
 ## Working rules
 
+- Use Git worktrees only when explicitly requested by the user.
 - Use simple, direct, straightforward language (STE English). Keep explanations concise, example-based, and focused on the problem. Simplify without oversimplifying.
 - If a requirement or intended behavior is unclear, ask instead of assuming.
 - Do not monkey-patch globals, prototypes, or third-party modules. If a change appears to require monkey-patching, stop and ask first.

@@ -1,12 +1,12 @@
 using Alba;
 using Bogus;
 using Bogus.DataSets;
-using Shouldly;
 using Helpdesk.Api.Incidents;
 using Helpdesk.Api.Incidents.AcknowledgingResolution;
 using Helpdesk.Api.Incidents.GettingDetails;
 using Helpdesk.Api.Incidents.Logging;
 using Helpdesk.Api.Incidents.Resolving;
+using Shouldly;
 using Wolverine.Http;
 using Xunit;
 

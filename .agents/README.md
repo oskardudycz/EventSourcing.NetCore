@@ -4,7 +4,7 @@ This setup starts from EventSourcing.JVM's shared skills, command pointers and s
 
 ## Prerequisites
 
-Use Node.js 24 or newer to run the TypeScript hooks and tests directly, without npm dependencies. Application checks need the .NET SDK used by the projects. The local tool manifest in `.config/dotnet-tools.json` pins Fantomas to Ogooreck's version; run `dotnet tool restore` to install it.
+Use Node.js 24 or newer to run the TypeScript hooks and tests directly, without npm dependencies. Application checks need the .NET SDK used by the projects. The local tool manifest in `.config/dotnet-tools.json` pins Fantomas, Ogooreck.Mcp 1.1.1 and the package-skill installer. Run `dotnet tool restore` to install them.
 
 ## Skills
 
@@ -12,7 +12,9 @@ The skill body lives in `.agents/skills/<name>/SKILL.md`. Codex and OpenCode dis
 
 The shared workflows are `brainstorm`, `specification`, `review-specification`, `plan`, `review-plan`, `implement-step`, `review-implementation`, `run-plan`, `diataxis` and `readme-writer`. They retain the JVM workflow conventions: numbered criteria, revisioned specs and plans, progress notes, fresh-context reviews, and explicit outcomes for implementation steps. The README skill is adapted for this repository's .NET samples and workshops.
 
-To add a skill, write its canonical `SKILL.md` with `name` and `description` front matter, then add a command pointer in both agent command directories. `CLAUDE.md` imports the repository's `AGENTS.md`.
+The `ogooreck-tests` skill is installed from the Ogooreck NuGet package for Codex and OpenCode in `.agents/skills/`, and for Claude Code in `.claude/skills/`. Its `.dotnet-package-skills.json` files track the source package version. Refresh both copies after changing the Ogooreck dependency; do not edit the installed bodies.
+
+To add a repository-owned skill, write its canonical `SKILL.md` with `name` and `description` front matter, then add a command pointer in both agent command directories. `CLAUDE.md` imports the repository's `AGENTS.md`.
 
 ## Change check
 
@@ -65,3 +67,27 @@ node --test .agents/hooks/*.spec.ts .opencode/plugins/*.spec.ts
 ```
 
 Tests use Node's built-in test runner and need no dependency installation. Integration tests create temporary Git repositories and put a fake `dotnet` executable on the child process's `PATH`. They verify project selection, the formatter/build order, both languages, session isolation, failed-check output and retries without running application builds or changing global process state. The fixtures remove their temporary repositories after each suite. Their executable shims require a POSIX shell.
+
+## Ogooreck test runs
+
+After cloning the repository, restore the local tools:
+
+```shell
+dotnet tool restore
+```
+
+Claude Code (`.mcp.json`), Codex (`.codex/config.toml`) and OpenCode (`opencode.json`) start the same pinned MCP server with `dotnet tool run ogooreck-mcp`. Reload the agent after changing its configuration and enable the project server if the client requires trust. Run tests with `ogooreck_test_run` so failures, hangs and slow runs have spans to investigate. The server builds before testing, selects the test runner for each project, and sets the OTLP endpoint; Ogooreck exports spans through its package startup hook without application telemetry changes.
+
+The MCP server reads TRX results for runner outcomes, skipped tests, timings and fixture cleanup errors. Each xUnit v3 test project references `Microsoft.Testing.Extensions.TrxReport` with `PrivateAssets="all"`; its version is centralized in `Directory.Packages.props`. The server supplies the reporting flags and results path. Ogooreck's spans explain what happened during the tests.
+
+For example, call `ogooreck_test_run` with `project` set to `Sample/Warehouse/Warehouse.Api.Tests/Warehouse.Api.Tests.csproj`. Narrow runs with the test runner’s filter arguments. The tool returns the failure details and the saved spans file; use the other Ogooreck tools to investigate that run. See `AGENTS.md` for the whole-suite filters and the separate Marten integration run.
+
+To refresh the skills after upgrading Ogooreck, restore a project that references it and install the package’s skills into both destinations:
+
+```shell
+dotnet restore Core.Testing/Core.Testing.csproj
+dotnet dotnet-package-skills install --source Core.Testing/Core.Testing.csproj --destination .agents/skills
+dotnet dotnet-package-skills install --source Core.Testing/Core.Testing.csproj --destination .claude/skills
+```
+
+The library and MCP tool are pinned to 1.1.1. Update both together and refresh the installed skills. The setup follows [Ogooreck’s coding-agent documentation](https://github.com/oskardudycz/Ogooreck/blob/dotnet-1.1.1/docs/coding-agents.md).

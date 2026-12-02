@@ -1,111 +1,80 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using Bogus;
 using Ogooreck.API;
 using OptimisticConcurrency.Immutable.ShoppingCarts;
+using Shouldly;
 using Xunit;
+using static System.Net.HttpStatusCode;
 using static Ogooreck.API.ApiSpecification;
-using static OptimisticConcurrency.Marten.Tests.ShoppingCarts.Scenarios;
 using static OptimisticConcurrency.Marten.Tests.ShoppingCarts.Fixtures;
+using static OptimisticConcurrency.Marten.Tests.ShoppingCarts.Scenarios;
+using static OptimisticConcurrency.Marten.Tests.ShoppingCarts.ShoppingCartRequests;
 
 namespace OptimisticConcurrency.Marten.Tests.ShoppingCarts;
 
-public class AddProductItemToShoppingCartTests(ApiSpecification<Program> api):
-    IClassFixture<ApiSpecification<Program>>
+public class AddProductItemToShoppingCartTests(ApiSpecification<Program> api): IClassFixture<ApiSpecification<Program>>
 {
+
     [Theory]
     [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task CantAddProductItemToNotExistingShoppingCart(string apiPrefix) =>
+    public Task AddingAProductToAMissingCart_IsNotFound(string apiPrefix) =>
         api.Given()
-            .When(
-                POST,
-                URI(ShoppingCartProductItemsUrl(apiPrefix, ClientId, NotExistingShoppingCartId)),
-                BODY(new AddProductRequest(ProductItem)),
-                HEADERS(IF_MATCH(0))
-            )
-            .Then(NOT_FOUND);
+            .When(AddProductItem(apiPrefix, ClientId, ProductItem, version: 0, cartId: NotExistingShoppingCartId))
+            .Then([ExpectError(NotFound)], TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task AddsProductItemToEmptyShoppingCart(string apiPrefix) =>
-        api.Given(OpenedShoppingCart(apiPrefix, ClientId))
-            .When(
-                POST,
-                URI(ctx => ShoppingCartProductItemsUrl(apiPrefix, ClientId, ctx.GetCreatedId<Guid>())),
-                BODY(new AddProductRequest(ProductItem)),
-                HEADERS(IF_MATCH(1))
-            )
-            .Then(NO_CONTENT, RESPONSE_ETAG_HEADER(2));
+    public Task AddingTheFirstProduct_Succeeds(string apiPrefix) =>
+        api.Given(OpenShoppingCart(apiPrefix, ClientId))
+            .When(AddProductItem(apiPrefix, ClientId, ProductItem, version: 1))
+            .Then([ExpectResponse(NoContent, ETag(WeakETag(2)))], TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task AddsProductItemToNonEmptyShoppingCart(string apiPrefix) =>
-        api.Given(
-                OpenedShoppingCart(apiPrefix, ClientId),
-                WithProductItem(apiPrefix, ClientId, ProductItem, 1)
-            )
-            .When(
-                POST,
-                URI(ctx => ShoppingCartProductItemsUrl(apiPrefix, ClientId, ctx.GetCreatedId<Guid>())),
-                BODY(new AddProductRequest(ProductItem)),
-                HEADERS(IF_MATCH(2))
-            )
-            .Then(NO_CONTENT, RESPONSE_ETAG_HEADER(3));
+    public Task AddingAnotherProduct_Succeeds(string apiPrefix) =>
+        api.Given(CartWithProduct(apiPrefix, ClientId, ProductItem, 1))
+            .When(AddProductItem(apiPrefix, ClientId, ProductItem, version: 2))
+            .Then([ExpectResponse(NoContent, ETag(WeakETag(3)))], TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task CantAddProductItemToConfirmedShoppingCart(string apiPrefix) =>
-        api.Given(
-                OpenedShoppingCart(apiPrefix, ClientId),
-                WithProductItem(apiPrefix, ClientId, ProductItem, 1),
-                ThenConfirmed(apiPrefix, ClientId, 2)
-            )
-            .When(
-                POST,
-                URI(ctx => ShoppingCartProductItemsUrl(apiPrefix, ClientId, ctx.GetCreatedId<Guid>())),
-                BODY(new AddProductRequest(ProductItem)),
-                HEADERS(IF_MATCH(3))
-            )
-            .Then(CONFLICT);
+    public Task AddingAProductToAConfirmedCart_IsRejected(string apiPrefix) =>
+        api.Given(ConfirmedCart(apiPrefix, ClientId, ProductItem, 1))
+            .When(AddProductItem(apiPrefix, ClientId, ProductItem, version: 3))
+            .Then([ExpectError(Conflict)], TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task CantAddProductItemToCanceledShoppingCart(string apiPrefix) =>
-        api.Given(
-                OpenedShoppingCart(apiPrefix, ClientId),
-                WithProductItem(apiPrefix, ClientId, ProductItem, 1),
-                ThenCanceled(apiPrefix, ClientId, 2)
-            )
-            .When(
-                POST,
-                URI(ctx => ShoppingCartProductItemsUrl(apiPrefix, ClientId, ctx.GetCreatedId<Guid>())),
-                BODY(new AddProductRequest(ProductItem)),
-                HEADERS(IF_MATCH(3))
-            )
-            .Then(CONFLICT);
+    public Task AddingAProductToACanceledCart_IsRejected(string apiPrefix) =>
+        api.Given(CanceledCart(apiPrefix, ClientId, ProductItem, 1))
+            .When(AddProductItem(apiPrefix, ClientId, ProductItem, version: 3))
+            .Then([ExpectError(Conflict)], TestContext.Current.CancellationToken);
 
     [Theory]
     [InlineData("immutable")]
     [InlineData("mutable")]
     [InlineData("mixed")]
-    public Task ReturnsNonEmptyShoppingCart(string apiPrefix) =>
-        api.Given(
-                OpenedShoppingCart(apiPrefix, ClientId),
-                WithProductItem(apiPrefix, ClientId, ProductItem, 1)
-            )
-            .When(GET, URI(ctx => ShoppingCartUrl(apiPrefix, ClientId, ctx.GetCreatedId<Guid>())))
-            .Then(OK, RESPONSE_ETAG_HEADER(2));
+    public Task ReadingACartWithProducts_Succeeds(string apiPrefix) =>
+        api.Given(CartWithProduct(apiPrefix, ClientId, ProductItem, 1))
+            .When(GetShoppingCart(apiPrefix, ClientId))
+            .Then([ExpectResponse(OK, ETag(WeakETag(2)))], TestContext.Current.CancellationToken);
 
     private static readonly Faker Faker = new();
+
     private readonly Guid NotExistingShoppingCartId = Guid.CreateVersion7();
+
     private readonly Guid ClientId = Guid.CreateVersion7();
+
     private readonly ProductItemRequest ProductItem = new(Guid.CreateVersion7(), Faker.Random.Number(1, 500));
 }

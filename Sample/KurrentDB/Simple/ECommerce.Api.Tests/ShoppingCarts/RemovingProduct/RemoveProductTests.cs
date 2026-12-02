@@ -1,82 +1,57 @@
-using System.Globalization;
+using System.Text.Json;
 using ECommerce.Api.Requests;
 using ECommerce.ShoppingCarts;
-using ECommerce.ShoppingCarts.GettingCartById;
 using Shouldly;
-using Ogooreck.API;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static ECommerce.Api.Tests.ShoppingCarts.Scenarios;
+using static ECommerce.Api.Tests.ShoppingCarts.ShoppingCartsApi;
 using static Ogooreck.API.ApiSpecification;
 
 namespace ECommerce.Api.Tests.ShoppingCarts.RemovingProduct;
 
-public class RemoveProductTests(ApiFixture fixture): ApiTest(fixture), IAsyncLifetime
+public class RemoveProductTests(ApiFixture fixture): ApiTest(fixture)
 {
+    private readonly Guid clientId = Guid.CreateVersion7();
+    private readonly ProductItemRequest product = new(Guid.CreateVersion7(), 10);
+
     [Fact]
     [Trait("Category", "Acceptance")]
-    public async Task Delete_Should_Return_OK_And_Cancel_Shopping_Cart() =>
-        await API
-            .Given()
-            .When(
-                DELETE,
-                URI(
-                    $"/api/ShoppingCarts/{ShoppingCartId}/products/{ProductItem.ProductId}?quantity={RemovedCount}&unitPrice={UnitPrice.ToString(CultureInfo.InvariantCulture)}"),
-                HEADERS(IF_MATCH(1))
-            )
-            .Then(NO_CONTENT)
-            .And()
-            .When(GET, URI($"/api/ShoppingCarts/{ShoppingCartId}"), HEADERS(IF_MATCH(2)))
-            .Until(RESPONSE_ETAG_IS(2))
-            .Then(
-                OK,
-                RESPONSE_BODY<ShoppingCartDetails>(details =>
-                {
-                    details.Id.ShouldBe(ShoppingCartId);
-                    details.Status.ShouldBe(ShoppingCartStatus.Pending);
-                    details.ProductItems.Count().ShouldBe(1);
-                    var productItem = details.ProductItems.Single();
-                    productItem.ShouldBeEquivalentTo(
-                        new ShoppingCartDetailsProductItem
+    public Task RemovingSomeOfAProduct_Succeeds() =>
+        API.Given(CartWithProduct(clientId, product))
+            .When(RemoveProductItem(product.ProductId!.Value, 5, ApiFixture.UnitPrice, 1))
+            .Then([ExpectResponse(NoContent)], TestContext.Current.CancellationToken);
+
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingACartAfterRemovingSomeOfAProduct_ShowsTheRemainingQuantity() =>
+        API.Given(CartWithProduct(clientId, product),
+                RemoveProductItem(product.ProductId!.Value, 5, ApiFixture.UnitPrice, 1))
+            .When(Eventually(GetShoppingCart(2)))
+            .Then([
+                ExpectResponse(OK,
+                    Body(new
+                    {
+                        ClientId = clientId,
+                        Status = ShoppingCartStatus.Pending,
+                        ProductItems = new[]
                         {
-                            ProductId = ProductItem.ProductId!.Value,
-                            Quantity = ProductItem.Quantity!.Value - RemovedCount,
-                            UnitPrice = UnitPrice
-                        });
-                    details.ClientId.ShouldBe(ClientId);
-                    details.Version.ShouldBe(2);
-                }));
-
-    public Guid ShoppingCartId { get; private set; }
-
-    public readonly Guid ClientId = Guid.CreateVersion7();
-
-    public readonly ProductItemRequest ProductItem = new(Guid.CreateVersion7(), 10);
-
-    public decimal UnitPrice;
-
-    private readonly int RemovedCount = 5;
-
-    public async ValueTask InitializeAsync()
-    {
-        var cartDetails = await API.Given()
-            .When(POST, URI("/api/ShoppingCarts"), BODY(new OpenShoppingCartRequest(ClientId)))
-            .Then(CREATED_WITH_DEFAULT_HEADERS(eTag: 0))
-            .And()
-            .When(
-                POST,
-                URI(ctx => $"/api/ShoppingCarts/{ctx.GetCreatedId()}/products"),
-                BODY(new AddProductRequest(ProductItem)),
-                HEADERS(IF_MATCH(0))
-            )
-            .Then(OK)
-            .And()
-            .When(GET, URI(ctx => $"/api/ShoppingCarts/{ctx.GetCreatedId()}"), HEADERS(IF_MATCH(1)))
-            .Until(RESPONSE_ETAG_IS(1))
-            .Then(OK)
-            .GetResponseBody<ShoppingCartDetails>();
-
-        ShoppingCartId = cartDetails.Id;
-        UnitPrice = cartDetails.ProductItems.Single().UnitPrice;
-    }
-
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+                            new
+                            {
+                                ProductId = product.ProductId!.Value,
+                                Quantity = 5,
+                                UnitPrice = ApiFixture.UnitPrice
+                            }
+                        },
+                        Version = 2
+                    }),
+                    ETag(WeakETag(2)),
+                    Satisfying(async response =>
+                    {
+                        using var body = JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                        var requestedId = Guid.Parse(response.RequestMessage!.RequestUri!.Segments.Last());
+                        body.RootElement.GetProperty("id").GetGuid().ShouldBe(requestedId);
+                    }))
+            ], TestContext.Current.CancellationToken);
 }

@@ -1,7 +1,7 @@
 using ApplicationLogic.Marten.Mutable.Pricing;
 using ApplicationLogic.Marten.Mutable.ShoppingCarts;
-using Shouldly;
 using global::Marten;
+using Shouldly;
 using Xunit;
 
 namespace ApplicationLogic.Marten.Tests.ShoppingCarts;

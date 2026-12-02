@@ -1,37 +1,49 @@
+using System.Text.Json;
 using Carts.Api.Requests;
 using Carts.ShoppingCarts;
-using Carts.ShoppingCarts.GettingCartById;
 using Shouldly;
-using Ogooreck.API;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Carts.Api.Tests.ShoppingCarts.Scenarios;
+using static Carts.Api.Tests.ShoppingCarts.ShoppingCartsApi;
 using static Ogooreck.API.ApiSpecification;
 
 namespace Carts.Api.Tests.ShoppingCarts.Opening;
 
 public class OpenShoppingCartTests(ApiFixture fixture): ApiTest(fixture)
 {
-    [Fact]
-    public Task Post_ShouldReturn_CreatedStatus_With_CartId() =>
-        API.Given()
-            .When(
-                POST,
-                URI("/api/ShoppingCarts/"),
-                BODY(new OpenShoppingCartRequest(ClientId))
-            )
-            .Then(CREATED_WITH_DEFAULT_HEADERS(eTag: 1))
-            .And()
-            .When(GET, URI(ctx => $"/api/ShoppingCarts/{ctx.GetCreatedId()}"), HEADERS(IF_MATCH(1)))
-            .Until(RESPONSE_ETAG_IS(1))
-            .Then(
-                OK,
-                RESPONSE_BODY<ShoppingCartDetails>((details, ctx) =>
-                {
-                    details.Id.ShouldBe(ctx.GetCreatedId<Guid>());
-                    details.Status.ShouldBe(ShoppingCartStatus.Pending);
-                    details.ProductItems.ShouldBeEmpty();
-                    details.ClientId.ShouldBe(ClientId);
-                    details.Version.ShouldBe(1);
-                }));
+    private readonly Guid clientId = Guid.CreateVersion7();
 
-    public readonly Guid ClientId = Guid.CreateVersion7();
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task OpeningACart_ReturnsItsLocation() =>
+        API.Given()
+            .When(OpenShoppingCart(clientId))
+            .Then([ExpectResponse(Created,
+                    Location(location => location.StartsWith("/api/ShoppingCarts/", StringComparison.Ordinal)),
+                    ETag(WeakETag(1)))], TestContext.Current.CancellationToken);
+
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingANewCart_ShowsItPending() =>
+        API.Given(OpenShoppingCart(clientId))
+            .When(Eventually(GetShoppingCart(1)))
+            .Then([
+                ExpectResponse(OK,
+                    Body(new
+                    {
+                        ClientId = clientId,
+                        Status = ShoppingCartStatus.Pending,
+                        ProductItems = Array.Empty<object>(),
+                        Version = 1
+                    }),
+                    ETag(WeakETag(1)),
+                    Satisfying(async response =>
+                    {
+                        using var body = JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                        var requestedId = Guid.Parse(response.RequestMessage!.RequestUri!.Segments.Last());
+                        body.RootElement.GetProperty("id").GetGuid().ShouldBe(requestedId);
+                    }))
+            ], TestContext.Current.CancellationToken);
 }

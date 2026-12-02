@@ -1,38 +1,51 @@
-using Bogus;
+using System.Text.Json;
 using Helpdesk.Api.Incidents;
-using Helpdesk.Api.Tests.Incidents.Fixtures;
+using Helpdesk.Api.Incidents.GetIncidentDetails;
+using Ogooreck.API;
+using Shouldly;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Helpdesk.Api.Tests.Incidents.Fixtures.Scenarios;
+using static Helpdesk.Api.Tests.Incidents.IncidentRequests;
 using static Ogooreck.API.ApiSpecification;
 
 namespace Helpdesk.Api.Tests.Incidents;
 
-public class CategoriseIncidentTests(ApiWithLoggedIncident api): IClassFixture<ApiWithLoggedIncident>
+public class CategoriseIncidentTests(ApiSpecification<Program> api): IClassFixture<ApiSpecification<Program>>
 {
+    private readonly Guid customerId = Guid.NewGuid();
+    private readonly Guid agentId = Guid.NewGuid();
+
     [Fact]
     [Trait("Category", "Acceptance")]
-    public async Task CategoriseCommand_ChangesIncidentCategory()
-    {
-        await api
-            .Given()
-            .When(
-                POST,
-                URI($"/api/agents/{agentId}/incidents/{api.Incident.Id}/category"),
-                BODY(new CategoriseIncidentRequest(category)),
-                HEADERS(IF_MATCH(1))
-            )
-            .Then(OK);
+    public Task CategorisingAnIncident_Succeeds() =>
+        api.Given(LoggedIncident(customerId))
+            .When(CategoriseIncident(agentId, IncidentCategory.Software, 1))
+            .Then([ExpectResponse(OK)], TestContext.Current.CancellationToken);
 
-        await api
-            .Given()
-            .When(GET, URI($"/api/incidents/{api.Incident.Id}"))
-            .Then(
-                OK,
-                RESPONSE_BODY(
-                    api.Incident with { Category = category, Version = 2 }
-                )
-            );
-    }
-
-    private readonly Guid agentId = Guid.CreateVersion7();
-    private readonly IncidentCategory category = new Faker().PickRandom<IncidentCategory>();
+    [Fact]
+    [Trait("Category", "Acceptance")]
+    public Task ReadingACategorisedIncident_ShowsTheCategory() =>
+        api.Given(LoggedIncident(customerId), CategoriseIncident(agentId, IncidentCategory.Software, 1))
+            .When(GetIncident())
+            .Then([
+                ExpectResponse(OK,
+                    Body(new
+                    {
+                        CustomerId = customerId,
+                        Status = IncidentStatus.Pending,
+                        Notes = Array.Empty<IncidentNote>(),
+                        Category = (IncidentCategory?)IncidentCategory.Software,
+                        Priority = (IncidentPriority?)null,
+                        AgentId = (Guid?)null,
+                        Version = 2
+                    }),
+                    Satisfying(async response =>
+                    {
+                        using var body = JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+                        var requestedId = Guid.Parse(response.RequestMessage!.RequestUri!.Segments.Last());
+                        body.RootElement.GetProperty("id").GetGuid().ShouldBe(requestedId);
+                    }))
+            ], TestContext.Current.CancellationToken);
 }

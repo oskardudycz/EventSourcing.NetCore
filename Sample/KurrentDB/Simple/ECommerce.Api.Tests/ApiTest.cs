@@ -1,4 +1,9 @@
-﻿using Core.Testing;
+using Core.Testing;
+using ECommerce.Pricing.ProductPricing;
+using ECommerce.ShoppingCarts.ProductItems;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Ogooreck.API;
 using Xunit;
 
@@ -6,28 +11,28 @@ namespace ECommerce.Api.Tests;
 
 public class ShoppingCartsApplicationFactory: TestWebApplicationFactory<Program>
 {
-    // protected override IHost CreateHost(IHostBuilder builder)
-    // {
-    //     var host = base.CreateHost(builder);
-    //
-    //     using var scope = host.Services.CreateScope();
-    //     using var context = scope.ServiceProvider.GetRequiredService<ECommerceDbContext>();
-    //     var database = context.Database;
-    //     database.ExecuteSqlRaw("TRUNCATE TABLE \"ShoppingCartDetailsProductItem\"");
-    //     database.ExecuteSqlRaw("TRUNCATE TABLE \"ShoppingCartShortInfo\"");
-    //     database.ExecuteSqlRaw("TRUNCATE TABLE \"ShoppingCartDetails\" CASCADE");
-    //
-    //     return host;
-    // }
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureTestServices(services =>
+            services.AddSingleton<IProductPriceCalculator, FixedProductPriceCalculator>());
+    }
+
+    private sealed class FixedProductPriceCalculator: IProductPriceCalculator
+    {
+        public PricedProductItem Calculate(ProductItem productItem) =>
+            new(productItem, ApiFixture.UnitPrice);
+    }
 }
 
 public class ApiFixture: IDisposable
 {
-    public ApiSpecification<Program> API { get; } =
-        ApiSpecification<Program>.Setup(new ShoppingCartsApplicationFactory());
+    public const decimal UnitPrice = 13m;
 
-    public void Dispose() =>
-        API.Dispose();
+    public ApiSpecification<Program> API { get; } =
+        ApiSpecification.For<Program>(_ => new ShoppingCartsApplicationFactory());
+
+    public void Dispose() => API.Dispose();
 }
 
 [CollectionDefinition("ApiTests")]
