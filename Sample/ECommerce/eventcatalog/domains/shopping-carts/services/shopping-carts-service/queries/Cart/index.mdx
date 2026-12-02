@@ -1,0 +1,44 @@
+---
+id: Cart
+version: 1.0.0
+name: Cart
+summary: ''
+schemaPath: ''
+badges:
+  - content: GET
+    textColor: blue
+    backgroundColor: blue
+  - content: 'tag:Shopping carts'
+    textColor: blue
+    backgroundColor: blue
+operation:
+  method: GET
+  path: '/customers/{customerId}/shopping-carts/current'
+  statusCodes:
+    - '200'
+    - '304'
+    - '404'
+owners:
+  - shopping-carts
+sidebar:
+  badge: GET
+---
+## GET `(/customers/{customerId}/shopping-carts/current)`
+
+### Parameters
+- **customerId** (path) (required)
+- **If-None-Match** (header)
+
+
+
+
+### Responses
+
+#### <span className="text-green-500">200 OK</span>
+<SchemaViewer file="response-200.json" maxHeight="500" id="response-200" />
+
+
+
+## Architecture
+
+<NodeGraph />

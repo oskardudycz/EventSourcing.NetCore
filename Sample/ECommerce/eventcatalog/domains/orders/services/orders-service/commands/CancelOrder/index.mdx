@@ -1,0 +1,40 @@
+---
+id: CancelOrder
+version: 1.0.0
+name: CancelOrder
+summary: ''
+schemaPath: ''
+badges:
+  - content: POST
+    textColor: blue
+    backgroundColor: blue
+  - content: 'tag:Orders'
+    textColor: blue
+    backgroundColor: blue
+operation:
+  method: POST
+  path: '/customers/{customerId}/orders/{orderId}/cancel'
+owners:
+  - orders
+sidebar:
+  badge: POST
+---
+## POST `(/customers/{customerId}/orders/{orderId}/cancel)`
+
+### Parameters
+- **customerId** (path) (required)
+- **orderId** (path) (required)
+
+
+
+
+### Responses
+
+#### <span className="text-green-500">202 Accepted</span>
+Accepted. The order decides whether it can still be canceled, and the order page shows the result.
+
+
+
+## Architecture
+
+<NodeGraph />
