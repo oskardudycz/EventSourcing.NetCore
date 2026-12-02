@@ -1,5 +1,3 @@
-using Core.Testing;
-using Ogooreck.API;
 using Payments.Api.Requests.Carts;
 using Xunit;
 using static System.Net.HttpStatusCode;
@@ -8,11 +6,8 @@ using static Payments.Api.Tests.Payments.PaymentRequests;
 
 namespace Payments.Api.Tests.Payments.RequestingPayment;
 
-public class RequestPaymentsTests: IDisposable
+public class RequestPaymentsTests(PaymentsApi api)
 {
-    private readonly ApiSpecification<Program> api = For<Program>(_ => new TestWebApplicationFactory<Program>())
-        .Use(EventStore.Marten);
-
     [Fact]
     [Trait("Category", "Acceptance")]
     public Task RequestingPayment_ReturnsItsLocationAndVersion() =>
@@ -27,6 +22,4 @@ public class RequestPaymentsTests: IDisposable
             ], TestContext.Current.CancellationToken);
 
     private readonly Guid orderId = Guid.CreateVersion7();
-
-    public void Dispose() => api.Dispose();
 }

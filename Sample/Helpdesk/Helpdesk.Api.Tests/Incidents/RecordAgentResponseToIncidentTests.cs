@@ -10,7 +10,7 @@ using static Ogooreck.API.ApiSpecification;
 
 namespace Helpdesk.Api.Tests.Incidents;
 
-public class RecordAgentResponseToIncidentTests(HelpdeskApi api): IClassFixture<HelpdeskApi>
+public class RecordAgentResponseToIncidentTests(HelpdeskApi api)
 {
     private readonly Guid customerId = Guid.NewGuid();
     private readonly Guid agentId = Guid.NewGuid();

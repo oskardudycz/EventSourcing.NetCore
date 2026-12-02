@@ -1,4 +1,3 @@
-using Ogooreck.API;
 using Warehouse.Products.RegisteringProduct;
 using Xunit;
 using static System.Net.HttpStatusCode;
@@ -7,9 +6,8 @@ using static Warehouse.Api.Tests.Products.ProductRequests;
 
 namespace Warehouse.Api.Tests.Products.RegisteringProduct;
 
-public class RegisterProductTests: IDisposable
+public class RegisterProductTests(WarehouseApi api)
 {
-    private readonly ApiSpecification<Program> api = For<Program>(_ => new WarehouseTestWebApplicationFactory());
     private const string ValidName = "VALID_NAME";
     private const string ValidDescription = "VALID_DESCRIPTION";
 
@@ -30,7 +28,7 @@ public class RegisterProductTests: IDisposable
     [Fact]
     public Task RegisteringAnExistingSku_IsForbidden()
     {
-        var request = new RegisterProductRequest("AA2039485", ValidName, ValidDescription);
+        var request = new RegisterProductRequest(Skus.Unique("AA"), ValidName, ValidDescription);
         return api.Given(RegisterProduct(request))
             .When(RegisterProduct(request))
             .Then([ExpectError(Forbidden)], TestContext.Current.CancellationToken);
@@ -38,16 +36,14 @@ public class RegisterProductTests: IDisposable
 
     public static TheoryData<RegisterProductRequest> ValidRequests =>
     [
-        new RegisterProductRequest("CC12345678", ValidName, ValidDescription),
-        new RegisterProductRequest("DD12345678", ValidName, null)
+        new RegisterProductRequest(Skus.Unique("CC"), ValidName, ValidDescription),
+        new RegisterProductRequest(Skus.Unique("DD"), ValidName, null)
     ];
 
     public static TheoryData<RegisterProductRequest> InvalidRequests =>
     [
         new RegisterProductRequest(null, ValidName, ValidDescription),
         new RegisterProductRequest("INVALID_SKU", ValidName, ValidDescription),
-        new RegisterProductRequest("CC12345678", null, ValidDescription)
+        new RegisterProductRequest(Skus.Unique("CC"), null, ValidDescription)
     ];
-
-    public void Dispose() => api.Dispose();
 }

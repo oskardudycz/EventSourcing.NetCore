@@ -1,4 +1,3 @@
-using Core.Testing;
 using Ogooreck.API;
 using Shipments.Packages.Events.External;
 using Shipments.Products;
@@ -9,7 +8,7 @@ using static Shipments.Api.Tests.Packages.PackageRequests;
 
 namespace Shipments.Api.Tests.Packages;
 
-public class SendPackageTests(TestWebApplicationFactory<Program> fixture): IClassFixture<TestWebApplicationFactory<Program>>, IDisposable
+public class SendPackageTests(ShipmentsApi api)
 {
     [Fact]
     [Trait("Category", "Acceptance")]
@@ -21,7 +20,7 @@ public class SendPackageTests(TestWebApplicationFactory<Program> fixture): IClas
                 ExpectResponse(
                     Created,
                     Location(location => location.StartsWith("/api/Shipments/", StringComparison.Ordinal)),
-                    Satisfying(response => fixture.ShouldPublishInternalEventOfType<PackageWasSent>(@event =>
+                    Satisfying(response => api.App.ShouldPublishInternalEventOfType<PackageWasSent>(@event =>
                         @event.PackageId == response.GetCreatedId<Guid>() &&
                         @event.OrderId == orderId &&
                         @event.SentAt > timeBeforeSending &&
@@ -47,9 +46,4 @@ public class SendPackageTests(TestWebApplicationFactory<Program> fixture): IClas
             Quantity = 3
         }
     ];
-
-    private readonly ApiSpecification<Program> api = ApiSpecification.For<Program>(_ => fixture);
-
-    public void Dispose() =>
-        api.Dispose();
 }

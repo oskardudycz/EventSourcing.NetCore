@@ -7,4 +7,4 @@ public static class EventStore
     public static readonly MartenPlugin Marten = new();
 }
 
-public class PointOfSalesApi(): ApiSpecification<Program>(spec => spec.Use(EventStore.Marten));
+public sealed class PointOfSalesApi(): ApiSpecification<Program>(spec => spec.Use(EventStore.Marten));

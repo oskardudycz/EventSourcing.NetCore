@@ -22,8 +22,12 @@ public static class ReservationRequests
         Request((client, ctx) => client.GetAsync(
             $"/api/Reservations/{ctx.CreatedId<Guid>()}", ctx.CancellationToken));
 
-    public static TestStep GetReservations() =>
-        Request((client, ctx) => client.GetAsync("/api/Reservations/", ctx.CancellationToken));
+    public static TestStep ChangeSeat(Guid seatId) =>
+        Request((client, ctx) => client.PostAsJsonAsync($"/api/Reservations/{ctx.CreatedId<Guid>()}/seat",
+            new ChangeSeatRequest { SeatId = seatId }, ctx.CancellationToken));
+
+    public static TestStep GetReservations(Guid seatId) =>
+        Request((client, ctx) => client.GetAsync($"/api/Reservations/?seatId={seatId}", ctx.CancellationToken));
 
     public static TestStep GetReservationHistory() =>
         Request((client, ctx) => client.GetAsync(

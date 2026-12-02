@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Ogooreck.API;
 using Shouldly;
 using Warehouse.Products.RegisteringProduct;
 using Xunit;
@@ -9,10 +8,9 @@ using static Warehouse.Api.Tests.Products.ProductRequests;
 
 namespace Warehouse.Api.Tests.Products.GettingProductDetails;
 
-public class GetProductDetailsTests: IDisposable
+public class GetProductDetailsTests(WarehouseApi api)
 {
-    private readonly ApiSpecification<Program> api = For<Program>(_ => new WarehouseTestWebApplicationFactory());
-    private readonly RegisterProductRequest product = new("IN11111", "ValidName", "ValidDescription");
+    private readonly RegisterProductRequest product = new(Skus.Unique("IN"), "ValidName", "ValidDescription");
     private Guid productId;
 
     [Fact]
@@ -43,6 +41,4 @@ public class GetProductDetailsTests: IDisposable
         api.Given()
             .When(GetProduct(Guid.CreateVersion7()))
             .Then([ExpectError(NotFound)], TestContext.Current.CancellationToken);
-
-    public void Dispose() => api.Dispose();
 }
