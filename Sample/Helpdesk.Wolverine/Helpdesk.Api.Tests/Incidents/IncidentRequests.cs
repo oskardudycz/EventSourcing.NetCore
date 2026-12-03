@@ -33,36 +33,36 @@ public static class IncidentRequests
         Get(ctx => $"/api/incidents/{ctx.CreatedId<Guid>()}");
 
     public static TestStep AssignAgent(Guid agentId, int version) =>
-        PostToIncident(id => $"/api/agents/{agentId}/incidents/{id}/assign",
-            id => new AssignAgentToIncident(id, version));
+        Post(ctx => $"/api/agents/{agentId}/incidents/{ctx.CreatedId<Guid>()}/assign",
+            ctx => new AssignAgentToIncident(ctx.CreatedId<Guid>(), version));
 
     public static TestStep CategoriseIncident(Guid agentId, IncidentCategory category, int version) =>
-        PostToIncident(id => $"/api/agents/{agentId}/incidents/{id}/category",
-            id => new CategoriseIncident(id, category, version));
+        Post(ctx => $"/api/agents/{agentId}/incidents/{ctx.CreatedId<Guid>()}/category",
+            ctx => new CategoriseIncident(ctx.CreatedId<Guid>(), category, version));
 
     public static TestStep PrioritiseIncident(Guid agentId, IncidentPriority priority, int version) =>
-        PostToIncident(id => $"/api/agents/{agentId}/incidents/{id}/priority",
-            id => new PrioritiseIncident(id, agentId, priority, version));
+        Post(ctx => $"/api/agents/{agentId}/incidents/{ctx.CreatedId<Guid>()}/priority",
+            ctx => new PrioritiseIncident(ctx.CreatedId<Guid>(), agentId, priority, version));
 
     public static TestStep RecordAgentResponse(Guid agentId, string content, bool visibleToCustomer, int version) =>
-        PostToIncident(id => $"/api/agents/{agentId}/incidents/{id}/responses",
-            id => new RecordAgentResponseToIncident(id, agentId, content, visibleToCustomer, version));
+        Post(ctx => $"/api/agents/{agentId}/incidents/{ctx.CreatedId<Guid>()}/responses",
+            ctx => new RecordAgentResponseToIncident(ctx.CreatedId<Guid>(), agentId, content, visibleToCustomer, version));
 
     public static TestStep RecordCustomerResponse(Guid customerId, string content, int version) =>
-        PostToIncident(id => $"/api/customers/{customerId}/incidents/{id}/responses",
-            id => new RecordCustomerResponseToIncident(id, customerId, content, version));
+        Post(ctx => $"/api/customers/{customerId}/incidents/{ctx.CreatedId<Guid>()}/responses",
+            ctx => new RecordCustomerResponseToIncident(ctx.CreatedId<Guid>(), customerId, content, version));
 
     public static TestStep ResolveIncident(Guid agentId, ResolutionType resolution, int version) =>
-        PostToIncident(id => $"/api/agents/{agentId}/incidents/{id}/resolve",
-            id => new ResolveIncident(id, agentId, resolution, version));
+        Post(ctx => $"/api/agents/{agentId}/incidents/{ctx.CreatedId<Guid>()}/resolve",
+            ctx => new ResolveIncident(ctx.CreatedId<Guid>(), agentId, resolution, version));
 
     public static TestStep AcknowledgeIncident(Guid customerId, int version) =>
-        PostToIncident(id => $"/api/customers/{customerId}/incidents/{id}/acknowledge",
-            id => new AcknowledgeResolution(id, customerId, version));
+        Post(ctx => $"/api/customers/{customerId}/incidents/{ctx.CreatedId<Guid>()}/acknowledge",
+            ctx => new AcknowledgeResolution(ctx.CreatedId<Guid>(), customerId, version));
 
     public static TestStep CloseIncident(Guid agentId, int version) =>
-        PostToIncident(id => $"/api/agents/{agentId}/incidents/{id}/close",
-            id => new CloseIncident(id, version));
+        Post(ctx => $"/api/agents/{agentId}/incidents/{ctx.CreatedId<Guid>()}/close",
+            ctx => new CloseIncident(ctx.CreatedId<Guid>(), version));
 
     public static TestStep InitiateBatchResolution(Guid agentId, List<Guid> incidentIds, ResolutionType resolution,
         Action<Guid>? created = null) =>
@@ -71,7 +71,7 @@ public static class IncidentRequests
             var response = await client.PostAsJsonAsync($"/api/agents/{agentId}/incidents/resolve",
                 new InitiateIncidentsBatchResolution(incidentIds, agentId, resolution), ctx.CancellationToken);
             if (response.IsSuccessStatusCode)
-                created?.Invoke(Guid.Parse(response.Headers.Location!.OriginalString.Split('?')[0].Split('/')[^1]));
+                created?.Invoke(response.GetCreatedId<Guid>());
 
             return response;
         });
@@ -82,10 +82,4 @@ public static class IncidentRequests
     public static TestStep GetCreatedLocation() =>
         Get(ctx => ctx.Responses[^1].Headers.Location!.OriginalString);
 
-    private static TestStep PostToIncident(Func<Guid, string> path, Func<Guid, object> body) =>
-        Request((client, ctx) =>
-        {
-            var incidentId = ctx.CreatedId<Guid>();
-            return client.PostAsJsonAsync(path(incidentId), body(incidentId), ctx.CancellationToken);
-        });
 }
