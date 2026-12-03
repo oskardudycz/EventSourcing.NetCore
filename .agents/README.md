@@ -4,7 +4,7 @@ This setup starts from EventSourcing.JVM's shared skills, command pointers and s
 
 ## Prerequisites
 
-Use Node.js 24 or newer to run the TypeScript hooks and tests directly, without npm dependencies. Application checks need the .NET SDK used by the projects. The local tool manifest in `.config/dotnet-tools.json` pins Fantomas, Ogooreck.Mcp 1.2.0 and the package-skill installer. Run `dotnet tool restore` to install them.
+Use Node.js 24 or newer to run the TypeScript hooks and tests directly, without npm dependencies. Application checks need the .NET SDK used by the projects. The local tool manifest in `.config/dotnet-tools.json` pins Fantomas, Ogooreck.Mcp 1.3.0 and the package-skill installer. Run `dotnet tool restore` to install them.
 
 ## Skills
 
@@ -90,4 +90,4 @@ dotnet dotnet-package-skills install --source Core.Testing/Core.Testing.csproj -
 dotnet dotnet-package-skills install --source Core.Testing/Core.Testing.csproj --destination .claude/skills
 ```
 
-The library and MCP tool are pinned to 1.2.0. Update both together and refresh the installed skills. The setup follows [Ogooreck’s coding-agent documentation](https://github.com/oskardudycz/Ogooreck/blob/dotnet-1.2.0/docs/coding-agents.md).
+The library and MCP tool are pinned to 1.3.0. Update both together and refresh the installed skills. The setup follows [Ogooreck’s coding-agent documentation](https://github.com/oskardudycz/Ogooreck/blob/dotnet-1.3.0/docs/coding-agents.md).
