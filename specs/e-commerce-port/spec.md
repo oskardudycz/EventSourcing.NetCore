@@ -1,6 +1,6 @@
 # E-commerce port, step 1: the same API contracts as the JVM sample
 
-Revision: 8
+Revision: 11
 
 ## Problem Statement
 
@@ -212,6 +212,21 @@ Groups 4 and 5 apply to every step: each step keeps them for the projects and te
 18. A developer of a later step finds the JVM purchase scenarios in .NET, so that the whole purchase can be turned on once the modules work.
     18.1. GIVEN the JVM abstract `PurchaseTests` (28 tests) WHEN they are ported THEN `ECommerce.Tests` has 28 Ogooreck tests with the same scenarios, ported once and not once per bus.
 
+### Shopping carts behaviour (Q24)
+
+19. A customer uses the current shopping cart through the API, so that the cart works as in the JVM sample.
+    19.1. GIVEN the ported `ShoppingCartsApiTests` in `Carts.Api.Tests` (`AddingProductItem`, `RemovingProductItem`, `CheckingOut`, `GettingCart` and `ReceivingMessages`) WHEN they run THEN they run and pass, not skipped.
+    19.2. GIVEN the JVM tests of the shopping carts module `ShoppingCartTests`, `ShoppingCartFacadeTests`, `ProductItemTests`, `ProductItemsTests`, `RandomProductPriceCalculatorTests`, `CartsTests`, `CustomerShoppingCartsTests`, `ShoppingCartSummariesTests` and `ShoppingCartExternalEventForwarderTests` WHEN they are ported THEN `Carts.Tests` or `Carts.Api.Tests` has one test per JVM test with the same scenario, AND they run and pass.
+    19.3. GIVEN the JVM `ShoppingCartsDocumentationTests.theRealErrorBodyMatchesTheDocumentedOne` WHEN its .NET port runs THEN it runs and passes, not skipped.
+    19.4. GIVEN the old cart model (the `api/Carts` endpoints, the `ShoppingCart` aggregate with Open, Confirm and Cancel, its projections, `CartFinalized`) WHEN this group is done THEN it and its tests are deleted.
+    19.5. GIVEN the six document comparison tests in `ECommerce.Tests` WHEN they run after this group THEN they still pass.
+    19.6. GIVEN a customer checked out a cart WHEN Orders reads `ShoppingCartCheckedOut` from the `shopping_carts-external` Kafka topic THEN the existing order saga starts an order, as it did from `CartFinalized` (Q25).
+
+20. A customer shops through the HTML pages, so that the pages work as in the JVM sample.
+    20.1. GIVEN the ported `CartPages` tests in `Carts.Api.Tests` WHEN they run THEN they run and pass, not skipped.
+    20.2. GIVEN the JVM templates `shoppingcarts/products.html`, `shoppingcarts/cart.html` and the shared `shop/fragments.html` WHEN they are ported THEN Carts.Api renders them as Razor pages with the same content, forms and links, AND a page that uses htmx in the JVM uses Htmx.Net.
+    20.3. GIVEN the JVM `ShopPages` (login, logout and the layout data: customer name, Grafana and EventCatalog URLs from config) and its `ShopPagesTests` (12 tests) WHEN they are ported THEN Carts.Api serves them, the header keeps every JVM link, AND the 12 tests run and pass (Q25).
+
 ## Implementation Decisions
 
 - **Two repositories, in order.** The JVM ProblemDetails fix and the JVM documentation test move are done first, as two separate changes in EventSourcing.JVM `samples/e-commerce`, following that repository's rules. The .NET work starts after the regenerated documents are copied here.
@@ -271,15 +286,15 @@ Groups 4 and 5 apply to every step: each step keeps them for the projects and te
 
 ## Out of Scope
 
-- Behaviour behind the stubs: event-sourced aggregates, projections, the order saga, payments and shipments logic.
-- Real buses for the new channels: RabbitMQ, the in-memory bus, the JVM channel topics in Kafka, and wiring the stub handlers to any bus. Kafka, RabbitMQ and in-memory are a later milestone ("eventually the same stuff as in JVM").
+- Behaviour behind the stubs: event-sourced aggregates, projections, the order saga, payments and shipments logic. Q24 brings in the shopping carts behaviour.
+- Real buses for the new channels: RabbitMQ, the in-memory bus, the JVM channel topics in Kafka, and wiring the stub handlers to any bus. Kafka, RabbitMQ and in-memory are a later milestone ("eventually the same stuff as in JVM"). Q24 brings in the `shopping_carts-external` Kafka topic, since Kafka is the .NET sample's only broker.
 - Publishing messages from the AsyncAPI UI.
 - Exporting the .NET-generated documents to files, and aligning the EventCatalog with the .NET documents ("they'll be aligned when we finish").
 - Rewriting Java-specific text in the copied EventCatalog.
 - Running the EventCatalog build or its Playwright test in CI.
 - The per-bus runs of `PurchaseTests` (`PurchaseInMemoryTests`, `PurchaseOnKafkaTests`, `PurchaseOnRabbitMQTests`) and the two tests of `DurablePurchaseTests`; they need the real buses.
-- Porting the other JVM tests: workshop, MCP, shop pages, sandbox pages, settings, OTLP and broker infrastructure tests.
-- Removing the old endpoints, domain code and tests; that happens module by module in later steps.
+- Porting the other JVM tests: workshop, MCP, shop pages (Q24 brings in the cart pages), sandbox pages, settings, OTLP and broker infrastructure tests.
+- Removing the old endpoints, domain code and tests; that happens module by module in later steps. Q24 does it for shopping carts.
 - Changes to `Core.WebApi`'s Swashbuckle support.
 
 ## Further Notes

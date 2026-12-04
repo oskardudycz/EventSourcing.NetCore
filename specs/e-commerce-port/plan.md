@@ -1,6 +1,6 @@
 # Plan: E-commerce port, step 1: the same API contracts as the JVM sample
 
-Revision: 7. Built from spec r8.
+Revision: 10. Built from spec r11.
 
 Spec: `spec.md`. Q&A: `qa.md`.
 
@@ -620,4 +620,92 @@ Purchase part (Port the JVM purchase tests):
 - 18.1: one ported test per JVM test in `PurchaseTests`, 28 in all, in one non-abstract class `PurchaseTests`, named after the JVM method in PascalCase, each with the JVM Given / When / Then, the same values (a new customer per test, shoes with quantity 2, the default unit price, payment validity 24 hours, time to pay 7 days, authorization validity 7 days) and the JVM assertions.
 - 5.1: the run reports 28 tests in `PurchaseTests`; every skipped one has a reason starting with `Not implemented`; none fails.
 - extra: none. The step adds no behaviour.
+```
+
+---
+
+## Steps 5 and 6: shopping carts behaviour (Q24)
+
+Steps 5 and 6 are copy work too. Copy the JVM shopping carts module (`EventSourcing.JVM/samples/e-commerce/src/main/java/io/eventdriven/ecommerce/shoppingcarts` and its tests) as it is: the same types, rules, messages, error texts, versions and status codes. Adjust it only to the local conventions: C# records, Marten for the event store and the read models, minimal API endpoints, Razor, Kafka through `Core.Kafka`, Ogooreck tests with the Marten and Kafka plugins. Add only what the JVM module has and these steps name. Do not port other modules, change Payments or Shipments, change Orders beyond what step 5 names, or turn on the purchase tests. If something cannot be copied as it is, stop and report it instead of inventing a solution. Do not read the JVM `workshop/**` folders.
+
+For the carts projects, criterion 19.4 replaces 4.1: the old cart tests are deleted with the old model. 4.1 still holds for the other modules. The JVM `ShoppingCartContractTests` and `CartContractTests` (contract-registry snapshots) are not ported.
+
+---
+
+## Step 5. Port the shopping cart behaviour behind the cart API
+
+```text
+Use the `implement-step` skill.
+
+What to build
+A customer adds products to their current cart, removes them, reads the cart and checks it out through the four `/customers/{customerId}/shopping-carts/current` endpoints, exactly as in the JVM sample. Checking out publishes `ShoppingCartCheckedOut` to the `shopping_carts-external` Kafka topic, and Orders starts an order from it, as it did from the old `CartFinalized`. The old cart model is gone.
+
+Context
+- JVM source to copy: `shoppingcarts/ShoppingCart.java` (state, evolve, `Id` URN, `Status`), `ShoppingCartDecider.java`, `ShoppingCartCommand.java`, `ShoppingCartEvent.java`, `ShoppingCartFacade.java` (stream id `ShoppingCart-<tail>`, cart number from the count of the customer's carts, prices and `now` resolved at the edge), `ShoppingCartsController.java` (status codes, ETag and If-Match rules, `IF_MATCH_NEEDS_THE_VERSION` text, 409 with ETag on a price change, 202 with `Location: /customers/{c}/orders/{tail}`), `ShoppingCartsConfig.java` (routes: only `ShoppingCartExternalEvent.ShoppingCartCheckedOut` goes to `shopping_carts-external`, keyed by the cart id), `productitems/*`, `pricing/*`, `getcart/*` (`Cart` read model with version), `currentcart/*` (`currentOf`, `countOf`), `external/*` (summary projection and the forwarder that refuses a summary that has not reached the event's position). The JVM core helpers it uses (`io.eventdriven.core.commands.CommandHandler` with its retry on a conflict and its refusal of a negative expected version, `io.eventdriven.core.http.ConditionalRead`, `PreconditionRequiredException`, `io.eventdriven.core.projections.LongPolling`, `api.long-polling.deadline`) are copied too, as far as these endpoints use them.
+- .NET today: `Sample/ECommerce/Carts`. The step 3 stubs are `Carts.Api/CurrentShoppingCarts/CurrentShoppingCartEndpoints.cs` (keep the routes, names and metadata; replace the `NotImplemented()` bodies), `Carts/CurrentShoppingCarts/` (`Cart`, `AddProductItemRequest`, `DemoProducts`) and `Carts/Messaging/` (`ShoppingCartId`, `ShoppingCartCommand`, `ShoppingCartEvent`, `ShoppingCartCheckedOut`, `ShoppingCartsMessageHandlers`). Keep these types and namespaces, because the documents and the ported tests use them; complete them from the JVM (all four events, all three commands). Put the rest in folders that follow the JVM packages.
+- Delete the old model (19.4): `Carts.Api/Controllers/ShoppingCartsController.cs`, `Carts.Api/Requests/`, `Carts/ShoppingCarts/**`, the old `Carts/Pricing/` (replaced by the JVM pricing), `Carts.Api.Tests/ShoppingCarts/**`, `Carts.Tests/**` old tests and stubs, and whatever in `Program.cs` and `Config.cs` only they use. Move the skipped error-body test out of `Carts.Api.Tests/ShoppingCarts/Opening/OpenShoppingCartTests.cs` into `Carts.Api.Tests/CurrentShoppingCarts/ShoppingCartsDocumentationTests.cs`, point it at `ShoppingCartRequests.GetCart` and unskip it.
+- Orders (19.6, Q25): `Orders/Orders/Orders/OrderSaga.cs` starts the order from `CartFinalized` (`Orders/Orders/ShoppingCarts/FinalizingCart/ShoppingCartFinalized.cs`, registered in `Orders/Orders/Orders/Config.cs`), delivered by the Kafka consumer in `Orders.Api/Program.cs` from the old `Carts` topic. Replace it: the consumer also reads `shopping_carts-external`, and the saga handles `Orders/Messaging/ShoppingCartCheckedOut` with the same order initialization, mapping the customer, product items and total price; delete `CartFinalized`. Leave the rest of Orders as it is.
+- Marten: string stream identity, the decider appends through Marten with the expected version from If-Match where the JVM passes one. `Cart` and the customer's carts are async projections run by the daemon, as the JVM subscribes them to the store. The summaries and the forwarder run in one Marten subscription, as the JVM `subscribe("shopping-carts-external", summaries, forwarder)`: for each event it updates the summary, then forwards. The forwarder publishes through the Kafka producer and carries `traceparent`.
+- Tests: `Carts.Api.Tests/ApiTest.cs` registers one `FakeTimeProvider` and the `ChangeablePrices` double (unknown products cost `DefaultUnitPrice`) in the test host, and `Time` and `ChangeablePrices` read them (Q23 point 2). Add `Ogooreck.Kafka` 1.3.0 to `Directory.Packages.props` and use its plugin next to `EventStore.Marten`; `Carts.Api.Tests/Settings.cs` adds `Core.Testing`'s `KafkaContainerFixture` next to `TestPostgres`. The test host sets the long-polling deadline to 50ms, as the JVM test config does. `ReceivingMessages` sends the command through the app's publisher, which refuses any message without a route and names its type in an `InvalidOperationException`, as the JVM bus does.
+
+Similar code
+- Marten async single-stream projections: `Sample/ECommerce/Orders/Orders/Orders/GettingOrderStatus/OrderDetails.cs`, `Sample/Helpdesk/Helpdesk.Api/Incidents/GetIncidentDetails/IncidentDetails.cs`.
+- If-Match and ETag: `Core.WebApi/Headers/ETagExtensions.cs`.
+- Kafka publishing: `Core.Kafka/Producers/KafkaProducer.cs`.
+- Ogooreck with Marten and Kafka: `.agents/skills/ogooreck-tests/SKILL.md`, sections on plugins, `PublishingTo` and `PublishingWith`.
+
+Blocked by
+None.
+
+Acceptance criteria
+- 19.1. GIVEN the ported `ShoppingCartsApiTests` in `Carts.Api.Tests` (`AddingProductItem`, `RemovingProductItem`, `CheckingOut`, `GettingCart` and `ReceivingMessages`) WHEN they run THEN they run and pass, not skipped.
+- 19.2. GIVEN the JVM tests of the shopping carts module `ShoppingCartTests`, `ShoppingCartFacadeTests`, `ProductItemTests`, `ProductItemsTests`, `RandomProductPriceCalculatorTests`, `CartsTests`, `CustomerShoppingCartsTests`, `ShoppingCartSummariesTests` and `ShoppingCartExternalEventForwarderTests` WHEN they are ported THEN `Carts.Tests` or `Carts.Api.Tests` has one test per JVM test with the same scenario, AND they run and pass.
+- 19.3. GIVEN the JVM `ShoppingCartsDocumentationTests.theRealErrorBodyMatchesTheDocumentedOne` WHEN its .NET port runs THEN it runs and passes, not skipped.
+- 19.4. GIVEN the old cart model (the `api/Carts` endpoints, the `ShoppingCart` aggregate with Open, Confirm and Cancel, its projections, `CartFinalized`) WHEN this group is done THEN it and its tests are deleted.
+- 19.5. GIVEN the six document comparison tests in `ECommerce.Tests` WHEN they run after this group THEN they still pass.
+- 19.6. GIVEN a customer checked out a cart WHEN Orders reads `ShoppingCartCheckedOut` from the `shopping_carts-external` Kafka topic THEN the existing order saga starts an order, as it did from `CartFinalized` (Q25).
+- 4.1 for Orders (except the `CartFinalized` start that 19.6 replaces), Payments and Shipments; 5.1 and 5.2.
+
+Tests
+- 19.1: the 31 tests of the five nested classes, with `Skip` removed and scenarios unchanged - assert the JVM responses, ETags, appended and published messages.
+- 19.2: the JVM tests listed above, ported one to one: `ShoppingCartTests`, `ProductItemTests`, `ProductItemsTests` and `RandomProductPriceCalculatorTests` (including the concurrent case) in `Carts.Tests`, without a database; `CartsTests`, `CustomerShoppingCartsTests` and `ShoppingCartSummariesTests` in `Carts.Api.Tests` against Marten, asserting through the same queries as the JVM (`get`, `currentOf`, `countOf`); `ShoppingCartExternalEventForwarderTests` in `Carts.Api.Tests` against Marten; `ShoppingCartFacadeTests.TwoRequestsStartingTheSameCartEndUpInOneCart` in `Carts.Api.Tests`, building the facade over the host's Marten store with its own price calculator whose `beforePricing` hook runs the second add inside the first one's pricing, as the JVM test does. The nested add makes the outer append conflict, so this test also covers the copied retry.
+- 19.3: `TheRealErrorBodyMatchesTheDocumentedOne` - asserts 404, `application/problem+json`, `title`, `status`, `detail`, no `null` field.
+- 19.4: no test; the old files are gone and the build passes.
+- 19.5: the existing `JvmDocumentsComparisonTests`, unchanged.
+- 19.6: in `Orders.Api.Tests`, `CheckedOutCart_StartsAnOrder` - publishes `ShoppingCartCheckedOut` (one product, quantity 2, unit price 50, total 100) and asserts the order the existing saga initializes, with the customer, the product items and the total, through the existing Orders API or appended events.
+- The `CartPages` tests stay skipped until step 6.
+```
+
+---
+
+## Step 6. Port the shop pages
+
+```text
+Use the `implement-step` skill.
+
+What to build
+A customer logs in, opens the products page, adds a product, sees the cart page, removes a product, checks out and logs out through HTML forms, exactly as in the JVM sample.
+
+Context
+- JVM source to copy: `shop/ShopPages.java` (`/shop`, login, logout, the login cookie and the layout data from `shop.grafana-url`, `shop.eventcatalog-url` and the logged-in customer), `templates/shop/login.html`, `shop/DemoProducts.java` as far as the pages use it beyond the existing `DemoProducts`, the tests `shop/ShopPagesTests.java` with its helpers `ShopRequests`, `ShopVisitor` and `Customer`; and `shoppingcarts/ShoppingCartPages.java` (routes under `/shop`, redirects, flash messages, the written-version wait with `LongPolling.retryUntil`), templates `src/main/resources/templates/shoppingcarts/products.html`, `shoppingcarts/cart.html` and the shared `shop/fragments.html` (layout, which loads the htmx script). The header keeps every JVM link (Q25), including Swagger UI, Springwolf, `/sandbox/*` and `/developer-tools`, whose pages are not ported. The checkout redirect goes to `/shop/customers/{c}/orders/{tail}`; that page belongs to orders and is not part of this step. `ShopInBrowserTests` is not ported (Q25).
+- .NET today: Carts.Api after step 5; `Carts/CurrentShoppingCarts/DemoProducts.cs` holds the demo products.
+- Razor in Carts.Api (Q24): an MVC controller with Razor views, as the JVM Spring controller with Thymeleaf templates. Like the JVM forms, they carry no antiforgery token, so the copied tests post plain forms. The cart pages have no `hx-` attributes; the layout loads htmx as the JVM one does, from `htmx.min.js` served as a static file in `wwwroot`, and links `css/shop.css`, copied from the JVM `static/css/shop.css`. Htmx.Net is used where a page has `hx-` attributes, so it is not needed in this step. Flash attributes become TempData.
+
+Similar code
+- The step 5 endpoints and the shopping cart facade for the actions.
+- `Carts.Api.Tests/CurrentShoppingCarts/ShoppingCartRequests.cs` for the form posts the tests send.
+
+Blocked by
+Step 5.
+
+Acceptance criteria
+- 20.1. GIVEN the ported `CartPages` tests in `Carts.Api.Tests` WHEN they run THEN they run and pass, not skipped.
+- 20.2. GIVEN the JVM templates `shoppingcarts/products.html`, `shoppingcarts/cart.html` and the shared `shop/fragments.html` WHEN they are ported THEN Carts.Api renders them as Razor pages with the same content, forms and links, AND a page that uses htmx in the JVM uses Htmx.Net.
+- 20.3. GIVEN the JVM `ShopPages` (login, logout and the layout data: customer name, Grafana and EventCatalog URLs from config) and its `ShopPagesTests` (12 tests) WHEN they are ported THEN Carts.Api serves them, the header keeps every JVM link, AND the 12 tests run and pass (Q25).
+- 19.5, 4.1 for Orders, Payments and Shipments; 5.1 and 5.2.
+
+Tests
+- 20.1: the 8 `CartPages` tests with `Skip` removed and scenarios unchanged - assert the HTML content and the redirects.
+- 20.2: covered by the 8 tests through the rendered HTML.
+- 20.3: the 12 `ShopPagesTests`, ported one to one into `Carts.Api.Tests/Shop/` with the same scenarios, including `TheHeaderShowsWhoIsLoggedInAndHowToLogOut` and `TheHeaderLinksTheOrdersAndTheDeveloperTools`.
 ```
