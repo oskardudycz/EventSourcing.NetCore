@@ -1,6 +1,6 @@
 namespace Carts.Messaging;
 
-public static class ShoppingCartCommand
+public abstract record ShoppingCartCommand
 {
     public record AddProductItemToShoppingCart(
         string ShoppingCartId,
@@ -8,5 +8,21 @@ public static class ShoppingCartCommand
         ProductItem ProductItem,
         double? CurrentUnitPrice,
         DateTimeOffset? Now
-    );
+    ): ShoppingCartCommand;
+
+    public record RemoveProductItemFromShoppingCart(
+        string ShoppingCartId,
+        ProductItem ProductItem,
+        long ExpectedVersion,
+        DateTimeOffset? Now
+    ): ShoppingCartCommand;
+
+    public record CheckOutShoppingCart(
+        string ShoppingCartId,
+        long ExpectedVersion,
+        IReadOnlyDictionary<Guid, double>? CurrentUnitPrices,
+        DateTimeOffset? Now
+    ): ShoppingCartCommand;
+
+    private ShoppingCartCommand() { }
 }

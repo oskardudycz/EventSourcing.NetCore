@@ -1,19 +1,16 @@
-using Carts.ShoppingCarts.Products;
+using System.Collections.Concurrent;
+using Carts.Messaging;
 
 namespace Carts.Pricing;
 
 public class RandomProductPriceCalculator: IProductPriceCalculator
 {
-    public IReadOnlyList<PricedProductItem> Calculate(params ProductItem[] productItems)
+    private readonly ConcurrentDictionary<Guid, double> productPrices = new();
+
+    public PricedProductItem Calculate(ProductItem productItem)
     {
-        if (productItems.Length == 0)
-            throw new ArgumentOutOfRangeException(nameof(productItems.Length));
+        var price = productPrices.GetOrAdd(productItem.ProductId, _ => (1 + Random.Shared.Next(9999)) / 100.0);
 
-        var random = new Random();
-
-        return productItems
-            .Select(pi =>
-                PricedProductItem.Create(pi, Math.Round(new decimal(random.NextDouble() * 100), 2)))
-            .ToList();
+        return new PricedProductItem(productItem, price);
     }
 }

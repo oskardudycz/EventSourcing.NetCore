@@ -1,4 +1,5 @@
 using Core.Commands;
+using Core.Requests;
 
 namespace Orders.Payments.RequestingPayment;
 
@@ -19,12 +20,9 @@ public record RequestPayment(
     }
 }
 
-public class HandleRequestPayment(PaymentsApiClient client): ICommandHandler<RequestPayment>
+public class HandleRequestPayment(ExternalServicesConfig externalServicesConfig, IExternalCommandBus externalCommandBus)
+    : ICommandHandler<RequestPayment>
 {
-    public async Task Handle(RequestPayment command, CancellationToken ct)
-    {
-        var result = await client.Request(command, ct);
-
-        result.EnsureSuccessStatusCode();
-    }
+    public Task Handle(RequestPayment command, CancellationToken ct) =>
+        externalCommandBus.Post(externalServicesConfig.PaymentsUrl!, "api/payments", command, ct);
 }

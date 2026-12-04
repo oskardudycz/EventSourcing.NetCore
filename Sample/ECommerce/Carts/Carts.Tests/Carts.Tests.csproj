@@ -20,6 +20,7 @@
             <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
         </PackageReference>
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+        <PackageReference Include="Ogooreck" />
     </ItemGroup>
 
 

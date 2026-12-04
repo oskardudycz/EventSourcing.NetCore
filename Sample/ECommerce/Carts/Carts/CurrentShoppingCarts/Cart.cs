@@ -1,3 +1,5 @@
+using JasperFx.Core;
+
 namespace Carts.CurrentShoppingCarts;
 
 public record Cart(
@@ -6,7 +8,7 @@ public record Cart(
     IReadOnlyList<Cart.Line> Lines,
     double TotalPrice,
     bool CheckedOut,
-    long Version
+    [property: JasperFxIgnore] long Version
 )
 {
     public record Line(

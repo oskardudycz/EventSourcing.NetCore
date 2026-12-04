@@ -11,14 +11,13 @@ using Orders.Payments.RequestingPayment;
 using Orders.Products;
 using Orders.Shipments.OutOfStockProduct;
 using Orders.Shipments.SendingPackage;
-using Orders.ShoppingCarts.FinalizingCart;
-
 using static Orders.Orders.OrderEvent;
+using ShoppingCartCheckedOut = Orders.Messaging.ShoppingCartCheckedOut;
 
 namespace Orders.Orders;
 
 public class OrderSaga(IIdGenerator idGenerator, ICommandBus commandBus):
-    IEventHandler<CartFinalized>,
+    IEventHandler<ShoppingCartCheckedOut>,
     IEventHandler<OrderInitiated>,
     IEventHandler<PaymentFinalized>,
     IEventHandler<OrderPaymentRecorded>,
@@ -27,12 +26,19 @@ public class OrderSaga(IIdGenerator idGenerator, ICommandBus commandBus):
     IEventHandler<OrderCancelled>
 {
     // Happy path
-    public async Task Handle(CartFinalized @event, CancellationToken ct)
+    public async Task Handle(ShoppingCartCheckedOut @event, CancellationToken ct)
     {
         var orderId = idGenerator.New();
 
         await commandBus.Send(
-            InitializeOrder.Create(orderId, @event.ClientId, @event.ProductItems, @event.TotalPrice),
+            InitializeOrder.Create(
+                orderId,
+                @event.CustomerId,
+                @event.ProductItems
+                    .Select(pi => PricedProductItem.Create(pi.ProductItem.ProductId, pi.ProductItem.Quantity, (decimal)pi.UnitPrice))
+                    .ToList(),
+                (decimal)@event.TotalPrice
+            ),
             ct
         );
     }

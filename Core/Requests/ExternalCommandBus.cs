@@ -1,4 +1,4 @@
-using System.Text.Json;
+using System.Net.Http.Json;
 
 namespace Core.Requests;
 
@@ -9,26 +9,38 @@ public interface IExternalCommandBus
     Task Delete<T>(string url, string path, T command, CancellationToken cancellationToken = default) where T : notnull;
 }
 
-public class ExternalCommandBus: IExternalCommandBus
+public class ExternalCommandBus(IHttpClientFactory httpClientFactory): IExternalCommandBus
 {
-    public Task Post<T>(string url, string path, T command, CancellationToken cancellationToken = default) where T : notnull
+    public async Task Post<T>(string url, string path, T command, CancellationToken cancellationToken = default)
+        where T : notnull
     {
-        var client = new HttpClient { BaseAddress = new Uri(url) };
+        using var response = await ClientFor(url).PostAsJsonAsync(path, command, cancellationToken)
+            .ConfigureAwait(false);
 
-        return client.PostAsync(path, new StringContent(JsonSerializer.Serialize(command)), cancellationToken);
+        response.EnsureSuccessStatusCode();
     }
 
-    public Task Put<T>(string url, string path, T command, CancellationToken cancellationToken = default) where T : notnull
+    public async Task Put<T>(string url, string path, T command, CancellationToken cancellationToken = default)
+        where T : notnull
     {
-        var client = new HttpClient { BaseAddress = new Uri(url) };
+        using var response = await ClientFor(url).PutAsJsonAsync(path, command, cancellationToken)
+            .ConfigureAwait(false);
 
-        return client.PutAsync(path, new StringContent(JsonSerializer.Serialize(command)), cancellationToken);
+        response.EnsureSuccessStatusCode();
     }
 
-    public Task Delete<T>(string url, string path, T command, CancellationToken cancellationToken = default) where T : notnull
+    public async Task Delete<T>(string url, string path, T command, CancellationToken cancellationToken = default)
+        where T : notnull
     {
-        var client = new HttpClient { BaseAddress = new Uri(url) };
+        using var response = await ClientFor(url).DeleteAsync(path, cancellationToken).ConfigureAwait(false);
 
-        return client.DeleteAsync(path, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
+    private HttpClient ClientFor(string url)
+    {
+        var client = httpClientFactory.CreateClient();
+        client.BaseAddress = new Uri(url);
+        return client;
     }
 }

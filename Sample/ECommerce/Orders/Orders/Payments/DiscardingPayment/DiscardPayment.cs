@@ -1,4 +1,5 @@
 using Core.Commands;
+using Core.Requests;
 
 namespace Orders.Payments.DiscardingPayment;
 
@@ -16,14 +17,11 @@ public record DiscardPayment(
     }
 }
 
-public class HandleDiscardPayment(PaymentsApiClient client): ICommandHandler<DiscardPayment>
+public class HandleDiscardPayment(ExternalServicesConfig externalServicesConfig, IExternalCommandBus externalCommandBus)
+    : ICommandHandler<DiscardPayment>
 {
-    public async Task Handle(DiscardPayment command, CancellationToken ct)
-    {
-        var result = await client.Discard(command, ct);
-
-        result.EnsureSuccessStatusCode();
-    }
+    public Task Handle(DiscardPayment command, CancellationToken ct) =>
+        externalCommandBus.Delete(externalServicesConfig.PaymentsUrl!, $"api/payments/{command.PaymentId}", command, ct);
 }
 
 public enum DiscardReason
