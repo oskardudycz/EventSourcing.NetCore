@@ -101,3 +101,23 @@ Checks:
 - `dotnet format` on the 9 changed projects.
 - `ogooreck_test_run` on `EventSourcing.NetCore.slnx`, Release, CI filter: passed, 826 total, 715 passed, 111 skipped (MCP totals unstable again). Plain `dotnet test --no-build` on that build: 969 total, 818 passed, 151 skipped, 0 failed (819 + 150 new; 2 + 149 skipped).
 - `ogooreck_test_run` on `Marten.Integration.Tests`, Release, `Category!=SkipCI`: passed, 26 total, 22 passed, 4 skipped.
+
+## Step 5
+
+Ported, uncommitted, not reviewed yet.
+
+- Carts: the JVM shopping carts module in `Carts/` (`ShoppingCart`, `ShoppingCartDecider`, `ShoppingCartFacade`, `Products/`, `Pricing/`, `GettingCart/`, `CurrentCart/`, `External/`, `Messaging/MessageBus.cs`), the four endpoints in `Carts.Api/CurrentShoppingCarts/CurrentShoppingCartEndpoints.cs`, `Carts.Api/ApiExceptionHandler.cs`. The copied core helpers: `Core.Marten/Commands/CommandHandler.cs`, `Core.WebApi/Http/`, `Core/Projections/LongPolling.cs`.
+- Old cart model and its tests deleted (19.4).
+- Carts.Tests: `ShoppingCartTests` (12), `ProductItemTests` (2), `ProductItemsTests` (11), `RandomProductPriceCalculatorTests` (3).
+- Carts.Api.Tests: `ShoppingCartsApiTests` (30), `ShoppingCartsDocumentationTests.TheRealErrorBodyMatchesTheDocumentedOne`, `GettingCart/CartsTests` (5), `CurrentCart/CustomerShoppingCartsTests` (5), `External/ShoppingCartSummariesTests` (7), `External/ShoppingCartExternalEventForwarderTests`, `ShoppingCartFacadeTests.TwoRequestsStartingTheSameCartEndUpInOneCart`. The read-model tests use `ShoppingCartsHost`, a second app with its own schema shared by a collection fixture; each append waits for the async projections with Marten's `WaitForNonStaleProjectionDataAsync`. `CartPages` stays skipped for step 6.
+- Orders (19.6): the Kafka consumer also reads `shopping_carts-external`; `OrderSaga` handles `Orders.Messaging.ShoppingCartCheckedOut`; `CartFinalized` deleted. `Orders.Api.Tests/Orders/InitializingOrder/CheckedOutCartTests.CheckedOutCart_StartsAnOrder` publishes the event through the app's `IEventBus` (`PublishingWith<IEventBus>`) and reads the order through `GET /api/Orders/{id}`. The test host replaces `IIdGenerator` with `OrderIds`, so the test knows the order id the saga picks.
+
+Deviations:
+- Ogooreck.Kafka 1.4.0, not 1.3.0, to match Ogooreck 1.4.0.
+- `ShoppingCartsApiTests` has 30 tests, not 31: the empty If-Match test is dropped on Oskar's decision, because TestServer drops empty headers.
+- Orders calls Payments through Core's `IExternalCommandBus`, now built on `IHttpClientFactory` with Aspire service discovery; `PaymentsApiClient` is deleted. Orders tests then need neither Payments nor Kafka (approved by Oskar).
+- Orders changes beyond what step 5 names, each needed to make 19.6 pass: `OrderDetails` now sets `TotalPrice` from `OrderInitiated` (every order read a total of 0 before), and `Orders.Products.PricedProductItem` is a record, because System.Text.Json could not deserialize `OrderInitiated` with its private constructor.
+
+Checks:
+- `ogooreck_test_run` on `EventSourcing.NetCore.slnx`, Release, `Category!=SkipCI&FullyQualifiedName!~Marten.Integration.Tests`: passed, 1001 total, 882 passed, 119 skipped, 0 failed.
+- `ogooreck_test_run` on `Marten.Integration.Tests`, Release, `Category!=SkipCI`: passed, 26 total, 22 passed, 4 skipped.

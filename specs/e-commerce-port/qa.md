@@ -298,3 +298,16 @@ The step 4 deviations are accepted: `ChangeablePrices` in Carts.Api.Tests, the `
 2. The customer id in message metadata. Affects the 3 `...CarriesTheCustomerIdOfTheRequest` tests and `MessagesCausedByTheProvidersConfirmationTakeTheCustomerIdOverFromThePayment`.
 3. A Given step that skips catching up (`waitingForNothing`) and a Given step repeated until it succeeds (`repeatedUntilSuccessful`; `Eventually` works only on When). Affects `AStockReservationThatArrivesAfterTheOrderWasCanceledIsReleased`.
 4. One scenario across several apps. Affects all purchase tests.
+
+## Q24 (spec r9, plan r8): porting the shopping carts behaviour
+
+Oskar asked to port shopping carts: the behaviour behind the cart stubs.
+
+1. The old cart model is deleted: the `api/Carts` controller with Open, Confirm and Cancel, the `ShoppingCart` aggregate, its projections, `CartFinalized` and their tests. The JVM model replaces it.
+2. The shop pages are ported with Razor. Where a JVM page uses htmx, the .NET page uses Htmx.Net.
+3. No new brainstorm or spec: a short plan in this folder, with the copy-as-is rule.
+
+## Q25 (spec r11, plan r10): plan r8 review
+
+1. The running sample keeps placing orders from carts after the old cart model is deleted: step 5 changes Orders so its existing saga starts from `ShoppingCartCheckedOut`, read from the `shopping_carts-external` Kafka topic, instead of `CartFinalized`.
+2. Step 6 copies the whole JVM shop layout: the `ShopPages` login, logout and layout data (customer name, Grafana and EventCatalog URLs from config) and every header link, even those whose pages are not ported yet. The JVM `ShopPagesTests` are ported with it. `ShopInBrowserTests` is not ported: it drives a browser through the sandbox, Swagger UI and Springwolf pages, which .NET does not have.
