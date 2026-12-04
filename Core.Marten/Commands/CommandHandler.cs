@@ -3,6 +3,8 @@ using Core.Marten.OpenTelemetry;
 using JasperFx;
 using JasperFx.Events;
 using Marten;
+using Polly;
+using Polly.Retry;
 
 namespace Core.Marten.Commands;
 
@@ -13,7 +15,14 @@ public class CommandHandler<TId, TState, TEvent>(
     Func<TState, TEvent, TState> evolve
 ) where TEvent : notnull
 {
-    private const int MaxRetries = 2;
+    private static readonly ResiliencePipeline RetryOnConflict = new ResiliencePipelineBuilder()
+        .AddRetry(new RetryStrategyOptions
+        {
+            ShouldHandle = new PredicateBuilder().Handle<ConcurrencyException>(),
+            MaxRetryAttempts = 2,
+            Delay = TimeSpan.Zero
+        })
+        .Build();
 
     public async Task<TState> Get(TId id, CancellationToken ct)
     {
@@ -27,19 +36,11 @@ public class CommandHandler<TId, TState, TEvent>(
         TCommand command,
         Func<TCommand, TState, TEvent[]> decide,
         CancellationToken ct
-    )
-    {
-        for (var retry = 0; ; retry++)
-        {
-            try
-            {
-                return await HandleOnce(id, command, decide, null, ct).ConfigureAwait(false);
-            }
-            catch (ConcurrencyException) when (retry < MaxRetries)
-            {
-            }
-        }
-    }
+    ) =>
+        await RetryOnConflict.ExecuteAsync(
+            async token => await HandleOnce(id, command, decide, null, token).ConfigureAwait(false),
+            ct
+        ).ConfigureAwait(false);
 
     public Task<long> Handle<TCommand>(
         TId id,

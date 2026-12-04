@@ -1,3 +1,5 @@
+using Polly.Retry;
+
 namespace Core.Projections;
 
 public static class LongPolling
@@ -21,18 +23,23 @@ public static class LongPolling
     {
         var giveUpAt = Stopwatch.GetTimestamp() + (long)(deadline.TotalSeconds * Stopwatch.Frequency);
 
-        for (var attempt = 0; ; attempt++)
-        {
-            var found = await find(ct).ConfigureAwait(false);
-            var remaining = Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), giveUpAt);
+        var reads = new ResiliencePipelineBuilder<TDocument?>()
+            .AddRetry(new RetryStrategyOptions<TDocument?>
+            {
+                ShouldHandle = args => ValueTask.FromResult(
+                    args.Outcome is { Exception: null, Result: var found }
+                    && (found == null || !isReady(found))
+                    && Stopwatch.GetTimestamp() < giveUpAt
+                ),
+                MaxRetryAttempts = int.MaxValue,
+                BackoffType = DelayBackoffType.Exponential,
+                UseJitter = true,
+                Delay = Delay,
+                MaxDelay = MaxDelay
+            })
+            .Build();
 
-            if ((found != null && isReady(found)) || remaining <= TimeSpan.Zero)
-                return found;
-
-            var delay = TimeSpan.FromTicks(Math.Min(Delay.Ticks << Math.Min(attempt, 10), MaxDelay.Ticks))
-                        + TimeSpan.FromTicks(Random.Shared.NextInt64(Delay.Ticks));
-
-            await Task.Delay(delay < remaining ? delay : remaining, ct).ConfigureAwait(false);
-        }
+        return await reads.ExecuteAsync(async token => await find(token).ConfigureAwait(false), ct)
+            .ConfigureAwait(false);
     }
 }

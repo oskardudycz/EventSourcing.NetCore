@@ -1,77 +1,71 @@
-using Carts.CurrentCart;
+using Carts.Api.Tests.CurrentShoppingCarts;
 using Carts.Messaging;
-using Shouldly;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Carts.Api.Tests.CurrentShoppingCarts.ShoppingCartRequests;
 using static Carts.Messaging.ShoppingCartEvent;
+using static Ogooreck.API.ApiSpecification;
 
 namespace Carts.Api.Tests.CurrentCart;
 
-[Collection(ShoppingCartsHostCollection.Name)]
-public class CustomerShoppingCartsTests
+public class CustomerShoppingCartsTests(ApiFixture fixture): ApiTest(fixture)
 {
-    private readonly ShoppingCartsHost host;
-    private readonly CustomerShoppingCarts customerShoppingCarts;
-    private readonly Guid customerId = Guid.NewGuid();
-    private readonly string firstCartId;
-    private readonly string secondCartId;
-    private readonly PricedProductItem shoes = new(new ProductItem(Guid.NewGuid(), 1), 10);
-    private readonly DateTimeOffset now = DateTimeOffset.Now;
+    private readonly ChangeablePrices prices = new();
+    private readonly Time time = new();
     private readonly CancellationToken ct = TestContext.Current.CancellationToken;
 
-    public CustomerShoppingCartsTests(ShoppingCartsHost host)
-    {
-        this.host = host;
-        customerShoppingCarts = host.Service<CustomerShoppingCarts>();
-        firstCartId = ShoppingCartId.Of(customerId, 1).Value;
-        secondCartId = ShoppingCartId.Of(customerId, 2).Value;
-    }
+    private readonly Guid customerId = Guid.NewGuid();
+    private readonly Guid shoes = Guid.NewGuid();
 
     [Fact]
-    public async Task ACustomerWithNoCartHasNoCurrentCartAndZeroCarts()
-    {
-        (await customerShoppingCarts.CurrentOf(customerId, ct)).ShouldBeNull();
-        (await customerShoppingCarts.CountOf(customerId, ct)).ShouldBe(0);
-    }
+    public Task AddingAProductWithoutCarts_StartsTheFirstCart() =>
+        API.Given(prices.PriceOf(shoes, 10))
+            .When(AddProductItem(customerId, shoes, 1))
+            .Then([ExpectAppended(AddedTo(CartOf(customerId, 1), customerId))], ct);
 
     [Fact]
-    public async Task TheFirstProductMakesItsCartTheCurrentOne()
-    {
-        await host.Append(firstCartId, new ProductItemAddedToShoppingCart(firstCartId, customerId, shoes, now), ct);
-
-        (await customerShoppingCarts.CurrentOf(customerId, ct)).ShouldBe(firstCartId);
-        (await customerShoppingCarts.CountOf(customerId, ct)).ShouldBe(1);
-    }
+    public Task FirstProduct_MakesItsCartTheCurrentOne() =>
+        API.Given(Cart(CartOf(customerId, 1), AddedTo(CartOf(customerId, 1), customerId)))
+            .When(GetCart(customerId))
+            .Then([ExpectResponse(OK, Body(new { shoppingCartId = CartOf(customerId, 1) }))], ct);
 
     [Fact]
-    public async Task ACheckedOutCartIsNoLongerCurrentButStillCounts()
-    {
-        await host.Append(firstCartId, new ProductItemAddedToShoppingCart(firstCartId, customerId, shoes, now), ct);
-        await host.Append(firstCartId, new ShoppingCartEvent.ShoppingCartCheckedOut(firstCartId, now), ct);
-
-        (await customerShoppingCarts.CurrentOf(customerId, ct)).ShouldBeNull();
-        (await customerShoppingCarts.CountOf(customerId, ct)).ShouldBe(1);
-    }
+    public Task AddingAProductAfterCheckout_StartsTheNextCart() =>
+        API.Given(
+                prices.PriceOf(shoes, 10),
+                Cart(CartOf(customerId, 1), AddedTo(CartOf(customerId, 1), customerId), CheckedOut(CartOf(customerId, 1))))
+            .When(AddProductItem(customerId, shoes, 1))
+            .Then([ExpectAppended(AddedTo(CartOf(customerId, 2), customerId))], ct);
 
     [Fact]
-    public async Task TheNextCartBecomesCurrent()
-    {
-        await host.Append(firstCartId, new ProductItemAddedToShoppingCart(firstCartId, customerId, shoes, now), ct);
-        await host.Append(firstCartId, new ShoppingCartEvent.ShoppingCartCheckedOut(firstCartId, now), ct);
-        await host.Append(secondCartId, new ProductItemAddedToShoppingCart(secondCartId, customerId, shoes, now), ct);
-
-        (await customerShoppingCarts.CurrentOf(customerId, ct)).ShouldBe(secondCartId);
-        (await customerShoppingCarts.CountOf(customerId, ct)).ShouldBe(2);
-    }
+    public Task NextCart_BecomesTheCurrentOne() =>
+        API.Given(
+                Cart(CartOf(customerId, 1), AddedTo(CartOf(customerId, 1), customerId), CheckedOut(CartOf(customerId, 1))),
+                Cart(CartOf(customerId, 2), AddedTo(CartOf(customerId, 2), customerId)))
+            .When(GetCart(customerId))
+            .Then([ExpectResponse(OK, Body(new { shoppingCartId = CartOf(customerId, 2) }))], ct);
 
     [Fact]
-    public async Task AnotherCustomersCartIsNotCounted()
+    public Task AnotherCustomersCart_IsNotCounted()
     {
         var otherCustomerId = Guid.NewGuid();
-        var otherCartId = ShoppingCartId.Of(otherCustomerId, 1).Value;
 
-        await host.Append(otherCartId, new ProductItemAddedToShoppingCart(otherCartId, otherCustomerId, shoes, now), ct);
-
-        (await customerShoppingCarts.CurrentOf(customerId, ct)).ShouldBeNull();
-        (await customerShoppingCarts.CountOf(customerId, ct)).ShouldBe(0);
+        return API.Given(
+                prices.PriceOf(shoes, 10),
+                Cart(CartOf(otherCustomerId, 1), AddedTo(CartOf(otherCustomerId, 1), otherCustomerId)))
+            .When(AddProductItem(customerId, shoes, 1))
+            .Then([ExpectAppended(AddedTo(CartOf(customerId, 1), customerId))], ct);
     }
+
+    private static string CartOf(Guid customerId, int cartNumber) =>
+        ShoppingCartId.Of(customerId, cartNumber).Value;
+
+    private static Ogooreck.API.TestStep Cart(string shoppingCartId, params ShoppingCartEvent[] events) =>
+        AppendToStream(ShoppingCartFacade.MapToStreamId(shoppingCartId), events.Cast<object>().ToArray());
+
+    private ProductItemAddedToShoppingCart AddedTo(string shoppingCartId, Guid cartCustomerId) =>
+        new(shoppingCartId, cartCustomerId, new PricedProductItem(new ProductItem(shoes, 1), 10), time.Now);
+
+    private ShoppingCartEvent.ShoppingCartCheckedOut CheckedOut(string shoppingCartId) =>
+        new(shoppingCartId, time.Now);
 }
