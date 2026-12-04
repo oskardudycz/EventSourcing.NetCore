@@ -1,4 +1,5 @@
 using Core.Projections;
+using Core.WebApi.Headers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Net.Http.Headers;
 
@@ -6,37 +7,42 @@ namespace Core.WebApi.Http;
 
 public static class ConditionalRead
 {
+    private const string IfNoneMatchNeedsVersions =
+        "If-None-Match must hold the versions you have seen, such as W/\"2\", from the ETag.";
+
     public static async Task<IResult> NewerThan<TDocument>(
-        HttpResponse response,
         string? ifNoneMatch,
         Func<CancellationToken, Task<TDocument?>> find,
-        Func<TDocument, long> versionOf,
         Func<Exception> whenMissing,
         TimeSpan deadline,
         CancellationToken ct
-    ) where TDocument : class
+    ) where TDocument : class, IVersioned
     {
         var seen = VersionIn(ifNoneMatch);
-        var document = await LongPolling.RetryUntil(find, found => versionOf(found) > seen, deadline, ct)
+        var document = await LongPolling.RetryUntil(find, found => found.Version > seen, deadline, ct)
                            .ConfigureAwait(false)
                        ?? throw whenMissing();
 
-        response.Headers.ETag = ETagOf(versionOf(document));
+        var result = document.Version > seen
+            ? Results.Ok(document)
+            : Results.StatusCode(StatusCodes.Status304NotModified);
 
-        if (versionOf(document) <= seen)
-            return Results.StatusCode(StatusCodes.Status304NotModified);
-
-        return Results.Ok(document);
+        return result.WithETag(document.Version);
     }
-
-    public static string ETagOf(long version) =>
-        new EntityTagHeaderValue($"\"{version}\"", true).ToString();
 
     private static long VersionIn(string? ifNoneMatch)
     {
-        if (ifNoneMatch == null || !EntityTagHeaderValue.TryParseList([ifNoneMatch], out var eTags))
+        if (ifNoneMatch == null)
             return long.MinValue;
 
-        return eTags.Select(eTag => long.Parse(eTag.Tag.AsSpan().Trim('"'))).DefaultIfEmpty(long.MinValue).Max();
+        if (!EntityTagHeaderValue.TryParseList([ifNoneMatch], out var eTags))
+            throw new ArgumentException(IfNoneMatchNeedsVersions);
+
+        return eTags
+            .Select(eTag => eTag.TryGetVersion(out var version)
+                ? version
+                : throw new ArgumentException(IfNoneMatchNeedsVersions))
+            .DefaultIfEmpty(long.MinValue)
+            .Max();
     }
 }

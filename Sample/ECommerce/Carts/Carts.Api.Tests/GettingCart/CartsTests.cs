@@ -1,97 +1,97 @@
-using Carts.CurrentShoppingCarts;
 using Carts.Messaging;
-using Shouldly;
 using Xunit;
+using static System.Net.HttpStatusCode;
+using static Carts.Api.Tests.CurrentShoppingCarts.ShoppingCartRequests;
 using static Carts.Messaging.ShoppingCartEvent;
+using static Ogooreck.API.ApiSpecification;
 
 namespace Carts.Api.Tests.GettingCart;
 
-[Collection(ShoppingCartsHostCollection.Name)]
-public class CartsTests
+public class CartsTests(ApiFixture fixture): ApiTest(fixture)
 {
-    private readonly ShoppingCartsHost host;
-    private readonly Guid customerId = Guid.NewGuid();
-    private readonly string cartId;
-    private readonly Guid shoes = Guid.NewGuid();
-    private readonly Guid shirt = Guid.NewGuid();
-    private readonly DateTimeOffset now = DateTimeOffset.Now;
+    private readonly Time time = new();
     private readonly CancellationToken ct = TestContext.Current.CancellationToken;
 
-    public CartsTests(ShoppingCartsHost host)
-    {
-        this.host = host;
-        cartId = ShoppingCartId.Of(customerId, 1).Value;
-    }
+    private readonly Guid customerId = Guid.NewGuid();
+    private readonly Guid shoes = Guid.NewGuid();
+    private readonly Guid shirt = Guid.NewGuid();
+
+    private string CartId => ShoppingCartId.Of(customerId, 1).Value;
 
     [Fact]
-    public async Task TheFirstProductStartsTheCartWithItsPriceAndTotal()
-    {
-        await host.Append(cartId, Added(shoes, 2, 50), ct);
-
-        var cart = await Get();
-
-        cart.CustomerId.ShouldBe(customerId);
-        cart.Lines.ShouldBe([new Cart.Line(shoes, 2, 50)]);
-        cart.TotalPrice.ShouldBe(100);
-        cart.CheckedOut.ShouldBeFalse();
-        cart.Version.ShouldBe(0);
-    }
-
-    [Fact]
-    public async Task AddingTheSameProductAgainAddsToItsLine()
-    {
-        await host.Append(cartId, Added(shoes, 2, 50), ct);
-        await host.Append(cartId, Added(shirt, 1, 30), ct);
-        await host.Append(cartId, Added(shoes, 1, 50), ct);
-
-        var cart = await Get();
-
-        cart.Lines.ShouldBe([new Cart.Line(shoes, 3, 50), new Cart.Line(shirt, 1, 30)]);
-        cart.TotalPrice.ShouldBe(180);
-        cart.Version.ShouldBe(2);
-    }
+    public Task FirstProduct_StartsTheCartWithItsPriceAndTotal() =>
+        API.Given(Cart(Added(shoes, 2, 50)))
+            .When(GetCart(customerId))
+            .Then([
+                ExpectResponse(OK,
+                    ETag(WeakETag(0)),
+                    Body(new
+                    {
+                        shoppingCartId = CartId,
+                        customerId,
+                        lines = new[] { new { productId = shoes, quantity = 2, unitPrice = 50.0 } },
+                        totalPrice = 100.0,
+                        checkedOut = false
+                    }))
+            ], ct);
 
     [Fact]
-    public async Task RemovingAProductLowersItsQuantityAndRemovingTheRestDropsTheLine()
-    {
-        await host.Append(cartId, Added(shoes, 2, 50), ct);
-        await host.Append(cartId, Removed(shoes, 1, 50), ct);
-
-        (await Get()).Lines.ShouldBe([new Cart.Line(shoes, 1, 50)]);
-
-        await host.Append(cartId, Removed(shoes, 1, 50), ct);
-
-        (await Get()).Lines.ShouldBeEmpty();
-        (await Get()).TotalPrice.ShouldBe(0);
-    }
-
-    [Fact]
-    public async Task AChangedPriceShowsTheNewPriceAndTotal()
-    {
-        await host.Append(cartId, Added(shoes, 2, 50), ct);
-        await host.Append(cartId, new ProductItemPriceChanged(cartId, shoes, 50, 60, now), ct);
-
-        var cart = await Get();
-
-        cart.Lines.ShouldBe([new Cart.Line(shoes, 2, 60)]);
-        cart.TotalPrice.ShouldBe(120);
-    }
+    public Task AddingTheSameProductAgain_AddsToItsLine() =>
+        API.Given(Cart(Added(shoes, 2, 50), Added(shirt, 1, 30), Added(shoes, 1, 50)))
+            .When(GetCart(customerId))
+            .Then([
+                ExpectResponse(OK,
+                    ETag(WeakETag(2)),
+                    Body(new
+                    {
+                        lines = new[]
+                        {
+                            new { productId = shoes, quantity = 3, unitPrice = 50.0 },
+                            new { productId = shirt, quantity = 1, unitPrice = 30.0 }
+                        },
+                        totalPrice = 180.0
+                    }))
+            ], ct);
 
     [Fact]
-    public async Task CheckingOutMarksTheCartCheckedOut()
-    {
-        await host.Append(cartId, Added(shoes, 2, 50), ct);
-        await host.Append(cartId, new ShoppingCartEvent.ShoppingCartCheckedOut(cartId, now), ct);
+    public Task RemovingPartOfAProduct_LowersItsQuantity() =>
+        API.Given(Cart(Added(shoes, 2, 50), Removed(shoes, 1, 50)))
+            .When(GetCart(customerId))
+            .Then([
+                ExpectResponse(OK, Body(new { lines = new[] { new { productId = shoes, quantity = 1, unitPrice = 50.0 } } }))
+            ], ct);
 
-        (await Get()).CheckedOut.ShouldBeTrue();
-    }
+    [Fact]
+    public Task RemovingTheRestOfAProduct_DropsItsLine() =>
+        API.Given(Cart(Added(shoes, 2, 50), Removed(shoes, 1, 50), Removed(shoes, 1, 50)))
+            .When(GetCart(customerId))
+            .Then([ExpectResponse(OK, Body(new { lines = Array.Empty<object>(), totalPrice = 0.0 }))], ct);
 
-    private async Task<Cart> Get() =>
-        (await host.Load<Cart>(cartId, ct)).ShouldNotBeNull();
+    [Fact]
+    public Task ChangedPrice_ShowsTheNewPriceAndTotal() =>
+        API.Given(Cart(Added(shoes, 2, 50), new ProductItemPriceChanged(CartId, shoes, 50, 60, time.Now)))
+            .When(GetCart(customerId))
+            .Then([
+                ExpectResponse(OK,
+                    Body(new
+                    {
+                        lines = new[] { new { productId = shoes, quantity = 2, unitPrice = 60.0 } },
+                        totalPrice = 120.0
+                    }))
+            ], ct);
+
+    [Fact]
+    public Task CheckedOutCart_IsNoLongerShown() =>
+        API.Given(Cart(Added(shoes, 2, 50), new ShoppingCartEvent.ShoppingCartCheckedOut(CartId, time.Now)))
+            .When(GetCart(customerId))
+            .Then([ExpectError(NotFound)], ct);
+
+    private Ogooreck.API.TestStep Cart(params ShoppingCartEvent[] events) =>
+        AppendToStream(ShoppingCartFacade.MapToStreamId(CartId), events.Cast<object>().ToArray());
 
     private ProductItemAddedToShoppingCart Added(Guid productId, int quantity, double unitPrice) =>
-        new(cartId, customerId, new PricedProductItem(new ProductItem(productId, quantity), unitPrice), now);
+        new(CartId, customerId, new PricedProductItem(new ProductItem(productId, quantity), unitPrice), time.Now);
 
     private ProductItemRemovedFromShoppingCart Removed(Guid productId, int quantity, double unitPrice) =>
-        new(cartId, new PricedProductItem(new ProductItem(productId, quantity), unitPrice), now);
+        new(CartId, new PricedProductItem(new ProductItem(productId, quantity), unitPrice), time.Now);
 }

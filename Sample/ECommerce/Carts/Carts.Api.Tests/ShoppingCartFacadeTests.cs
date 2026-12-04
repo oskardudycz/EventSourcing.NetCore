@@ -2,6 +2,7 @@ using Carts.CurrentCart;
 using Carts.Messaging;
 using Carts.Pricing;
 using Core.Marten.Commands;
+using Marten;
 using Microsoft.Extensions.Time.Testing;
 using Shouldly;
 using Xunit;
@@ -9,10 +10,9 @@ using static Carts.Messaging.ShoppingCartEvent;
 
 namespace Carts.Api.Tests;
 
-[Collection(ShoppingCartsHostCollection.Name)]
-public class ShoppingCartFacadeTests
+public class ShoppingCartFacadeTests: IClassFixture<ShoppingCartsStore>
 {
-    private readonly ShoppingCartsHost host;
+    private readonly IDocumentStore store;
     private readonly Guid customerId = Guid.NewGuid();
     private readonly string firstCartId;
     private readonly string secondCartId;
@@ -23,15 +23,16 @@ public class ShoppingCartFacadeTests
     private readonly ShoppingCartFacade shoppingCarts;
     private readonly CancellationToken ct = TestContext.Current.CancellationToken;
 
-    public ShoppingCartFacadeTests(ShoppingCartsHost host)
+    public ShoppingCartFacadeTests(ShoppingCartsStore shoppingCartsStore)
     {
-        this.host = host;
+        store = shoppingCartsStore.Store;
         firstCartId = ShoppingCartId.Of(customerId, 1).Value;
         secondCartId = ShoppingCartId.Of(customerId, 2).Value;
         prices = new PricesWithHook(new Dictionary<Guid, double> { [shoes.ProductId] = 12.5, [shirt.ProductId] = 5 });
         shoppingCarts = new ShoppingCartFacade(
-            host.Service<CommandHandler<string, ShoppingCart, ShoppingCartEvent>>(),
-            host.Service<CustomerShoppingCarts>(),
+            new CommandHandler<string, ShoppingCart, ShoppingCartEvent>(
+                store, ShoppingCartFacade.MapToStreamId, ShoppingCart.Initial, ShoppingCart.Evolve),
+            new CustomerShoppingCarts(store),
             prices,
             new FakeTimeProvider(now)
         );
@@ -53,7 +54,7 @@ public class ShoppingCartFacadeTests
 
     private async Task<IReadOnlyList<object>> StoredEvents(string shoppingCartId)
     {
-        await using var session = host.Store.QuerySession();
+        await using var session = store.QuerySession();
 
         var events = await session.Events.FetchStreamAsync(ShoppingCartFacade.MapToStreamId(shoppingCartId), token: ct);
 

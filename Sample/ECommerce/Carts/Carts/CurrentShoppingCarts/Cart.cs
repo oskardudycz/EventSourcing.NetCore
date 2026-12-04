@@ -1,3 +1,4 @@
+using Core.Projections;
 using JasperFx.Core;
 
 namespace Carts.CurrentShoppingCarts;
@@ -9,7 +10,7 @@ public record Cart(
     double TotalPrice,
     bool CheckedOut,
     [property: JasperFxIgnore] long Version
-)
+): IVersioned
 {
     public record Line(
         Guid ProductId,

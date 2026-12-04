@@ -3,6 +3,7 @@ using Carts.CurrentCart;
 using Carts.CurrentShoppingCarts;
 using Carts.Messaging;
 using Core.Projections;
+using Core.WebApi.Headers;
 using Core.WebApi.Http;
 using ECommerce.ServiceDefaults;
 using Marten;
@@ -34,18 +35,11 @@ public static class CurrentShoppingCartEndpoints
                     [FromServices] CustomerShoppingCarts customerShoppingCarts,
                     [FromServices] IQuerySession session,
                     [FromServices] LongPollingDeadline longPolling,
-                    HttpResponse response,
                     CancellationToken ct
                 ) =>
                     ConditionalRead.NewerThan(
-                        response,
                         ifNoneMatch,
-                        async token =>
-                        {
-                            var shoppingCartId = await customerShoppingCarts.CurrentOf(customerId, token);
-                            return shoppingCartId != null ? await session.LoadAsync<Cart>(shoppingCartId, token) : null;
-                        },
-                        cart => cart.Version,
+                        token => CurrentCart(customerShoppingCarts, session, customerId, token),
                         () => NoOpenCart(customerId),
                         longPolling.Deadline,
                         ct
@@ -61,15 +55,13 @@ public static class CurrentShoppingCartEndpoints
                     Guid customerId,
                     AddProductItemRequest request,
                     [FromServices] ShoppingCartFacade shoppingCarts,
-                    HttpResponse response,
                     CancellationToken ct
                 ) =>
                 {
                     var version = await shoppingCarts.AddProductItem(
                         customerId, new ProductItem(request.ProductId, request.Quantity), ct);
 
-                    response.Headers.ETag = ConditionalRead.ETagOf(version);
-                    return Results.Ok();
+                    return Results.Ok().WithETag(version);
                 })
             .WithName("AddProductItemToShoppingCart")
             .Produces(StatusCodes.Status200OK)
@@ -85,18 +77,16 @@ public static class CurrentShoppingCartEndpoints
                     [FromServices] ShoppingCartFacade shoppingCarts,
                     [FromServices] CustomerShoppingCarts customerShoppingCarts,
                     [FromServices] LongPollingDeadline longPolling,
-                    HttpResponse response,
                     CancellationToken ct
                 ) =>
                 {
                     var shoppingCartId = await CurrentCartOf(customerShoppingCarts, customerId, longPolling, ct);
                     var version = await shoppingCarts.RemoveProductItem(
                         new RemoveProductItemFromShoppingCart(
-                            shoppingCartId, new ProductItem(productId, quantity), VersionOf(response.HttpContext.Request.Headers), null),
+                            shoppingCartId, new ProductItem(productId, quantity), VersionOf(ifMatch), null),
                         ct);
 
-                    response.Headers.ETag = ConditionalRead.ETagOf(version);
-                    return Results.Ok();
+                    return Results.Ok().WithETag(version);
                 })
             .WithName("RemoveProductItemFromShoppingCart")
             .Produces(StatusCodes.Status200OK)
@@ -114,21 +104,18 @@ public static class CurrentShoppingCartEndpoints
                     [FromServices] ShoppingCartFacade shoppingCarts,
                     [FromServices] CustomerShoppingCarts customerShoppingCarts,
                     [FromServices] LongPollingDeadline longPolling,
-                    HttpResponse response,
                     CancellationToken ct
                 ) =>
                 {
                     var shoppingCartId = await CurrentCartOf(customerShoppingCarts, customerId, longPolling, ct);
                     var version = await shoppingCarts.CheckOut(
-                        new CheckOutShoppingCart(shoppingCartId, VersionOf(response.HttpContext.Request.Headers), null, null), ct);
+                        new CheckOutShoppingCart(shoppingCartId, VersionOf(ifMatch), null, null), ct);
 
                     if (!await shoppingCarts.IsCheckedOut(shoppingCartId, ct))
-                    {
-                        response.Headers.ETag = ConditionalRead.ETagOf(version);
                         return Results.Problem(
-                            statusCode: StatusCodes.Status409Conflict,
-                            detail: "Prices changed. Read the cart and check out again.");
-                    }
+                                statusCode: StatusCodes.Status409Conflict,
+                                detail: "Prices changed. Read the cart and check out again.")
+                            .WithETag(version);
 
                     return Results.Accepted(
                         $"/customers/{customerId}/orders/{new ShoppingCartId(shoppingCartId).Tail}");
@@ -147,23 +134,31 @@ public static class CurrentShoppingCartEndpoints
         return endpoints;
     }
 
-    private static long VersionOf(IHeaderDictionary headers)
+    private static long VersionOf(string? ifMatch)
     {
-        if (!headers.TryGetValue(HeaderNames.IfMatch, out var ifMatch))
+        if (ifMatch == null)
             throw new PreconditionRequiredException(IfMatchNeedsTheVersion);
 
-        EntityTagHeaderValue.TryParseList(ifMatch, out var eTags);
-        eTags ??= [];
+        if (!EntityTagHeaderValue.TryParseList([ifMatch], out var eTags) || eTags.Count == 0)
+            throw new ArgumentException(IfMatchNeedsTheVersion);
 
         if (eTags.Any(eTag => eTag.Equals(EntityTagHeaderValue.Any)))
             throw new PreconditionRequiredException(IfMatchNeedsTheVersion);
-        if (eTags.Count == 0)
-            throw new ArgumentException(IfMatchNeedsTheVersion);
 
-        return long.TryParse(eTags[0].Tag.AsSpan().Trim('"'), out var version)
+        return eTags[0].TryGetVersion(out var version)
             ? version
             : throw new ArgumentException(IfMatchNeedsTheVersion);
     }
+
+    private static async Task<Cart?> CurrentCart(
+        CustomerShoppingCarts customerShoppingCarts,
+        IQuerySession session,
+        Guid customerId,
+        CancellationToken ct
+    ) =>
+        await customerShoppingCarts.CurrentOf(customerId, ct) is { } shoppingCartId
+            ? await session.LoadAsync<Cart>(shoppingCartId, ct)
+            : null;
 
     private static async Task<string> CurrentCartOf(
         CustomerShoppingCarts customerShoppingCarts,
