@@ -5,7 +5,15 @@ namespace Core.Testing.Fixtures;
 
 public class KafkaContainerFixture: IAsyncLifetime
 {
+    private readonly string[] bootstrapServersVariables;
     private KafkaContainer? container;
+
+    public KafkaContainerFixture() : this([])
+    {
+    }
+
+    protected KafkaContainerFixture(params string[] bootstrapServersVariables) =>
+        this.bootstrapServersVariables = bootstrapServersVariables;
 
     public string BootstrapServers { get; private set; } = null!;
 
@@ -15,12 +23,16 @@ public class KafkaContainerFixture: IAsyncLifetime
         if (port != null)
         {
             BootstrapServers = $"localhost:{port}";
-            return;
+        }
+        else
+        {
+            container = new KafkaBuilder("confluentinc/cp-kafka:8.4.1").Build();
+            await container.StartAsync().ConfigureAwait(false);
+            BootstrapServers = container.GetBootstrapAddress();
         }
 
-        container = new KafkaBuilder("confluentinc/cp-kafka:8.4.1").Build();
-        await container.StartAsync().ConfigureAwait(false);
-        BootstrapServers = container.GetBootstrapAddress();
+        foreach (var variable in bootstrapServersVariables)
+            Environment.SetEnvironmentVariable(variable, BootstrapServers);
     }
 
     public async ValueTask DisposeAsync()
