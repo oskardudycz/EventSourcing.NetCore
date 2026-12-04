@@ -1,18 +1,7 @@
 namespace Orders.Products;
 
-public class PricedProductItem
+public record PricedProductItem(Guid ProductId, int Quantity, decimal UnitPrice)
 {
-    public Guid ProductId { get; }
-    public int Quantity { get; }
-    public decimal UnitPrice { get; }
-
-    private PricedProductItem(Guid productId, int quantity, decimal unitPrice)
-    {
-        ProductId = productId;
-        Quantity = quantity;
-        UnitPrice = unitPrice;
-    }
-
     public static PricedProductItem Create(Guid? productId, int? quantity, decimal? unitPrice) =>
         new(
             productId ?? throw new ArgumentNullException(nameof(productId)),

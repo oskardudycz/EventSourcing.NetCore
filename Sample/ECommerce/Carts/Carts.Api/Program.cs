@@ -1,16 +1,12 @@
 using Bielu.AspNetCore.AsyncApi.Extensions;
 using Carts;
+using Carts.Api;
 using Carts.Api.CurrentShoppingCarts;
 using Core;
 using Core.Configuration;
-using Core.Exceptions;
 using Core.Kafka;
 using Core.OpenTelemetry;
-using Core.Serialization.SystemTextJson;
-using Core.WebApi.Middlewares.ExceptionHandling;
-using Core.WebApi.OptimisticConcurrency;
 using ECommerce.ServiceDefaults;
-using JasperFx;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -45,33 +41,22 @@ builder
     )
     .AddKafkaProducer()
     .AddCoreServices()
-    .AddDefaultExceptionHandler(
-        (exception, _) => exception switch
-        {
-            AggregateNotFoundException => exception.MapToProblemDetails(StatusCodes.Status404NotFound),
-            ConcurrencyException => exception.MapToProblemDetails(StatusCodes.Status412PreconditionFailed),
-            _ => null
-        })
-    .AddCartsModule(builder.Configuration)
-    .AddOptimisticConcurrencyMiddleware()
-    .AddControllers()
-    .AddJsonOptions(opt => opt.JsonSerializerOptions.WithDefaults());
+    .AddExceptionHandler<ApiExceptionHandler>()
+    .AddProblemDetails()
+    .AddSingleton(new LongPollingDeadline(builder.Configuration.GetValue<TimeSpan>("Api:LongPolling:Deadline")))
+    .AddCartsModule(builder.Configuration);
 
 var app = builder.Build();
 
 app.UseExceptionHandler()
-    .UseOptimisticConcurrencyMiddleware()
     .UseRouting()
-    .UseAuthorization()
     .UseEndpoints(endpoints =>
     {
-        endpoints.MapControllers();
         endpoints.MapCurrentShoppingCartEndpoints();
         endpoints.MapOpenApi();
         endpoints.MapAsyncApi();
         endpoints.MapECommerceApiReference(openApiDocument: "shopping_carts", asyncApiDocument: "shopping_carts");
-    })
-    .UseExceptionHandler();
+    });
 
 app.Run();
 

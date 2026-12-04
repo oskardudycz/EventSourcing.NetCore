@@ -12,6 +12,7 @@ public static class Config
             .AddInMemoryCommandBus()
             .AddQueryBus();
 
+        services.AddHttpClient();
         services.TryAddScoped<IExternalCommandBus, ExternalCommandBus>();
 
         services.TryAddScoped<IIdGenerator, NulloIdGenerator>();

@@ -13,9 +13,9 @@ using Orders.Orders.RecordingOrderPayment;
 using Orders.Payments.FinalizingPayment;
 using Orders.Shipments.OutOfStockProduct;
 using Orders.Shipments.SendingPackage;
-using Orders.ShoppingCarts.FinalizingCart;
 using static Core.Events.TimeHasPassed;
 using static Orders.Orders.OrderEvent;
+using ShoppingCartCheckedOut = Orders.Messaging.ShoppingCartCheckedOut;
 
 namespace Orders.Orders;
 
@@ -34,7 +34,7 @@ internal static class OrdersConfig
             .AddCommandHandler<CancelOrder, HandleCancelOrder>();
 
     private static IServiceCollection AddEventHandlers(this IServiceCollection services) =>
-        services.AddEventHandler<CartFinalized, OrderSaga>()
+        services.AddEventHandler<ShoppingCartCheckedOut, OrderSaga>()
             .AddEventHandler<OrderInitiated, OrderSaga>()
             .AddEventHandler<PaymentFinalized, OrderSaga>()
             .AddEventHandler<PackageWasSent, OrderSaga>()

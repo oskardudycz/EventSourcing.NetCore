@@ -42,6 +42,7 @@ public class OrderDetails
         Id = @event.OrderId;
         ClientId = @event.ClientId;
         ProductItems = @event.ProductItems;
+        TotalPrice = @event.TotalPrice;
         Status = OrderStatus.Opened;
         InitiatedAt = @event.InitiatedAt;
         TimeoutAfter = @event.TimeoutAfter;
