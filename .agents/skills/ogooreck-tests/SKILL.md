@@ -89,8 +89,7 @@ Then lists the expectations of the When step, run in order; the first that fails
 | Messages the app published | `ExpectPublished(...)`, exact and in order; `ExpectNothingPublished()` |
 | Events the app appended | `ExpectAppended(...)`; `ExpectNothingAppended()` |
 | Which caused which | `ExpectCausation(Published(message, Sent(command)))`, nodes `Published`, `Sent`, `Appended` |
-| A consumer failed on a message (its tool stays on it) | `ExpectConsumerFailure(message)` |
-| A consumer skipped a message (its tool moved past it) | `ExpectConsumerSkip(message)` |
+| A message a consumer failed on | The plugin's check, listed in [A message a consumer failed on](#a-message-a-consumer-failed-on) |
 | Spans, metrics | `ExpectTrace(...)`, `ExpectCorrelatedTrace()`, `ExpectMetric(name, tags, increase)` |
 | Business logic result | `Then(events...)`, `Then(state)`, `Then(assertions...)`, `ThenThrows<TException>(...)` |
 
@@ -430,7 +429,23 @@ public Task ReadingACheckedOutOrder_EventuallyShowsItPlaced() =>
         .Then([ExpectResponse(OK, Body(new { status = "Placed" }))], ct);
 ```
 
-What each plugin waits for: Wolverine, its tracked session (run those tests serially; `ExpectDeadLettered(message)` for a dead-lettered message, `ExpectHandlerFailure(message)` for one delivered more than `ConsumerFailsAfter(attempts)` times); Marten, each async projection the daemon runs (`WaitingOnlyFor<TView>()` to pick some; `ExpectProjectionFailure<TView>(event)` and `ExpectProjectionSkipped<TView>(event)` for a projection that failed or an event Marten skipped); Kafka (`Decorating`), every consumer the app gets from DI back in `Consume` at the end offsets (set a low `fetch.wait.max.ms` in the test app; `WaitingOnlyFor(groups...)` to pick some; `ExpectConsumerGroupFailure(group, message)` for a record read more than `ConsumerFailsAfter(attempts)` times); RabbitMQ, a probe per consumed queue and no running or requeued handler (`WaitingOnlyFor(queues...)` to pick some; `ExpectQueueConsumerFailure(queue, message)` for a message delivered more than `ConsumerFailsAfter(attempts)` times, `ExpectQueueConsumerRejected(queue, message)` for one rejected without requeue). `KafkaPlugin.Consuming(...)`, for an app out of process, doesn't wait: `ExpectPublished` passes once the messages arrive, and `ExpectNothingPublished` fails. A consumer the plugin can't wait for needs `CatchUp(ct => ...)`; give it to one test with `api.With(spec => spec.CatchUp(...))`. Write it as an `ICatchUp` (or an `IStepTracker` that wraps the step) to report `NotCaughtUp(consumer, progress)` on its `CatchUpContext`: a step that doesn't catch up within the deadline then fails with "the app didn't catch up within <deadline>" and each consumer's last progress.
+### What the plugins need from you
+
+- Kafka: set a low `fetch.wait.max.ms` on the app's consumers in the test app. Otherwise each step waits that long for the consumers' next poll.
+- Kafka with `Consuming(...)`, for an app in another process: Ogooreck can't know when the app is done, so `ExpectNothingPublished` always fails.
+- Wolverine: run the tests that expect failed or dead-lettered messages one at a time.
+- To wait for only some consumers, use `WaitingOnlyFor(...)` on the plugin, for example `EventStore.Marten.WaitingOnlyFor<CartView>()`.
+- For a consumer that no plugin knows, add `CatchUp(ct => ...)`, or `api.With(spec => spec.CatchUp(...))` for one test.
+
+### A message a consumer failed on
+
+When a consumer fails on a message, the tool either tries it again or moves past it. A retried message fails the step after `ConsumerFailsAfter(attempts)` tries, 3 by default. A skipped one lets the step go on. When that failure is the behaviour you test, check it with the plugin, which names the consumer:
+
+- Wolverine: `Messaging.Wolverine.ExpectDeadLettered(message)` when Wolverine moved the message to its dead letter queue, `Messaging.Wolverine.ExpectHandlerFailure(message)` when its error policy keeps retrying it.
+- Marten: `EventStore.Marten.ExpectProjectionSkipped<TView>(event)` when Marten skipped the event, as it does by default, `EventStore.Marten.ExpectProjectionFailure<TView>(event)` when skipping is turned off and the projection stopped.
+- Kafka: `Messaging.Kafka.ExpectConsumerGroupFailure(group, message)`.
+- RabbitMQ: `Messaging.RabbitMQ.ExpectQueueConsumerRejected(queue, message)` when the consumer rejected the message without requeue, `Messaging.RabbitMQ.ExpectQueueConsumerFailure(queue, message)` when RabbitMQ kept redelivering it.
+- A catch-up of your own: `ExpectConsumerFailure(message)` and `ExpectConsumerSkip(message)`, which pass whichever consumer failed on the message.
 
 ## Trace context
 
