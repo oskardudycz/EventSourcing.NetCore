@@ -21,21 +21,21 @@ public class ShoppingCartTests
     private readonly DateTimeOffset now = DateTimeOffset.Now;
 
     [Fact]
-    public void TheFirstProductStartsTheCart() =>
+    public void FirstProduct_StartsTheCart() =>
         spec.Given()
             .When(Add(shoes, 10))
             .Then(new ProductItemAddedToShoppingCart(
                 shoppingCartId, CustomerId, new PricedProductItem(shoes, 10), now));
 
     [Fact]
-    public void AddingAProductThatIsAlreadyInTheCartKeepsTheUnitPriceOfItsLine() =>
+    public void AddingAProductThatIsAlreadyInTheCart_KeepsTheUnitPriceOfItsLine() =>
         spec.Given(Added(shoes, 10))
             .When(Add(shoes, 12))
             .Then(new ProductItemAddedToShoppingCart(
                 shoppingCartId, CustomerId, new PricedProductItem(shoes, 10), now));
 
     [Fact]
-    public void RemovingAProductRecordsItAtTheUnitPriceOfItsLine()
+    public void RemovingAProduct_RecordsItAtTheUnitPriceOfItsLine()
     {
         var oneShoe = new ProductItem(shoes.ProductId, 1);
 
@@ -45,37 +45,37 @@ public class ShoppingCartTests
     }
 
     [Fact]
-    public void RemovingMoreThanTheCartHoldsThrows() =>
+    public void RemovingMoreThanTheCartHolds_Throws() =>
         spec.Given(Added(shoes, 10))
             .When(Remove(new ProductItem(shoes.ProductId, 3)))
             .ThenThrows<InvalidOperationException>();
 
     [Fact]
-    public void RemovingAProductThatIsNotInTheCartThrows() =>
+    public void RemovingAProductThatIsNotInTheCart_Throws() =>
         spec.Given(Added(shoes, 10))
             .When(Remove(shirt))
             .ThenThrows<InvalidOperationException>();
 
     [Fact]
-    public void CheckingOutWithUnchangedPricesChecksTheCartOut() =>
+    public void CheckingOutWithUnchangedPrices_ChecksTheCartOut() =>
         spec.Given(Added(shoes, 10), Added(shirt, 5))
             .When(CheckOut(new() { [shoes.ProductId] = 10.0, [shirt.ProductId] = 5.0 }))
             .Then(new ShoppingCartCheckedOut(shoppingCartId, now));
 
     [Fact]
-    public void CheckingOutAfterAPriceChangedRecordsTheChangeInsteadOfCheckingOut() =>
+    public void CheckingOutAfterAPriceChanged_RecordsTheChangeInsteadOfCheckingOut() =>
         spec.Given(Added(shoes, 10), Added(shirt, 5))
             .When(CheckOut(new() { [shoes.ProductId] = 12.0, [shirt.ProductId] = 5.0 }))
             .Then(new ProductItemPriceChanged(shoppingCartId, shoes.ProductId, 10, 12, now));
 
     [Fact]
-    public void CheckingOutAgainAtTheNewPriceChecksTheCartOut() =>
+    public void CheckingOutAgainAtTheNewPrice_ChecksTheCartOut() =>
         spec.Given(Added(shoes, 10), new ProductItemPriceChanged(shoppingCartId, shoes.ProductId, 10, 12, now))
             .When(CheckOut(new() { [shoes.ProductId] = 12.0 }))
             .Then(new ShoppingCartCheckedOut(shoppingCartId, now));
 
     [Fact]
-    public void CheckingOutAnEmptyCartThrows() =>
+    public void CheckingOutAnEmptyCart_Throws() =>
         spec.Given(
                 Added(shoes, 10),
                 new ProductItemRemovedFromShoppingCart(shoppingCartId, new PricedProductItem(shoes, 10), now))
@@ -83,19 +83,19 @@ public class ShoppingCartTests
             .ThenThrows<InvalidOperationException>();
 
     [Fact]
-    public void CheckingOutACartThatDoesNotExistThrows() =>
+    public void CheckingOutACartThatDoesNotExist_Throws() =>
         spec.Given()
             .When(CheckOut([]))
             .ThenThrows<InvalidOperationException>();
 
     [Fact]
-    public void CheckingOutACheckedOutCartAgainRecordsNothing() =>
+    public void CheckingOutACheckedOutCartAgain_RecordsNothing() =>
         spec.Given(Added(shoes, 10), new ShoppingCartCheckedOut(shoppingCartId, now))
             .When(CheckOut(new() { [shoes.ProductId] = 10.0 }))
             .Then(events => events.ShouldBeEmpty());
 
     [Fact]
-    public void AddingToACheckedOutCartThrows() =>
+    public void AddingToACheckedOutCart_Throws() =>
         spec.Given(Added(shoes, 10), new ShoppingCartCheckedOut(shoppingCartId, now))
             .When(Add(shirt, 5))
             .ThenThrows<InvalidOperationException>();

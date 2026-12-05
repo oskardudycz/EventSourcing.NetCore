@@ -6,14 +6,16 @@ namespace Orders.Api.Tests;
 
 public class Time
 {
-    private readonly FakeTimeProvider clock = new();
+    private static readonly FakeTimeProvider SharedClock = new();
 
-    public DateTimeOffset Now => clock.GetUtcNow();
+    public static TimeProvider Clock => SharedClock;
+
+    public DateTimeOffset Now => SharedClock.GetUtcNow();
 
     public TestStep Passes(TimeSpan duration) =>
         Action(_ =>
         {
-            clock.Advance(duration);
+            SharedClock.Advance(duration);
             return Task.CompletedTask;
         });
 }

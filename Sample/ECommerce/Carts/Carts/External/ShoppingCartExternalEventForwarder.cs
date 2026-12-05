@@ -11,9 +11,7 @@ public class ShoppingCartExternalEventForwarder(MessageBus messageBus)
         CancellationToken ct
     )
     {
-        var cart = await events.AggregateStreamAsync<ShoppingCartSummary>(@event.StreamKey!, @event.Version, token: ct)
-                   ?? throw new InvalidOperationException(
-                       $"Shopping cart '{@event.Data.ShoppingCartId}' has no products to check out");
+        var cart = (await events.AggregateStreamAsync<ShoppingCartSummary>(@event.StreamKey!, @event.Version, token: ct))!;
 
         var externalEvent = new ShoppingCartCheckedOut(
             @event.Data.ShoppingCartId,

@@ -659,7 +659,8 @@ None.
 
 Acceptance criteria
 - 19.1. GIVEN the ported `ShoppingCartsApiTests` in `Carts.Api.Tests` (`AddingProductItem`, `RemovingProductItem`, `CheckingOut`, `GettingCart` and `ReceivingMessages`) WHEN they run THEN they run and pass, not skipped.
-- 19.2. GIVEN the JVM tests of the shopping carts module `ShoppingCartTests`, `ShoppingCartFacadeTests`, `ProductItemTests`, `ProductItemsTests`, `RandomProductPriceCalculatorTests`, `CartsTests`, `CustomerShoppingCartsTests`, `ShoppingCartSummariesTests` and `ShoppingCartExternalEventForwarderTests` WHEN they are ported THEN `Carts.Tests` or `Carts.Api.Tests` has one test per JVM test with the same scenario, AND they run and pass.
+- 19.2. GIVEN the JVM tests of the shopping carts module `ShoppingCartTests`, `ProductItemTests`, `ProductItemsTests`, `RandomProductPriceCalculatorTests`, `CartsTests`, `CustomerShoppingCartsTests`, `ShoppingCartSummariesTests` and `ShoppingCartExternalEventForwarderTests` WHEN they are ported THEN `Carts.Tests` or `Carts.Api.Tests` has one test per JVM test with the same scenario, AND they run and pass. `ShoppingCartFacadeTests` is deleted in the JVM and not ported (Q26).
+- 19.7. GIVEN the JVM `core/commands/CommandHandlerTests` WHEN the tests of what the copied `Core.Marten` `CommandHandler` does are ported THEN `Marten.Integration.Tests/Commands/CommandHandlerTests` has one test per JVM test with the same scenario, the competing writer being a Marten session listener, AND they run and pass. The JVM tests of spans, metrics and continuing a trace are not ported, because the .NET handler has none of them (Q26).
 - 19.3. GIVEN the JVM `ShoppingCartsDocumentationTests.theRealErrorBodyMatchesTheDocumentedOne` WHEN its .NET port runs THEN it runs and passes, not skipped.
 - 19.4. GIVEN the old cart model (the `api/Carts` endpoints, the `ShoppingCart` aggregate with Open, Confirm and Cancel, its projections, `CartFinalized`) WHEN this group is done THEN it and its tests are deleted.
 - 19.5. GIVEN the six document comparison tests in `ECommerce.Tests` WHEN they run after this group THEN they still pass.
@@ -668,7 +669,8 @@ Acceptance criteria
 
 Tests
 - 19.1: the 31 tests of the five nested classes, with `Skip` removed and scenarios unchanged - assert the JVM responses, ETags, appended and published messages.
-- 19.2: the JVM tests listed above, ported one to one: `ShoppingCartTests`, `ProductItemTests`, `ProductItemsTests` and `RandomProductPriceCalculatorTests` (including the concurrent case) in `Carts.Tests`, without a database; `CartsTests`, `CustomerShoppingCartsTests` and `ShoppingCartSummariesTests` in `Carts.Api.Tests` against Marten, asserting through the same queries as the JVM (`get`, `currentOf`, `countOf`); `ShoppingCartExternalEventForwarderTests` in `Carts.Api.Tests` against Marten; `ShoppingCartFacadeTests.TwoRequestsStartingTheSameCartEndUpInOneCart` in `Carts.Api.Tests`, building the facade over the host's Marten store with its own price calculator whose `beforePricing` hook runs the second add inside the first one's pricing, as the JVM test does. The nested add makes the outer append conflict, so this test also covers the copied retry.
+- 19.2: the JVM tests listed above, ported one to one: `ShoppingCartTests`, `ProductItemTests`, `ProductItemsTests` and `RandomProductPriceCalculatorTests` (including the concurrent case) in `Carts.Tests`, without a database; `CartsTests`, `CustomerShoppingCartsTests` and `ShoppingCartSummariesTests` in `Carts.Api.Tests` against Marten, asserting through the same queries as the JVM (`get`, `currentOf`, `countOf`); `ShoppingCartExternalEventForwarderTests` in `Carts.Api.Tests` against Marten.
+- 19.7: the 12 JVM `CommandHandlerTests` of folding, appending, client versions, conflict retries, the stream-start collision and reading, with the same `Counter` decider and the JVM names in PascalCase. Versions follow Marten (first event 1, no stream 0). A store-level `IDocumentSessionListener` appends the competing event in `BeforeSaveChangesAsync`, as the JVM `CompetingWriterEventStore` does before the append.
 - 19.3: `TheRealErrorBodyMatchesTheDocumentedOne` - asserts 404, `application/problem+json`, `title`, `status`, `detail`, no `null` field.
 - 19.4: no test; the old files are gone and the build passes.
 - 19.5: the existing `JvmDocumentsComparisonTests`, unchanged.
@@ -709,3 +711,31 @@ Tests
 - 20.2: covered by the 8 tests through the rendered HTML.
 - 20.3: the 12 `ShopPagesTests`, ported one to one into `Carts.Api.Tests/Shop/` with the same scenarios, including `TheHeaderShowsWhoIsLoggedInAndHowToLogOut` and `TheHeaderLinksTheOrdersAndTheDeveloperTools`.
 ```
+
+---
+
+## Step 7. Set Kafka up as in the JVM (Q26)
+
+```text
+Use the `implement-step` skill.
+
+What to build
+A developer runs the sample and its tests against a broker that creates no topics by itself. Each app declares its topics at startup, and every message is keyed by the entity id the JVM routes by, with its type in a header. This is a separate pull request from steps 5 and 6.
+
+Context
+- JVM source: `docker-compose.yml` (`KAFKA_AUTO_CREATE_TOPICS_ENABLE=false`), `src/test/java/io/eventdriven/testing/TestDatabases.java` (the same for the test broker), `core/messaging/kafka/KafkaMessageBus.java` (declares channels, keys records by `RoutingTarget.key()`, writes the type to the `TYPE_ID` header) and `KafkaVersionedMessageConverter.java` (reads the type from that header), `ShoppingCartsConfig.java` (checkouts keyed by `Urns.routingKeyOf(cartId)`), and the tests `KafkaMessageBusTests.brokerDoesNotCreateATopicThatAProducerSendsToWithoutDeclaringIt` and `publishToAnUndeclaredChannelFailsAndCreatesNoTopic`.
+- .NET today: the root `docker-compose.yml` Kafka (`confluentinc/confluent-local`) leaves auto-create on; `Core.Testing/Fixtures/KafkaContainerFixture`; `Core.Kafka/Producers/KafkaProducer.cs` keys each message by its type name and `Core.Kafka/Consumers/KafkaConsumer.cs` reads the type from the key; `Core.Testing/TestWebApplicationFactory.cs` replaces the producer and the consumer for every host.
+- Consumers of `Core.Kafka`: ECommerce, Helpdesk, Helpdesk.Wolverine and MeetingsManagement. Each must keep passing.
+
+Acceptance criteria
+- 21.1, 21.2, 21.3, 21.4; 5.1 and 5.2.
+
+Tests
+- 21.1 and 21.2: the two JVM `KafkaMessageBusTests` ported into `Core.Kafka.Tests`.
+- 21.3: a `Core.Kafka.Tests` test that publishes a message and reads its key and type header from the topic; the Carts checkout test asserts the cart id as the key.
+- 21.4: the module API tests keep their replacements; `ECommerce.Tests` hosts keep real Kafka. No purchase test is turned on by this step.
+```
+
+## Not planned yet
+
+- 22.1 (the Shipments call): planned and tested with the step that implements Shipments (Q26).

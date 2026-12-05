@@ -10,7 +10,8 @@ namespace Orders.Api.Tests;
 
 public sealed class OrdersApi(): ApiSpecification<Program>(
     _ => new TestWebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-        builder.ConfigureTestServices(services => services.AddSingleton<IIdGenerator, OrderIds>())),
+        builder.ConfigureTestServices(services =>
+            services.AddSingleton<IIdGenerator, OrderIds>().AddSingleton(Time.Clock))),
     spec => spec.Use(EventStore.Marten).PublishingWith<IEventBus>(PublishToEventBus))
 {
     private static async Task PublishToEventBus(IEventBus eventBus, PublishRequest request, CancellationToken ct)

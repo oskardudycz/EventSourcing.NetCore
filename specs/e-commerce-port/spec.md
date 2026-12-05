@@ -216,7 +216,8 @@ Groups 4 and 5 apply to every step: each step keeps them for the projects and te
 
 19. A customer uses the current shopping cart through the API, so that the cart works as in the JVM sample.
     19.1. GIVEN the ported `ShoppingCartsApiTests` in `Carts.Api.Tests` (`AddingProductItem`, `RemovingProductItem`, `CheckingOut`, `GettingCart` and `ReceivingMessages`) WHEN they run THEN they run and pass, not skipped.
-    19.2. GIVEN the JVM tests of the shopping carts module `ShoppingCartTests`, `ShoppingCartFacadeTests`, `ProductItemTests`, `ProductItemsTests`, `RandomProductPriceCalculatorTests`, `CartsTests`, `CustomerShoppingCartsTests`, `ShoppingCartSummariesTests` and `ShoppingCartExternalEventForwarderTests` WHEN they are ported THEN `Carts.Tests` or `Carts.Api.Tests` has one test per JVM test with the same scenario, AND they run and pass.
+    19.2. GIVEN the JVM tests of the shopping carts module `ShoppingCartTests`, `ProductItemTests`, `ProductItemsTests`, `RandomProductPriceCalculatorTests`, `CartsTests`, `CustomerShoppingCartsTests`, `ShoppingCartSummariesTests` and `ShoppingCartExternalEventForwarderTests` WHEN they are ported THEN `Carts.Tests` or `Carts.Api.Tests` has one test per JVM test with the same scenario, AND they run and pass. `ShoppingCartFacadeTests` is deleted in the JVM and not ported (Q26).
+    19.7. GIVEN the JVM `core/commands/CommandHandlerTests` WHEN the tests of what the copied `Core.Marten` `CommandHandler` does are ported THEN `Marten.Integration.Tests/Commands/CommandHandlerTests` has one test per JVM test with the same scenario, the competing writer being a Marten session listener, AND they run and pass. The JVM tests of spans, metrics and continuing a trace are not ported, because the .NET handler has none of them (Q26).
     19.3. GIVEN the JVM `ShoppingCartsDocumentationTests.theRealErrorBodyMatchesTheDocumentedOne` WHEN its .NET port runs THEN it runs and passes, not skipped.
     19.4. GIVEN the old cart model (the `api/Carts` endpoints, the `ShoppingCart` aggregate with Open, Confirm and Cancel, its projections, `CartFinalized`) WHEN this group is done THEN it and its tests are deleted.
     19.5. GIVEN the six document comparison tests in `ECommerce.Tests` WHEN they run after this group THEN they still pass.
@@ -226,6 +227,19 @@ Groups 4 and 5 apply to every step: each step keeps them for the projects and te
     20.1. GIVEN the ported `CartPages` tests in `Carts.Api.Tests` WHEN they run THEN they run and pass, not skipped.
     20.2. GIVEN the JVM templates `shoppingcarts/products.html`, `shoppingcarts/cart.html` and the shared `shop/fragments.html` WHEN they are ported THEN Carts.Api renders them as Razor pages with the same content, forms and links, AND a page that uses htmx in the JVM uses Htmx.Net.
     20.3. GIVEN the JVM `ShopPages` (login, logout and the layout data: customer name, Grafana and EventCatalog URLs from config) and its `ShopPagesTests` (12 tests) WHEN they are ported THEN Carts.Api serves them, the header keeps every JVM link, AND the 12 tests run and pass (Q25).
+
+### Kafka as in the JVM (Q26)
+
+21. A developer runs the sample against a broker set up as in the JVM, so that messages go only to declared topics and keep their order per entity.
+    21.1. GIVEN the root Compose Kafka and `KafkaContainerFixture` WHEN they start THEN the broker does not create topics automatically (`KAFKA_AUTO_CREATE_TOPICS_ENABLE=false`), as in the JVM Compose file and test databases.
+    21.2. GIVEN an app that uses `Core.Kafka` WHEN it starts THEN it declares the topics it produces to and consumes from, AND the ported JVM `KafkaMessageBusTests.brokerDoesNotCreateATopicThatAProducerSendsToWithoutDeclaringIt` and `publishToAnUndeclaredChannelFailsAndCreatesNoTopic` run and pass.
+    21.3. GIVEN a message published through `Core.Kafka` WHEN it is sent THEN its key is the entity id the JVM routes by (the cart id for `ShoppingCartCheckedOut`) and its type travels in a header, as in the JVM `KafkaMessageBus`, AND the consumer reads the type from that header.
+    21.4. GIVEN the module API tests WHEN they run THEN only they replace the Kafka producer and consumer; the cross-module tests in `ECommerce.Tests` use real Kafka on both sides.
+
+### Shipments call (Q26)
+
+22. When Shipments is implemented, Orders sends a package as in the JVM.
+    22.1. GIVEN an order whose payment is recorded WHEN the saga sends `SendPackage` THEN the request reaches the Shipments route that exists, Shipments runs in the Aspire AppHost, AND a test covers the call.
 
 ## Implementation Decisions
 
