@@ -311,3 +311,10 @@ Oskar asked to port shopping carts: the behaviour behind the cart stubs.
 
 1. The running sample keeps placing orders from carts after the old cart model is deleted: step 5 changes Orders so its existing saga starts from `ShoppingCartCheckedOut`, read from the `shopping_carts-external` Kafka topic, instead of `CartFinalized`.
 2. Step 6 copies the whole JVM shop layout: the `ShopPages` login, logout and layout data (customer name, Grafana and EventCatalog URLs from config) and every header link, even those whose pages are not ported yet. The JVM `ShopPagesTests` are ported with it. `ShopInBrowserTests` is not ported: it drives a browser through the sandbox, Swagger UI and Springwolf pages, which .NET does not have.
+
+## Q26 (step 5 review)
+
+1. Messages go through Kafka as in the JVM: keyed by the entity id the JVM routes by (the cart id for checkouts), with the type in a header. Done in the separate Kafka pull request, together with turning off topic auto-creation and declaring topics up front.
+2. `ShoppingCartFacadeTests` proves nothing the API tests don't: its nested add finishes before the outer read, so no append conflicts. It is deleted in the JVM and .NET. The conflict retry and the stream-start collision are tested on the command handler, as the JVM `CommandHandlerTests` and Emmett do, by a competing writer that appends just before the handler's append.
+3. The Orders call to Shipments (wrong route, Shipments not in the AppHost) is tested and aligned when Shipments is implemented.
+4. Only module tests replace the Kafka producer and consumer; the cross-module (e2e) tests use real Kafka.

@@ -50,7 +50,7 @@ public class CommandHandler<TId, TState, TEvent>(
         CancellationToken ct
     )
     {
-        if (expectedVersion < 0)
+        if (expectedVersion < 1)
             throw new ConcurrencyException(
                 $"Cannot handle a command on stream {mapToStreamId(id)}: expected version {expectedVersion} is not a stream version",
                 null!
