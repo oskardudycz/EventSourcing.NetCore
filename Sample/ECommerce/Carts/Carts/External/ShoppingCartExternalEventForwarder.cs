@@ -1,42 +1,28 @@
 using Carts.Messaging;
+using JasperFx.Events;
 
 namespace Carts.External;
 
-public class ShoppingCartExternalEventForwarder(ShoppingCartSummaries summaries, MessageBus messageBus)
+public class ShoppingCartExternalEventForwarder(MessageBus messageBus)
 {
-    public static bool CanHandle(ShoppingCartEvent @event) =>
-        @event is ShoppingCartEvent.ShoppingCartCheckedOut;
-
-    public Task Handle(ShoppingCartEvent @event, long version, CancellationToken ct) =>
-        @event switch
-        {
-            ShoppingCartEvent.ShoppingCartCheckedOut checkedOut => OnCheckedOut(checkedOut, version, ct),
-            _ => throw new ArgumentException($"Unexpected event {@event}")
-        };
-
-    private async Task OnCheckedOut(ShoppingCartEvent.ShoppingCartCheckedOut @event, long version,
-        CancellationToken ct)
+    public async Task Handle(
+        IEvent<ShoppingCartEvent.ShoppingCartCheckedOut> @event,
+        IQueryEventStore events,
+        CancellationToken ct
+    )
     {
-        var cart = await Get(@event.ShoppingCartId, version, ct);
+        var cart = await events.AggregateStreamAsync<ShoppingCartSummary>(@event.StreamKey!, @event.Version, token: ct)
+                   ?? throw new InvalidOperationException(
+                       $"Shopping cart '{@event.Data.ShoppingCartId}' has no products to check out");
 
         var externalEvent = new ShoppingCartCheckedOut(
-            @event.ShoppingCartId,
+            @event.Data.ShoppingCartId,
             cart.CustomerId,
             cart.ProductItems,
             cart.TotalPrice,
-            @event.CheckedOutAt
+            @event.Data.CheckedOutAt
         );
 
         await messageBus.Publish([externalEvent], ct);
-    }
-
-    private async Task<ShoppingCartSummary> Get(string shoppingCartId, long version, CancellationToken ct)
-    {
-        var summary = await summaries.Get(shoppingCartId, ct);
-
-        return summary != null && summary.Version >= version
-            ? summary
-            : throw new InvalidOperationException(
-                $"Summary of shopping cart '{shoppingCartId}' has not reached version {version} yet");
     }
 }

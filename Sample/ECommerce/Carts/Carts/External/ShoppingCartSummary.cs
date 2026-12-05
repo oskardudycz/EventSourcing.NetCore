@@ -6,6 +6,5 @@ public record ShoppingCartSummary(
     string ShoppingCartId,
     Guid CustomerId,
     PricedProductItem[] ProductItems,
-    double TotalPrice,
-    long Version
+    double TotalPrice
 );

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Carts.Messaging;
 using Core.OpenTelemetry;
+using JasperFx.Events;
 using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
 using Marten;
@@ -21,24 +22,17 @@ public class ShoppingCartsExternalSubscription(
         CancellationToken cancellationToken
     )
     {
-        var summaries = services.GetRequiredService<ShoppingCartSummaries>();
         var forwarder = services.GetRequiredService<ShoppingCartExternalEventForwarder>();
 
         foreach (var @event in page.Events)
         {
-            if (@event.Data is not ShoppingCartEvent shoppingCartEvent)
+            if (@event is not IEvent<ShoppingCartEvent.ShoppingCartCheckedOut> checkedOut)
                 continue;
 
             var parentContext = TelemetryPropagator.Extract(@event.Headers, TraceContextOf);
 
-            await activityScope.Run($"{nameof(ShoppingCartsExternalSubscription)}/{shoppingCartEvent.GetType().Name}",
-                async (_, ct) =>
-                {
-                    await summaries.Handle(shoppingCartEvent, @event.Version, ct);
-
-                    if (ShoppingCartExternalEventForwarder.CanHandle(shoppingCartEvent))
-                        await forwarder.Handle(shoppingCartEvent, @event.Version, ct);
-                },
+            await activityScope.Run($"{nameof(ShoppingCartsExternalSubscription)}/{nameof(ShoppingCartEvent.ShoppingCartCheckedOut)}",
+                (_, ct) => forwarder.Handle(checkedOut, operations.Events, ct),
                 new StartActivityOptions { Parent = parentContext.ActivityContext, Kind = ActivityKind.Consumer },
                 cancellationToken
             );
