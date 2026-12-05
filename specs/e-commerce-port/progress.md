@@ -118,6 +118,8 @@ Deviations:
 - `ShoppingCartsApiTests` has 30 tests, not 31: the empty If-Match test is dropped on Oskar's decision, because TestServer drops empty headers.
 - Orders calls Payments through Core's `IExternalCommandBus`, now built on `IHttpClientFactory` with Aspire service discovery; `PaymentsApiClient` is deleted. Orders tests then need neither Payments nor Kafka (approved by Oskar).
 - JVM `CartsTests.removingAProduct…` checks two states, so it is two tests (one When each). JVM `CustomerShoppingCartSummariesTests` tests 1 and 6 are one scenario seen through the API, so they are one test. JVM `checkingOutMarksTheCartCheckedOut` checks the 404 a client gets, because no endpoint shows `checkedOut`.
+- Versions follow Marten's storage, as Oskar decided: a cart's first event is version 1, so its first ETag is `W/"1"`, while the JVM stores keep counting from 0. `CommandHandler` passes Marten's versions through without shifting them.
+- The cart stream is keyed by the cart id (`urn:ecommerce:cart:{customerId}-{n}`), not by the JVM's `ShoppingCart-<tail>`, so that `Cart` and `CustomerShoppingCart` are single-stream projections whose document id is the cart id and whose `Version` is the cart's stream version (Oskar's decision). `CustomerShoppingCart` has no `Version`, because nothing reads it.
 - Orders changes beyond what step 5 names, each needed to make 19.6 pass: `OrderDetails` now sets `TotalPrice` from `OrderInitiated` (every order read a total of 0 before), and `Orders.Products.PricedProductItem` is a record, because System.Text.Json could not deserialize `OrderInitiated` with its private constructor.
 
 Checks:

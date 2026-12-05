@@ -2,21 +2,13 @@ using Carts.CurrentShoppingCarts;
 using Carts.Messaging;
 using Carts.Products;
 using JasperFx.Events;
-using Marten.Events.Projections;
+using Marten.Events.Aggregation;
 using static Carts.Messaging.ShoppingCartEvent;
 
 namespace Carts.GettingCart;
 
-public class CartProjection: MultiStreamProjection<Cart, string>
+public class CartProjection: SingleStreamProjection<Cart, string>
 {
-    public CartProjection()
-    {
-        Identity<ProductItemAddedToShoppingCart>(e => e.ShoppingCartId);
-        Identity<ProductItemRemovedFromShoppingCart>(e => e.ShoppingCartId);
-        Identity<ProductItemPriceChanged>(e => e.ShoppingCartId);
-        Identity<ShoppingCartEvent.ShoppingCartCheckedOut>(e => e.ShoppingCartId);
-    }
-
     public Cart Create(IEvent<ProductItemAddedToShoppingCart> @event) =>
         CartWith(
             @event.Data.ShoppingCartId,
@@ -54,7 +46,7 @@ public class CartProjection: MultiStreamProjection<Cart, string>
             productItems.Items.Select(item => new Cart.Line(item.ProductId, item.Quantity, item.UnitPrice)).ToList(),
             productItems.TotalPrice(),
             checkedOut,
-            @event.Version - 1
+            @event.Version
         );
 
     private static ProductItems ProductItemsOf(Cart cart) =>

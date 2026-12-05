@@ -23,13 +23,13 @@ public class ShoppingCartsExternalSubscriptionTests(ShoppingCartsStore store): I
     {
         var forwarder = new ShoppingCartExternalEventForwarder(summaries, new MessageBus(published));
         var checkedOut = new ShoppingCartEvent.ShoppingCartCheckedOut(CartId, now);
-        await summaries.Handle(new ProductItemAddedToShoppingCart(CartId, customerId, pricedShoes, now), 0, ct);
+        await summaries.Handle(new ProductItemAddedToShoppingCart(CartId, customerId, pricedShoes, now), 1, ct);
 
-        await Should.ThrowAsync<InvalidOperationException>(() => forwarder.Handle(checkedOut, 1, ct));
+        await Should.ThrowAsync<InvalidOperationException>(() => forwarder.Handle(checkedOut, 2, ct));
         published.PublishedEvents.ShouldBeEmpty();
 
-        await summaries.Handle(checkedOut, 1, ct);
-        await forwarder.Handle(checkedOut, 1, ct);
+        await summaries.Handle(checkedOut, 2, ct);
+        await forwarder.Handle(checkedOut, 2, ct);
 
         published.PublishedEvents.ShouldHaveSingleItem()
             .ShouldBeOfType<Carts.Messaging.ShoppingCartCheckedOut>()
@@ -40,9 +40,9 @@ public class ShoppingCartsExternalSubscriptionTests(ShoppingCartsStore store): I
     public async Task RedeliveredEventIsAppliedOnlyOnceToTheSummary()
     {
         var added = new ProductItemAddedToShoppingCart(CartId, customerId, pricedShoes, now);
-        await summaries.Handle(added, 0, ct);
+        await summaries.Handle(added, 1, ct);
 
-        await summaries.Handle(added, 0, ct);
+        await summaries.Handle(added, 1, ct);
 
         var summary = (await summaries.Get(CartId, ct)).ShouldNotBeNull();
         summary.ProductItems.ShouldBe([pricedShoes]);

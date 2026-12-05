@@ -31,7 +31,7 @@ public class ShoppingCartFacadeTests: IClassFixture<ShoppingCartsStore>
         prices = new PricesWithHook(new Dictionary<Guid, double> { [shoes.ProductId] = 12.5, [shirt.ProductId] = 5 });
         shoppingCarts = new ShoppingCartFacade(
             new CommandHandler<string, ShoppingCart, ShoppingCartEvent>(
-                store, ShoppingCartFacade.MapToStreamId, ShoppingCart.Initial, ShoppingCart.Evolve),
+                store, shoppingCartId => shoppingCartId, ShoppingCart.Initial, ShoppingCart.Evolve),
             new CustomerShoppingCarts(store),
             prices,
             new FakeTimeProvider(now)
@@ -56,7 +56,7 @@ public class ShoppingCartFacadeTests: IClassFixture<ShoppingCartsStore>
     {
         await using var session = store.QuerySession();
 
-        var events = await session.Events.FetchStreamAsync(ShoppingCartFacade.MapToStreamId(shoppingCartId), token: ct);
+        var events = await session.Events.FetchStreamAsync(shoppingCartId, token: ct);
 
         return events.Select(@event => @event.Data).ToList();
     }

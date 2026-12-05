@@ -13,9 +13,6 @@ public class ShoppingCartFacade(
     TimeProvider timeProvider
 )
 {
-    public static string MapToStreamId(string shoppingCartId) =>
-        $"ShoppingCart-{new ShoppingCartId(shoppingCartId).Tail}";
-
     public async Task<long> AddProductItem(Guid customerId, ProductItem productItem, CancellationToken ct)
     {
         var shoppingCartId = await customerShoppingCarts.CurrentOf(customerId, ct)

@@ -136,16 +136,12 @@ public static class CurrentShoppingCartEndpoints
 
     private static long VersionOf(string? ifMatch)
     {
-        if (ifMatch == null)
+        var eTags = ifMatch != null && EntityTagHeaderValue.TryParseList([ifMatch], out var parsed) ? parsed : [];
+
+        if (ifMatch == null || eTags.Contains(EntityTagHeaderValue.Any))
             throw new PreconditionRequiredException(IfMatchNeedsTheVersion);
 
-        if (!EntityTagHeaderValue.TryParseList([ifMatch], out var eTags) || eTags.Count == 0)
-            throw new ArgumentException(IfMatchNeedsTheVersion);
-
-        if (eTags.Any(eTag => eTag.Equals(EntityTagHeaderValue.Any)))
-            throw new PreconditionRequiredException(IfMatchNeedsTheVersion);
-
-        return eTags[0].TryGetVersion(out var version)
+        return eTags.FirstOrDefault() is { } eTag && eTag.TryGetVersion(out var version)
             ? version
             : throw new ArgumentException(IfMatchNeedsTheVersion);
     }

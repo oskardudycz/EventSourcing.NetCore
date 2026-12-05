@@ -31,14 +31,14 @@ public abstract class ShoppingCartsApiTests: ApiTest
         [prices.PriceOf(shoes, 50), AddProductItem(customerId, shoes, 2)];
 
     private TestStep[] CheckedOutCart() =>
-        [prices.PriceOf(shoes, 50), AddProductItem(customerId, shoes, 2), CheckOut(customerId, WeakETag(0))];
+        [prices.PriceOf(shoes, 50), AddProductItem(customerId, shoes, 2), CheckOut(customerId, WeakETag(1))];
 
     private TestStep[] CartWhoseCheckoutFoundAChangedPrice() =>
     [
         prices.PriceOf(shoes, 50),
         AddProductItem(customerId, shoes, 2),
         prices.PriceOf(shoes, 60),
-        Attempt(CheckOut(customerId, WeakETag(0)))
+        Attempt(CheckOut(customerId, WeakETag(1)))
     ];
 
     private TestStep[] CartWithAChangedPrice() =>
@@ -50,19 +50,19 @@ public abstract class ShoppingCartsApiTests: ApiTest
         public Task AddProductItem_Succeeds_WithFirstVersion_ForCustomerWithoutOpenCart() =>
             API.Given()
                 .When(AddProductItem(customerId, shoes, 2))
-                .Then([ExpectResponse(OK, ETag(WeakETag(0))), ExpectNothingPublished()], ct);
+                .Then([ExpectResponse(OK, ETag(WeakETag(1))), ExpectNothingPublished()], ct);
 
         [Fact]
         public Task AddProductItem_Succeeds_WithNextVersion_ForOpenCart() =>
             API.Given(CartWithTwoShoes())
                 .When(AddProductItem(customerId, shoes, 1))
-                .Then([ExpectResponse(OK, ETag(WeakETag(1)))], ct);
+                .Then([ExpectResponse(OK, ETag(WeakETag(2)))], ct);
 
         [Fact]
         public Task AddProductItem_Succeeds_ByStartingANewCart_AfterCheckout() =>
             API.Given(CheckedOutCart())
                 .When(AddProductItem(customerId, shoes, 1))
-                .Then([ExpectResponse(OK, ETag(WeakETag(0)))], ct);
+                .Then([ExpectResponse(OK, ETag(WeakETag(1)))], ct);
 
         [Fact]
         public Task AddProductItem_Fails_WithBadRequest_ForZeroQuantity() =>
@@ -82,19 +82,19 @@ public abstract class ShoppingCartsApiTests: ApiTest
         [Fact]
         public Task RemoveProductItem_Succeeds_WithNextVersion_ForSomeOfTheQuantity() =>
             API.Given(CartWithTwoShoes())
-                .When(RemoveProductItem(customerId, shoes, 1, WeakETag(0)))
-                .Then([ExpectResponse(OK, ETag(WeakETag(1)))], ct);
+                .When(RemoveProductItem(customerId, shoes, 1, WeakETag(1)))
+                .Then([ExpectResponse(OK, ETag(WeakETag(2)))], ct);
 
         [Fact]
         public Task RemoveProductItem_Succeeds_ForAllOfTheQuantity() =>
             API.Given(CartWithTwoShoes())
-                .When(RemoveProductItem(customerId, shoes, 2, WeakETag(0)))
+                .When(RemoveProductItem(customerId, shoes, 2, WeakETag(1)))
                 .Then([ExpectResponse(OK), ExpectNothingPublished()], ct);
 
         [Fact]
         public Task RemoveProductItem_RecordsTheRemovalAtThePriceInTheCart_AfterTheProductsPriceChanged() =>
             API.Given(CartWithAChangedPrice())
-                .When(RemoveProductItem(customerId, shoes, 1, WeakETag(0)))
+                .When(RemoveProductItem(customerId, shoes, 1, WeakETag(1)))
                 .Then([
                     ExpectResponse(OK),
                     ExpectAppended(new ShoppingCartEvent.ProductItemRemovedFromShoppingCart(
@@ -104,19 +104,19 @@ public abstract class ShoppingCartsApiTests: ApiTest
         [Fact]
         public Task RemoveProductItem_Fails_WithNotFound_ForCustomerWithoutOpenCart() =>
             API.Given()
-                .When(RemoveProductItem(customerId, shoes, 1, WeakETag(0)))
+                .When(RemoveProductItem(customerId, shoes, 1, WeakETag(1)))
                 .Then([ExpectError(NotFound)], ct);
 
         [Fact]
         public Task RemoveProductItem_Fails_WithConflict_ForProductNotInCart() =>
             API.Given(CartWithTwoShoes())
-                .When(RemoveProductItem(customerId, Guid.NewGuid(), 1, WeakETag(0)))
+                .When(RemoveProductItem(customerId, Guid.NewGuid(), 1, WeakETag(1)))
                 .Then([ExpectError(Conflict)], ct);
 
         [Fact]
         public Task RemoveProductItem_Fails_WithConflict_ForMoreThanInCart() =>
             API.Given(CartWithTwoShoes())
-                .When(RemoveProductItem(customerId, shoes, 3, WeakETag(0)))
+                .When(RemoveProductItem(customerId, shoes, 3, WeakETag(1)))
                 .Then([ExpectError(Conflict)], ct);
 
         [Fact]
@@ -137,7 +137,7 @@ public abstract class ShoppingCartsApiTests: ApiTest
         [Fact]
         public Task CheckOut_Succeeds_WithAcceptedAndTheOrderStatusAsLocation_AndPublishesTheCheckedOutCart() =>
             API.Given(CartWithTwoShoes())
-                .When(CheckOut(customerId, WeakETag(0)))
+                .When(CheckOut(customerId, WeakETag(1)))
                 .Then([
                     ExpectResponse(Accepted, Location($"/customers/{customerId}/orders/{customerId}-1")),
                     ExpectPublished(new ShoppingCartCheckedOut(
@@ -151,7 +151,7 @@ public abstract class ShoppingCartsApiTests: ApiTest
         [Fact]
         public Task CheckOut_Succeeds_WithTheNewPrices_AfterTheCustomerSawThem() =>
             API.Given(CartWhoseCheckoutFoundAChangedPrice())
-                .When(CheckOut(customerId, WeakETag(1)))
+                .When(CheckOut(customerId, WeakETag(2)))
                 .Then([
                     ExpectResponse(Accepted),
                     ExpectPublished(new ShoppingCartCheckedOut(
@@ -165,19 +165,19 @@ public abstract class ShoppingCartsApiTests: ApiTest
         [Fact]
         public Task CheckOut_Fails_WithConflictAndTheNewVersion_ForChangedPrice() =>
             API.Given(CartWithAChangedPrice())
-                .When(CheckOut(customerId, WeakETag(0)))
-                .Then([ExpectResponse(Conflict, ETag(WeakETag(1))), ExpectNothingPublished()], ct);
+                .When(CheckOut(customerId, WeakETag(1)))
+                .Then([ExpectResponse(Conflict, ETag(WeakETag(2))), ExpectNothingPublished()], ct);
 
         [Fact]
         public Task CheckOut_Fails_WithNotFound_ForCustomerWithoutOpenCart() =>
             API.Given()
-                .When(CheckOut(customerId, WeakETag(0)))
+                .When(CheckOut(customerId, WeakETag(1)))
                 .Then([ExpectError(NotFound)], ct);
 
         [Fact]
         public Task CheckOut_Fails_WithNotFound_ForCartAlreadyCheckedOut() =>
             API.Given(CheckedOutCart())
-                .When(CheckOut(customerId, WeakETag(1)))
+                .When(CheckOut(customerId, WeakETag(2)))
                 .Then([ExpectError(NotFound)], ct);
 
         [Fact]
@@ -225,7 +225,7 @@ public abstract class ShoppingCartsApiTests: ApiTest
                 .When(GetCart(customerId))
                 .Then([
                     ExpectResponse(OK,
-                        ETag(WeakETag(0)),
+                        ETag(WeakETag(1)),
                         Body(new
                         {
                             lines = new[] { new { productId = shoes, quantity = 2, unitPrice = 50.0 } },
@@ -244,14 +244,14 @@ public abstract class ShoppingCartsApiTests: ApiTest
         [Fact]
         public Task GetCart_Succeeds_WithTheNewerCart_ForAClientThatSawAnOlderOne() =>
             API.Given(CartWhoseCheckoutFoundAChangedPrice())
-                .When(GetCart(customerId, WeakETag(0)))
-                .Then([ExpectResponse(OK, ETag(WeakETag(1)))], ct);
+                .When(GetCart(customerId, WeakETag(1)))
+                .Then([ExpectResponse(OK, ETag(WeakETag(2)))], ct);
 
         [Fact]
         public Task GetCart_AnswersNotModified_WhenNothingNewerArrivesBeforeTheDeadline() =>
             API.Given(CartWithTwoShoes())
-                .When(GetCart(customerId, WeakETag(0)))
-                .Then([ExpectResponse(NotModified, ETag(WeakETag(0)))], ct);
+                .When(GetCart(customerId, WeakETag(1)))
+                .Then([ExpectResponse(NotModified, ETag(WeakETag(1)))], ct);
 
         [Fact]
         public Task GetCart_Fails_WithNotFound_ForCustomerWithoutOpenCart() =>
@@ -305,21 +305,21 @@ public abstract class ShoppingCartsApiTests: ApiTest
         [Fact(Skip = NotImplemented)]
         public Task RemovingAProductOnTheCartPageReturnsToTheCart() =>
             API.Given(AddToCartOnPage(customerId, tShirt.Id, 1))
-                .When(RemoveFromCartOnPage(customerId, tShirt.Id, 1, 0))
+                .When(RemoveFromCartOnPage(customerId, tShirt.Id, 1, 1))
                 .Then([ExpectResponse(Found, RedirectsTo(cart))], ct);
 
         [Fact(Skip = NotImplemented)]
         public Task RemovingTheLastProductEmptiesTheCart() =>
             API.Given(
                     AddToCartOnPage(customerId, tShirt.Id, 1),
-                    RemoveFromCartOnPage(customerId, tShirt.Id, 1, 0))
+                    RemoveFromCartOnPage(customerId, tShirt.Id, 1, 1))
                 .When(CartPage(customerId))
                 .Then([ExpectResponse(OK, HtmlContaining("Your cart is empty"))], ct);
 
         [Fact(Skip = NotImplemented)]
         public Task CheckingOutOnTheCartPageOpensTheOrderPage() =>
             API.Given(AddToCartOnPage(customerId, tShirt.Id, 1))
-                .When(CheckOutOnPage(customerId, 0))
+                .When(CheckOutOnPage(customerId, 1))
                 .Then([
                     ExpectResponse(Found, RedirectsTo($"/shop/customers/{customerId}/orders/{cartId.Tail}"))
                 ], ct);
@@ -327,7 +327,7 @@ public abstract class ShoppingCartsApiTests: ApiTest
         [Fact(Skip = NotImplemented)]
         public Task CheckingOutAfterAPriceChangeReturnsToTheCart() =>
             API.Given(AddToCartOnPage(customerId, tShirt.Id, 1), prices.PriceOf(tShirt.Id, 60))
-                .When(CheckOutOnPage(customerId, 0))
+                .When(CheckOutOnPage(customerId, 1))
                 .Then([ExpectResponse(Found, RedirectsTo(cart))], ct);
     }
 
