@@ -29,16 +29,15 @@ public class ShoppingCartsExternalSubscription(
             if (@event.Data is not ShoppingCartEvent shoppingCartEvent)
                 continue;
 
-            var streamPosition = @event.Version - 1;
             var parentContext = TelemetryPropagator.Extract(@event.Headers, TraceContextOf);
 
             await activityScope.Run($"{nameof(ShoppingCartsExternalSubscription)}/{shoppingCartEvent.GetType().Name}",
                 async (_, ct) =>
                 {
-                    await summaries.Handle(shoppingCartEvent, streamPosition, ct);
+                    await summaries.Handle(shoppingCartEvent, @event.Version, ct);
 
                     if (ShoppingCartExternalEventForwarder.CanHandle(shoppingCartEvent))
-                        await forwarder.Handle(shoppingCartEvent, streamPosition, ct);
+                        await forwarder.Handle(shoppingCartEvent, @event.Version, ct);
                 },
                 new StartActivityOptions { Parent = parentContext.ActivityContext, Kind = ActivityKind.Consumer },
                 cancellationToken

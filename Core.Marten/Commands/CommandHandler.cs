@@ -70,7 +70,7 @@ public class CommandHandler<TId, TState, TEvent>(
         var streamId = mapToStreamId(id);
         await using var session = store.LightweightSession();
         var events = await EventsOf(session, streamId, ct).ConfigureAwait(false);
-        var version = events.Count - 1L;
+        var version = events.Count == 0 ? 0 : events[^1].Version;
 
         var newEvents = decide(command, Fold(events));
 
@@ -81,10 +81,10 @@ public class CommandHandler<TId, TState, TEvent>(
 
         session.PropagateTelemetry(Activity.Current);
 
-        if (expectedVersion < 0)
+        if (expectedVersion == 0)
             session.Events.StartStream(streamId, newEvents.Cast<object>().ToArray());
         else
-            session.Events.Append(streamId, expectedVersion + 1 + newEvents.Length, newEvents.Cast<object>().ToArray());
+            session.Events.Append(streamId, expectedVersion + newEvents.Length, newEvents.Cast<object>().ToArray());
 
         try
         {
@@ -111,5 +111,5 @@ public class CommandHandler<TId, TState, TEvent>(
         events.Select(@event => (TEvent)@event.Data).Aggregate(initial(), evolve);
 
     private static string Describe(long version) =>
-        version < 0 ? "no stream" : $"version {version}";
+        version == 0 ? "no stream" : $"version {version}";
 }

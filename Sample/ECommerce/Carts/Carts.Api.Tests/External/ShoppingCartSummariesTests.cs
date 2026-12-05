@@ -59,7 +59,7 @@ public class ShoppingCartSummariesTests(ApiFixture fixture): ApiTest(fixture)
             .Then([ExpectPublished(Summary([new PricedProductItem(shoes, 15), PricedShirt], 67.5))], ct);
 
     private Ogooreck.API.TestStep Cart(params ShoppingCartEvent[] events) =>
-        AppendToStream(ShoppingCartFacade.MapToStreamId(CartId), events.Cast<object>().ToArray());
+        AppendToStream(CartId, events.Cast<object>().ToArray());
 
     private ProductItemAddedToShoppingCart Added(PricedProductItem productItem) =>
         new(CartId, customerId, productItem, time.Now);

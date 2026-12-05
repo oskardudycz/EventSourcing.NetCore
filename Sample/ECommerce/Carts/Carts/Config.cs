@@ -48,7 +48,7 @@ public static class Config
             .AddSingleton<CustomerShoppingCarts>()
             .AddSingleton(sp => new CommandHandler<string, ShoppingCart, ShoppingCartEvent>(
                 sp.GetRequiredService<IDocumentStore>(),
-                ShoppingCartFacade.MapToStreamId,
+                shoppingCartId => shoppingCartId,
                 ShoppingCart.Initial,
                 ShoppingCart.Evolve
             ))

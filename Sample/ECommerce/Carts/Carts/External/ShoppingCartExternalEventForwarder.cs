@@ -7,17 +7,17 @@ public class ShoppingCartExternalEventForwarder(ShoppingCartSummaries summaries,
     public static bool CanHandle(ShoppingCartEvent @event) =>
         @event is ShoppingCartEvent.ShoppingCartCheckedOut;
 
-    public Task Handle(ShoppingCartEvent @event, long streamPosition, CancellationToken ct) =>
+    public Task Handle(ShoppingCartEvent @event, long version, CancellationToken ct) =>
         @event switch
         {
-            ShoppingCartEvent.ShoppingCartCheckedOut checkedOut => OnCheckedOut(checkedOut, streamPosition, ct),
+            ShoppingCartEvent.ShoppingCartCheckedOut checkedOut => OnCheckedOut(checkedOut, version, ct),
             _ => throw new ArgumentException($"Unexpected event {@event}")
         };
 
-    private async Task OnCheckedOut(ShoppingCartEvent.ShoppingCartCheckedOut @event, long streamPosition,
+    private async Task OnCheckedOut(ShoppingCartEvent.ShoppingCartCheckedOut @event, long version,
         CancellationToken ct)
     {
-        var cart = await Get(@event.ShoppingCartId, streamPosition, ct);
+        var cart = await Get(@event.ShoppingCartId, version, ct);
 
         var externalEvent = new ShoppingCartCheckedOut(
             @event.ShoppingCartId,
@@ -30,13 +30,13 @@ public class ShoppingCartExternalEventForwarder(ShoppingCartSummaries summaries,
         await messageBus.Publish([externalEvent], ct);
     }
 
-    private async Task<ShoppingCartSummary> Get(string shoppingCartId, long streamPosition, CancellationToken ct)
+    private async Task<ShoppingCartSummary> Get(string shoppingCartId, long version, CancellationToken ct)
     {
         var summary = await summaries.Get(shoppingCartId, ct);
 
-        return summary != null && summary.Version >= streamPosition
+        return summary != null && summary.Version >= version
             ? summary
             : throw new InvalidOperationException(
-                $"Summary of shopping cart '{shoppingCartId}' has not reached position {streamPosition} yet");
+                $"Summary of shopping cart '{shoppingCartId}' has not reached version {version} yet");
     }
 }

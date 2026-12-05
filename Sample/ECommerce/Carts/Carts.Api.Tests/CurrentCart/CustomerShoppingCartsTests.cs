@@ -61,7 +61,7 @@ public class CustomerShoppingCartsTests(ApiFixture fixture): ApiTest(fixture)
         ShoppingCartId.Of(customerId, cartNumber).Value;
 
     private static Ogooreck.API.TestStep Cart(string shoppingCartId, params ShoppingCartEvent[] events) =>
-        AppendToStream(ShoppingCartFacade.MapToStreamId(shoppingCartId), events.Cast<object>().ToArray());
+        AppendToStream(shoppingCartId, events.Cast<object>().ToArray());
 
     private ProductItemAddedToShoppingCart AddedTo(string shoppingCartId, Guid cartCustomerId) =>
         new(shoppingCartId, cartCustomerId, new PricedProductItem(new ProductItem(shoes, 1), 10), time.Now);

@@ -7,14 +7,14 @@ namespace Carts.External;
 
 public class ShoppingCartSummaries(IDocumentStore store)
 {
-    public async Task Handle(ShoppingCartEvent @event, long streamPosition, CancellationToken ct)
+    public async Task Handle(ShoppingCartEvent @event, long version, CancellationToken ct)
     {
         await using var session = store.LightweightSession();
 
         var id = DocumentIdOf(@event);
         var current = await session.LoadAsync<ShoppingCartSummary>(id, ct);
 
-        if (current != null && current.Version >= streamPosition)
+        if (current != null && current.Version >= version)
             return;
 
         var document = Evolve(current, @event);
@@ -25,7 +25,7 @@ public class ShoppingCartSummaries(IDocumentStore store)
                 session.Delete(current);
         }
         else
-            session.Store(document with { Version = streamPosition });
+            session.Store(document with { Version = version });
 
         await session.SaveChangesAsync(ct);
     }

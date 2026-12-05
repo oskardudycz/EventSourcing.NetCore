@@ -24,7 +24,7 @@ public class CartsTests(ApiFixture fixture): ApiTest(fixture)
             .When(GetCart(customerId))
             .Then([
                 ExpectResponse(OK,
-                    ETag(WeakETag(0)),
+                    ETag(WeakETag(1)),
                     Body(new
                     {
                         shoppingCartId = CartId,
@@ -41,7 +41,7 @@ public class CartsTests(ApiFixture fixture): ApiTest(fixture)
             .When(GetCart(customerId))
             .Then([
                 ExpectResponse(OK,
-                    ETag(WeakETag(2)),
+                    ETag(WeakETag(3)),
                     Body(new
                     {
                         lines = new[]
@@ -87,7 +87,7 @@ public class CartsTests(ApiFixture fixture): ApiTest(fixture)
             .Then([ExpectError(NotFound)], ct);
 
     private Ogooreck.API.TestStep Cart(params ShoppingCartEvent[] events) =>
-        AppendToStream(ShoppingCartFacade.MapToStreamId(CartId), events.Cast<object>().ToArray());
+        AppendToStream(CartId, events.Cast<object>().ToArray());
 
     private ProductItemAddedToShoppingCart Added(Guid productId, int quantity, double unitPrice) =>
         new(CartId, customerId, new PricedProductItem(new ProductItem(productId, quantity), unitPrice), time.Now);
