@@ -27,7 +27,11 @@ public static class Config
             }).UseNpgsqlDataSource()
             .AddSubscriptionWithServices<ShoppingCartsExternalSubscription>(
                 ServiceLifetime.Singleton,
-                options => options.Name = "shopping-carts-external"
+                options =>
+                {
+                    options.Name = "shopping-carts-external";
+                    options.IncludeType<ShoppingCartEvent.ShoppingCartCheckedOut>();
+                }
             )
             .Services
             .AddShoppingCarts();
@@ -40,6 +44,7 @@ public static class Config
 
         options.Projections.Add<CartProjection>(ProjectionLifecycle.Async);
         options.Projections.Add<CustomerShoppingCartProjection>(ProjectionLifecycle.Async);
+        options.Projections.Add<ShoppingCartSummaryProjection>(ProjectionLifecycle.Live);
     }
 
     private static IServiceCollection AddShoppingCarts(this IServiceCollection services) =>
@@ -54,6 +59,5 @@ public static class Config
             ))
             .AddSingleton<ShoppingCartFacade>()
             .AddSingleton<MessageBus>()
-            .AddSingleton<ShoppingCartSummaries>()
             .AddSingleton<ShoppingCartExternalEventForwarder>();
 }
