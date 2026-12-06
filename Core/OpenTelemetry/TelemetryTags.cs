@@ -89,7 +89,7 @@ public static class TelemetryTags
             public static Dictionary<string, object?> ProducerTags(
                 string serviceName,
                 string topicName,
-                string messageKey
+                string? messageKey
             ) =>
                 new()
                 {

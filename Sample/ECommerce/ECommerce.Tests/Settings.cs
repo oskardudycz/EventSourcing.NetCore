@@ -5,6 +5,7 @@ using Xunit.v3;
 
 [assembly: Parallelization(Mode = ParallelMode.None)]
 [assembly: AssemblyFixture(typeof(ECommerce.Tests.TestPostgres))]
+[assembly: AssemblyFixture(typeof(ECommerce.Tests.TestKafka))]
 [assembly: AssemblyFixture(typeof(ECommerce.Tests.CartsApi))]
 [assembly: AssemblyFixture(typeof(ECommerce.Tests.OrdersApi))]
 [assembly: AssemblyFixture(typeof(ECommerce.Tests.PaymentsApi))]
@@ -19,3 +20,5 @@ public class TestPostgres(): PostgresContainerFixture(
     "EventStore__ConnectionString",
     "ConnectionStrings__ShipmentsDatabase"
 );
+
+public class TestKafka(): KafkaContainerFixture("ConnectionStrings__kafka");

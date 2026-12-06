@@ -1,3 +1,4 @@
+using System.Text;
 using Carts.Api.CurrentShoppingCarts;
 using Carts.Api.Tests.CurrentShoppingCarts;
 using Carts.Messaging;
@@ -26,7 +27,6 @@ public class ShoppingCartsApplicationFactory(string kafkaBootstrapServers): Test
         builder.UseSetting("ConnectionStrings:kafka", kafkaBootstrapServers);
         builder.ConfigureTestServices(services =>
             services
-                .AddSingleton(sp => new MessageBus(ActivatorUtilities.CreateInstance<KafkaProducer>(sp)))
                 .AddSingleton<IProductPriceCalculator, ChangeablePrices>()
                 .AddSingleton(Time.Clock)
                 .AddSingleton(new LongPollingDeadline(TimeSpan.FromMilliseconds(50))));
@@ -46,7 +46,8 @@ public static class Messaging
 
     private static Observed Read(KafkaMessage<string, string> recorded)
     {
-        var type = MessageTypes.Single(type => type.Name == recorded.Message.Key);
+        var typeName = Encoding.UTF8.GetString(recorded.Message.Headers.GetLastBytes(KafkaProducer.TypeId));
+        var type = MessageTypes.Single(type => type.Name == typeName);
         var envelope = (IEventEnvelope)recorded.Message.Value.FromJson(
             typeof(EventEnvelope<>).MakeGenericType(type), new PropagationContextJsonConverter())!;
         var context = envelope.Metadata.PropagationContext?.ActivityContext;

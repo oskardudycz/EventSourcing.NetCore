@@ -11,10 +11,7 @@ using ECommerce.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.AddKafkaProducer<string, string>("kafka", settings =>
-{
-    settings.Config.AllowAutoCreateTopics = true;
-});
+builder.AddKafkaProducer<string, string>("kafka");
 
 builder
     .AddServiceDefaults(

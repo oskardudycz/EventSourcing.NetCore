@@ -5,4 +5,4 @@ using Ogooreck.API;
 namespace ECommerce.Tests;
 
 public sealed class ShipmentsApi(): ApiSpecification<shipments::Program>(
-    _ => new TestWebApplicationFactory<shipments::Program>(), spec => spec);
+    _ => new TestWebApplicationFactory<shipments::Program>(replacesKafka: false), spec => spec);

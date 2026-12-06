@@ -20,13 +20,9 @@ builder.AddKafkaConsumer<string, string>("kafka", settings =>
     settings.Config.GroupId = "Orders";
     settings.Config.AutoOffsetReset = AutoOffsetReset.Earliest;
     settings.Config.EnableAutoCommit = false;
-    settings.Config.AllowAutoCreateTopics = true;
 });
 
-builder.AddKafkaProducer<string, string>("kafka", settings =>
-{
-    settings.Config.AllowAutoCreateTopics = true;
-});
+builder.AddKafkaProducer<string, string>("kafka");
 
 builder
     .AddServiceDefaults()

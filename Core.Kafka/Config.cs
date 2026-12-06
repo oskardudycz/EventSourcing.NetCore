@@ -15,7 +15,8 @@ public static class Config
     public static IServiceCollection AddKafkaProducer(this IServiceCollection services)
     {
         //using TryAdd to support mocking, without that it won't be possible to override in tests
-        services.TryAddSingleton<IExternalEventProducer, KafkaProducer>();
+        services.TryAddSingleton<KafkaProducer>();
+        services.TryAddSingleton<IExternalEventProducer>(sp => sp.GetRequiredService<KafkaProducer>());
         services.AddSingleton<IEventBus>(sp =>
             new EventBusDecoratorWithExternalProducer(sp.GetRequiredService<EventBus>(),
                 sp.GetRequiredService<IExternalEventProducer>()));

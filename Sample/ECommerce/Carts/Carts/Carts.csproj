@@ -6,6 +6,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\..\..\..\Core.Marten\Core.Marten.csproj" />
+      <ProjectReference Include="..\..\..\..\Core.Kafka\Core.Kafka.csproj" />
       <ProjectReference Include="..\..\..\..\Core\Core.csproj" />
     </ItemGroup>
 

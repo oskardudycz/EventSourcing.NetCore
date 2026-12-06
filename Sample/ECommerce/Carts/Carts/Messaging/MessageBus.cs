@@ -1,16 +1,21 @@
 using Core.Events;
-using Core.Events.External;
+using Core.Kafka.Producers;
 using Core.OpenTelemetry;
 
 namespace Carts.Messaging;
 
-public class MessageBus(IExternalEventProducer producer)
+public class MessageBus(KafkaProducer producer)
 {
-    private static readonly Type[] Routed = [typeof(ShoppingCartCheckedOut)];
+    public const string External = "shopping_carts-external";
+
+    private static readonly Dictionary<Type, Func<object, string>> Keys = new()
+    {
+        [typeof(ShoppingCartCheckedOut)] = message => RoutingKeyOf(((ShoppingCartCheckedOut)message).CartId)
+    };
 
     public async Task Publish(IReadOnlyList<object> messages, CancellationToken ct)
     {
-        var unrouted = messages.FirstOrDefault(message => !Routed.Contains(message.GetType()));
+        var unrouted = messages.FirstOrDefault(message => !Keys.ContainsKey(message.GetType()));
 
         if (unrouted != null)
             throw new InvalidOperationException($"No route for message of type {unrouted.GetType().FullName}");
@@ -21,7 +26,12 @@ public class MessageBus(IExternalEventProducer producer)
                     message,
                     new EventMetadata(Guid.CreateVersion7().ToString(), 0, 0, TelemetryPropagator.GetPropagationContext())
                 ),
+                External,
+                Keys[message.GetType()](message),
                 ct
             );
     }
+
+    private static string RoutingKeyOf(string urn) =>
+        string.Join('.', urn.Split(':', 4)[1..]);
 }

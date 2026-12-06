@@ -1,0 +1,29 @@
+using Confluent.Kafka;
+using Confluent.Kafka.Admin;
+
+namespace Core.Kafka;
+
+public static class KafkaTopics
+{
+    public const int Partitions = 3;
+    public const short Replicas = 1;
+
+    public static async Task Declare(Handle client, IEnumerable<string> topics)
+    {
+        using var admin = new DependentAdminClientBuilder(client).Build();
+
+        try
+        {
+            await admin.CreateTopicsAsync(
+                topics.Distinct().Select(topic =>
+                    new TopicSpecification { Name = topic, NumPartitions = Partitions, ReplicationFactor = Replicas }
+                )
+            ).ConfigureAwait(false);
+        }
+        catch (CreateTopicsException exception)
+            when (exception.Results.All(result =>
+                      result.Error.Code is ErrorCode.NoError or ErrorCode.TopicAlreadyExists))
+        {
+        }
+    }
+}

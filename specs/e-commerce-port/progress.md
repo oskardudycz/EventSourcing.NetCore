@@ -147,3 +147,23 @@ Checks:
 - `ogooreck_test_run` on `EventSourcing.NetCore.slnx`, Release, `Category!=SkipCI&FullyQualifiedName!~Marten.Integration.Tests`: passed, 1021 total, 910 passed, 111 skipped, 0 failed.
 - `ogooreck_test_run` on `Marten.Integration.Tests`, Release, `Category!=SkipCI`: passed, 39 total, 35 passed, 4 skipped, 0 failed.
 - `node --test .agents/hooks/*.spec.ts .opencode/plugins/*.spec.ts`: passed, 62 tests.
+
+## Step 7
+
+Implemented on branch `e-commerce-kafka`, stacked on step 6. Not reviewed. Not run locally: the WSL swap disk returned read errors and dockerd would not restart, so the tests ran only in the pull request's CI.
+
+- 21.1: the root Compose Kafka and `KafkaContainerFixture` set `KAFKA_AUTO_CREATE_TOPICS_ENABLE=false`; the fixture also sets `KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0`, as the JVM `newKafkaContainer` does.
+- 21.2: `Core.Kafka/KafkaTopics.Declare` creates topics with 3 partitions and 1 replica through the client's own connection (`DependentAdminClientBuilder`) and ignores topics that exist. `KafkaConsumer` declares its topics before it subscribes. `KafkaProducer` declares its topic before its first publish and refuses a topic it did not declare, naming it, as the JVM bus refuses an undeclared channel. The Helpdesk and Helpdesk.Wolverine producers, which are their own copies, declare their topic the same way. The client-side `AllowAutoCreateTopics = true` settings in Carts, Orders, Payments and `KafkaConsumerConfig` are removed.
+- 21.3: `KafkaProducer.Publish(envelope, topic, key, ct)` sets the record key and writes the message type to the `__TypeId__` header, the JVM's header name; `KafkaConsumer` reads the type from that header. Carts' `MessageBus` routes `ShoppingCartCheckedOut` to `shopping_carts-external` keyed by the cart's routing key (`ecommerce.cart.<tail>`, the JVM `Urns.routingKeyOf`). The Carts module now references `Core.Kafka` for that, and `AddKafkaProducer` registers `KafkaProducer` as itself too. Messages published through `IEventBus` (Orders, Payments, Shipments, MeetingsManagement) have no key.
+- 21.4: `TestWebApplicationFactory` takes `replacesKafka` (default true); the four `ECommerce.Tests` hosts pass `false` and get a broker from `KafkaContainerFixture("ConnectionStrings__kafka")`.
+- Core.Kafka.Tests: `BrokerDoesNotCreateATopicThatAProducerSendsToWithoutDeclaringIt`, `PublishToAnUndeclaredChannelFailsAndCreatesNoTopic`, `PublishedMessageIsKeyedByTheEntityIdAndCarriesItsTypeInAHeader`.
+
+Deviations:
+- The producer declares its topic on the first publish, not when it is built: the threading analyzers (VSTHRD002, VSTHRD003) refuse a synchronous wait in the constructor and awaiting a task started there.
+- The Carts checkout test does not assert the record key: Ogooreck's `Observed` and its expectations have no key or headers. The key is covered in `Core.Kafka.Tests`.
+- The 21.3 test checks the type header through `TypeName()`, the helper the consumer uses, not through `ToEventEnvelope`, because `TypeProvider` only searches assemblies the entry assembly references, and under Microsoft.Testing.Platform the test project is the entry assembly.
+
+Checks:
+- `dotnet build EventSourcing.NetCore.slnx -c Release`: passed.
+- `dotnet format` on the changed projects: no changes.
+- Tests: not run locally (Docker down); see the pull request's CI.

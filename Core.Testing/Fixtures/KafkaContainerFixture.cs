@@ -26,7 +26,10 @@ public class KafkaContainerFixture: IAsyncLifetime
         }
         else
         {
-            container = new KafkaBuilder("confluentinc/cp-kafka:8.4.1").Build();
+            container = new KafkaBuilder("confluentinc/cp-kafka:8.4.1")
+                .WithEnvironment("KAFKA_AUTO_CREATE_TOPICS_ENABLE", "false")
+                .WithEnvironment("KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS", "0")
+                .Build();
             await container.StartAsync().ConfigureAwait(false);
             BootstrapServers = container.GetBootstrapAddress();
         }

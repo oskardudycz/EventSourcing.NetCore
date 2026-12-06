@@ -1,5 +1,7 @@
+using System.Text;
 using Confluent.Kafka;
 using Core.Events;
+using Core.Kafka.Producers;
 using Core.OpenTelemetry.Serialization;
 using Core.Reflection;
 using Core.Serialization.SystemTextJson;
@@ -10,7 +12,12 @@ public static class EventEnvelopeExtensions
 {
     public static IEventEnvelope? ToEventEnvelope(this ConsumeResult<string, string> message)
     {
-        var eventType = TypeProvider.GetTypeFromAnyReferencingAssembly(message.Message.Key);
+        var typeName = message.TypeName();
+
+        if (typeName == null)
+            return null;
+
+        var eventType = TypeProvider.GetTypeFromAnyReferencingAssembly(typeName);
 
         if (eventType == null)
             return null;
@@ -20,4 +27,9 @@ public static class EventEnvelopeExtensions
         // deserialize event
         return message.Message.Value.FromJson(eventEnvelopeType, new PropagationContextJsonConverter()) as IEventEnvelope;
     }
+
+    public static string? TypeName(this ConsumeResult<string, string> message) =>
+        message.Message.Headers?.TryGetLastBytes(KafkaProducer.TypeId, out var typeName) == true
+            ? Encoding.UTF8.GetString(typeName)
+            : null;
 }

@@ -13,10 +13,7 @@ using Payments;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.AddKafkaProducer<string, string>("kafka", settings =>
-{
-    settings.Config.AllowAutoCreateTopics = true;
-});
+builder.AddKafkaProducer<string, string>("kafka");
 
 builder.Services
     .AddNpgsqlDataSource(builder.Configuration.GetRequiredConnectionString("payments"))
