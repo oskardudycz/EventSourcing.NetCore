@@ -1,3 +1,4 @@
+using Microsoft.Net.Http.Headers;
 using Ogooreck.API;
 using static Ogooreck.API.ApiSpecification;
 
@@ -7,11 +8,11 @@ public static class ShopRequests
 {
     public const string Login = "/shop/login";
 
-    public static TestStep OpenShop(Action<HttpRequestMessage>? loggedIn = null) =>
-        Get("/shop", new RequestOptions { Configure = (request, _) => loggedIn?.Invoke(request) });
+    public static TestStep OpenShop(Action<HttpRequestMessage, StepContext>? loggedIn = null) =>
+        Get("/shop", new RequestOptions { Configure = (request, ctx) => loggedIn?.Invoke(request, ctx) });
 
     public static TestStep OpenShopWithCookie(string loginCookie) =>
-        OpenShop(request => request.Headers.Add("Cookie", $"customer={loginCookie}"));
+        OpenShop((request, _) => SendCookies(request, ("customer", loginCookie)));
 
     public static TestStep LoginPage() =>
         Get(Login);
@@ -22,6 +23,10 @@ public static class ShopRequests
     public static TestStep LogOut() =>
         Post("/shop/logout");
 
-    public static FormUrlEncodedContent LogInForm(string name) =>
+    public static void SendCookies(HttpRequestMessage request, params (string Name, string Value)[] cookies) =>
+        request.Headers.Add(HeaderNames.Cookie,
+            string.Join("; ", cookies.Select(cookie => new CookieHeaderValue(cookie.Name, cookie.Value).ToString())));
+
+    private static FormUrlEncodedContent LogInForm(string name) =>
         new([new KeyValuePair<string, string>("name", name)]);
 }

@@ -18,19 +18,19 @@ public abstract class ShopPagesTests(ApiFixture fixture): ApiTest(fixture)
     public class LoggingIn(ApiFixture fixture): ShopPagesTests(fixture)
     {
         [Fact]
-        public Task AVisitorWhoIsNotLoggedInIsSentToTheLogin() =>
+        public Task OpeningTheShopWithoutLoggingIn_RedirectsToTheLogin() =>
             API.Given()
                 .When(OpenShop())
                 .Then([ExpectResponse(Found, RedirectsTo("/shop/login"))], ct);
 
         [Fact]
-        public Task TheLoginPageAsksForTheCustomersName() =>
+        public Task OpeningTheLoginPage_AsksForTheCustomersName() =>
             API.Given()
                 .When(LoginPage())
                 .Then([ExpectResponse(OK, HtmlContaining("Your name", "Log in"))], ct);
 
         [Fact]
-        public Task LoggingInOpensTheProductsPageAndRemembersTheCustomer() =>
+        public Task LoggingIn_OpensTheProductsPageAndRemembersTheCustomer() =>
             API.Given()
                 .When(LogIn(Marty))
                 .Then([
@@ -40,16 +40,21 @@ public abstract class ShopPagesTests(ApiFixture fixture): ApiTest(fixture)
                 ], ct);
 
         [Fact]
-        public Task LoggingInTwiceUnderOneNameGivesTwoCustomers()
+        public Task LoggingInTwiceUnderOneName_GivesTwoCustomers()
         {
-            var firstBrowser = new ShopVisitor();
-            var secondBrowser = new ShopVisitor();
+            var firstBrowsersProductsPage = "";
 
-            return API.Given(firstBrowser.LogsInAs("Chloe"))
-                .When(secondBrowser.LogsInAs("Chloe"))
+            return API.Given(
+                    LogIn("Chloe"),
+                    Action(ctx =>
+                    {
+                        firstBrowsersProductsPage = ShopVisitor.TheirProductsPage(ctx);
+                        return Task.CompletedTask;
+                    }))
+                .When(LogIn("Chloe"))
                 .Then([
                     ExpectResponse(Found, Location(location =>
-                        location != firstBrowser.ProductsPage
+                        location != firstBrowsersProductsPage
                         && Guid.TryParse(location.Split('/')[3], out var customerId)
                         && customerId.Version == 4
                         && customerId != NameUuidFromBytes(Encoding.UTF8.GetBytes("chloe"))))
@@ -57,44 +62,44 @@ public abstract class ShopPagesTests(ApiFixture fixture): ApiTest(fixture)
         }
 
         [Fact]
-        public Task ACustomerComingBackInTheSameBrowserKeepsTheirId()
+        public Task ComingBackInTheSameBrowser_KeepsTheCustomerId()
         {
-            var chloe = new ShopVisitor();
-
-            return API.Given(chloe.LogsInAs("Chloe"))
-                .When(chloe.ComesBack())
-                .Then([
-                    ExpectResponse(Found, Location(location => location == chloe.ProductsPage))
-                ], ct);
-        }
-
-        [Fact]
-        public Task ACustomerComingBackFindsTheirCart()
-        {
-            var chloe = new ShopVisitor();
+            var productsPage = "";
 
             return API.Given(
-                    chloe.LogsInAs("Chloe"),
-                    chloe.AddsToCart(DemoProducts.All()[0].Id),
-                    chloe.ComesBack())
-                .When(chloe.OpensTheirProducts())
-                .Then([ExpectResponse(OK, HtmlContaining("Cart (1)"))], ct);
+                    ShopVisitor.LogsInAs("Chloe"),
+                    Action(ctx =>
+                    {
+                        productsPage = ShopVisitor.TheirProductsPage(ctx);
+                        return Task.CompletedTask;
+                    }))
+                .When(ShopVisitor.ComesBack())
+                .Then([ExpectResponse(Found, Location(location => location == productsPage))], ct);
         }
 
         [Fact]
-        public Task TheLoginCookieOutlivesTheBrowserSession() =>
+        public Task ComingBack_KeepsTheCustomersCart() =>
+            API.Given(
+                    ShopVisitor.LogsInAs("Chloe"),
+                    ShopVisitor.AddsToCart(DemoProducts.All()[0].Id),
+                    ShopVisitor.ComesBack())
+                .When(ShopVisitor.OpensTheirProducts())
+                .Then([ExpectResponse(OK, HtmlContaining("Cart (1)"))], ct);
+
+        [Fact]
+        public Task LoggingIn_RemembersTheCustomerBeyondTheBrowserSession() =>
             API.Given()
                 .When(LogIn(Marty))
                 .Then([ExpectResponse(Found, SetsCookie("customer", "Max-Age=2592000"))], ct);
 
         [Fact]
-        public Task ACookieWithoutACustomerIdSendsTheVisitorToTheLogin() =>
+        public Task OpeningTheShopWithACookieWithoutACustomerId_RedirectsToTheLogin() =>
             API.Given()
                 .When(OpenShopWithCookie("Marty"))
                 .Then([ExpectResponse(Found, RedirectsTo("/shop/login"))], ct);
 
         [Fact]
-        public Task ACookieWhoseCustomerIdIsNotAnIdSendsTheVisitorToTheLogin() =>
+        public Task OpeningTheShopWithACookieWhoseCustomerIdIsNotAnId_RedirectsToTheLogin() =>
             API.Given()
                 .When(OpenShopWithCookie("Marty:McFly"))
                 .Then([ExpectResponse(Found, RedirectsTo("/shop/login"))], ct);
@@ -103,26 +108,19 @@ public abstract class ShopPagesTests(ApiFixture fixture): ApiTest(fixture)
     public class Header(ApiFixture fixture): ShopPagesTests(fixture)
     {
         [Fact]
-        public Task TheHeaderShowsWhoIsLoggedInAndHowToLogOut()
-        {
-            var customer = new ShopVisitor();
-
-            return API.Given(customer.LogsInAs(Marty))
-                .When(customer.OpensTheirProducts())
+        public Task OpeningAShopPage_ShowsWhoIsLoggedInAndHowToLogOut() =>
+            API.Given(ShopVisitor.LogsInAs(Marty))
+                .When(ShopVisitor.OpensTheirProducts())
                 .Then([ExpectResponse(OK, HtmlContaining(Marty, "Log out"))], ct);
-        }
 
         [Fact]
-        public Task TheHeaderLinksTheOrdersAndTheDeveloperTools()
-        {
-            var customer = new ShopVisitor();
-
-            return API.Given(customer.LogsInAs(Marty))
-                .When(customer.OpensTheirProducts())
+        public Task OpeningAShopPage_LinksTheOrdersAndTheDeveloperTools() =>
+            API.Given(ShopVisitor.LogsInAs(Marty))
+                .When(ShopVisitor.OpensTheirProducts())
                 .Then([
                     ExpectResponse(OK,
-                        HtmlContaining(_ => [
-                            $"/shop/customers/{customer.CustomerId}/orders",
+                        HtmlContaining(ctx => [
+                            $"/shop/customers/{ShopVisitor.CustomerId(ctx)}/orders",
                             "Developer tools",
                             "href=\"http://localhost:3000\"",
                             "href=\"/swagger-ui/index.html\"",
@@ -132,13 +130,12 @@ public abstract class ShopPagesTests(ApiFixture fixture): ApiTest(fixture)
                             "href=\"/sandbox/payments\""
                         ]))
                 ], ct);
-        }
     }
 
     public class LoggingOut(ApiFixture fixture): ShopPagesTests(fixture)
     {
         [Fact]
-        public Task LoggingOutForgetsTheCustomerAndReturnsToTheLogin() =>
+        public Task LoggingOut_ForgetsTheCustomerAndReturnsToTheLogin() =>
             API.Given()
                 .When(LogOut())
                 .Then([
