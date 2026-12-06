@@ -21,8 +21,9 @@ Decisions made while Oskar was away, and questions left open. Each says what was
 12. File a JVM issue for cookie support in `ApiE2ESpecification`, like Ogooreck #50?
 13. File an issue: `DockerCompose.PortAsync` in `Core.Testing` throws a `NullReferenceException` when Docker is down, instead of saying so.
 14. Close JVM #5 (long polling with `If-None-Match`)? PR #94 seems to have done it.
+15. **Flaky JVM tests.** On 2026-12-06 the JVM CI failed on tests unrelated to the change being tested. On PR #96 the failures were `KurrentDBEventStoreTests.concurrentAppendsWithTheSameVersionLetExactlyOneWin` (Java 22), `KurrentDBEventStoreMetadataTests.aSubscriptionThatRecoversRecordsALowLagForNewEvents` and `KafkaMessageBusTests.waitingForCatchUpFailsNamingTheGroupWhenAHandlerDoesNotFinish` ("Invalid timeout (-48ms)", Java 27). On the dependabot PR the failure was `KurrentDBEventStoreTests.aSubscriptionHandlesAnEventStoredUnderAnOldName`. The failed jobs on #96 were re-run. File a JVM issue?
 
 ## Next
 
-15. Payments, Orders and Shipments behaviour is not planned yet (the plan's "Not planned yet" has only 22.1). Porting them needs a spec and plan update first, as steps 5 and 6 had.
-16. The Aspire discussion.
+16. Payments, Orders and Shipments behaviour is not planned yet (the plan's "Not planned yet" has only 22.1). Porting them needs a spec and plan update first, as steps 5 and 6 had.
+17. The Aspire discussion.

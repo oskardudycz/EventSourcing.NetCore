@@ -166,4 +166,4 @@ Deviations:
 Checks:
 - `dotnet build EventSourcing.NetCore.slnx -c Release`: passed.
 - `dotnet format` on the changed projects: no changes.
-- Tests: not run locally (Docker down); see the pull request's CI.
+- Tests: not run locally (Docker down). The CI of PR #325 ran the CI-equivalent suite: the root solution passed, 1024 total, 913 passed, 111 skipped, 0 failed (`Core.Kafka.Tests` 3 of 3); `Marten.Integration.Tests` passed, 39 total, 35 passed, 4 skipped, 0 failed.
