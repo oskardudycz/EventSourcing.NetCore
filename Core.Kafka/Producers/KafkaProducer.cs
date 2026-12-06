@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using Confluent.Kafka;
 using Core.Events;
 using Core.Events.External;
@@ -13,10 +14,13 @@ namespace Core.Kafka.Producers;
 
 public class KafkaProducer: IExternalEventProducer
 {
+    public const string TypeId = "__TypeId__";
+
     private readonly KafkaProducerConfig config;
     private readonly IActivityScope activityScope1;
     private readonly ILogger<KafkaProducer> logger1;
     private readonly IProducer<string, string> producer;
+    private bool declared;
 
     public KafkaProducer(
         IConfiguration configuration,
@@ -33,8 +37,23 @@ public class KafkaProducer: IExternalEventProducer
 
     // get configuration from appsettings.json
 
-    public async Task Publish(IEventEnvelope @event, CancellationToken token)
+    public Task Publish(IEventEnvelope @event, CancellationToken token) =>
+        Publish(@event, config.Topic, null, token);
+
+    public async Task Publish(IEventEnvelope @event, string topic, string? key, CancellationToken token)
     {
+        var messageType = @event.Data.GetType();
+
+        if (topic != config.Topic)
+            throw new InvalidOperationException(
+                $"Topic '{topic}' of message type {messageType.FullName} is not declared");
+
+        if (!declared)
+        {
+            await KafkaTopics.Declare(producer.Handle, [config.Topic]).ConfigureAwait(false);
+            declared = true;
+        }
+
         try
         {
             await activityScope1.Run($"{nameof(KafkaProducer)}/{nameof(Publish)}",
@@ -43,26 +62,26 @@ public class KafkaProducer: IExternalEventProducer
                     using var cts =
                         new CancellationTokenSource(TimeSpan.FromMilliseconds(config.ProducerTimeoutInMs ?? 10000));
 
-                    await producer.ProduceAsync(config.Topic,
+                    await producer.ProduceAsync(topic,
                         new Message<string, string>
                         {
-                            // store event type name in message Key
-                            Key = @event.Data.GetType().Name,
+                            Key = key!,
                             // serialize event to message Value
-                            Value = @event.ToJson(new PropagationContextJsonConverter())
+                            Value = @event.ToJson(new PropagationContextJsonConverter()),
+                            Headers = new Headers { { TypeId, Encoding.UTF8.GetBytes(messageType.Name) } }
                         }, cts.Token).ConfigureAwait(false);
                 },
                 new StartActivityOptions
                 {
                     Tags = Merge(
                         TelemetryTags.Messaging.Kafka.ProducerTags(
-                            config.Topic,
-                            config.Topic,
-                            @event.Data.GetType().Name
+                            topic,
+                            topic,
+                            key
                         ),
                         new Dictionary<string, object?>
                         {
-                            { TelemetryTags.EventHandling.Event, @event.Data.GetType() }
+                            { TelemetryTags.EventHandling.Event, messageType }
                         }),
                     Kind = ActivityKind.Producer
                 },

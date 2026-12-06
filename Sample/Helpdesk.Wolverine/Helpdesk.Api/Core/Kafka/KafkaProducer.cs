@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Confluent.Kafka;
+using Confluent.Kafka.Admin;
 using JasperFx.Events;
 using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
@@ -15,6 +16,8 @@ public class KafkaProducer(IConfiguration configuration): SubscriptionBase
     private readonly KafkaProducerConfig config =
         configuration.GetRequiredSection(DefaultConfigKey).Get<KafkaProducerConfig>() ??
         throw new InvalidOperationException();
+
+    private bool topicDeclared;
 
     public override async Task<IChangeListener> ProcessEventsAsync(
         EventRange eventRange,
@@ -37,6 +40,12 @@ public class KafkaProducer(IConfiguration configuration): SubscriptionBase
         {
             using var producer = new ProducerBuilder<string, string>(config.ProducerConfig).Build();
 
+            if (!topicDeclared)
+            {
+                await DeclareTopic(producer.Handle);
+                topicDeclared = true;
+            }
+
             using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(config.ProducerTimeoutInMs ?? 1000));
 
             await producer.ProduceAsync(config.Topic,
@@ -55,6 +64,22 @@ public class KafkaProducer(IConfiguration configuration): SubscriptionBase
             // await subscriptionController.RecordDeadLetterEventAsync(@event, exc);
             Console.WriteLine(exc.Message);
             throw;
+        }
+    }
+
+    private async Task DeclareTopic(Handle client)
+    {
+        using var admin = new DependentAdminClientBuilder(client).Build();
+
+        try
+        {
+            await admin.CreateTopicsAsync(
+                [new TopicSpecification { Name = config.Topic, NumPartitions = 3, ReplicationFactor = 1 }]
+            );
+        }
+        catch (CreateTopicsException exception)
+            when (exception.Results.All(result => result.Error.Code == ErrorCode.TopicAlreadyExists))
+        {
         }
     }
 }

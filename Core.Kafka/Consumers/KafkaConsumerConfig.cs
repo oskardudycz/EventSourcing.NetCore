@@ -28,7 +28,6 @@ public static class KafkaConsumerConfigExtensions
             return kafkaProducerConfig;
 
         kafkaProducerConfig.ConsumerConfig.BootstrapServers = connectionString;
-        kafkaProducerConfig.ConsumerConfig.AllowAutoCreateTopics = true; //TODO: fix that!
         kafkaProducerConfig.ConsumerConfig.SecurityProtocol = SecurityProtocol.Plaintext;
         kafkaProducerConfig.ConsumerConfig.SaslMechanism = SaslMechanism.Plain;
 

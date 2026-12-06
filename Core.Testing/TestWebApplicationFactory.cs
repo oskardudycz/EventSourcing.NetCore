@@ -10,7 +10,8 @@ using Shouldly;
 
 namespace Core.Testing;
 
-public class TestWebApplicationFactory<TProject>: WebApplicationFactory<TProject> where TProject : class
+public class TestWebApplicationFactory<TProject>(bool replacesKafka = true): WebApplicationFactory<TProject>
+    where TProject : class
 {
     private readonly DummyExternalEventProducer externalEventProducer = new();
     private readonly DummyExternalCommandBus externalCommandBus = new();
@@ -22,8 +23,12 @@ public class TestWebApplicationFactory<TProject>: WebApplicationFactory<TProject
     {
         builder.ConfigureServices(services =>
         {
+            if (replacesKafka)
+                services
+                    .AddSingleton<IExternalEventProducer>(externalEventProducer)
+                    .AddSingleton<IExternalEventConsumer, DummyExternalEventConsumer>();
+
             services
-                .AddSingleton<IExternalEventProducer>(externalEventProducer)
                 .AddSingleton<IEventBus>(sp =>
                     new EventCatcher(
                         eventListener,
@@ -32,11 +37,11 @@ public class TestWebApplicationFactory<TProject>: WebApplicationFactory<TProject
                     )
                 )
                 .AddSingleton(eventListener)
-                .AddSingleton<IExternalCommandBus>(externalCommandBus)
-                .AddSingleton<IExternalEventConsumer, DummyExternalEventConsumer>();
+                .AddSingleton<IExternalCommandBus>(externalCommandBus);
         });
 
-        Environment.SetEnvironmentVariable("ConnectionStrings__kafka", "localhost:9092");
+        if (replacesKafka)
+            Environment.SetEnvironmentVariable("ConnectionStrings__kafka", "localhost:9092");
         Environment.SetEnvironmentVariable("SchemaName", schemaName);
 
         return Policy.Handle<Exception>()

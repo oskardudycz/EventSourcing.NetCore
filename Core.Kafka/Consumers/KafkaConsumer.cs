@@ -39,6 +39,8 @@ public class KafkaConsumer: IExternalEventConsumer
     {
         logger.LogInformation("Kafka consumer started");
 
+        await KafkaTopics.Declare(consumer.Handle, config.Topics).ConfigureAwait(false);
+
         // subscribe to Kafka topics (taken from config)
         consumer.Subscribe(config.Topics);
         try
@@ -68,7 +70,6 @@ public class KafkaConsumer: IExternalEventConsumer
             // wait for the upcoming message, consume it when arrives
             var message = consumer.Consume(token);
 
-            // get event type from name stored in message.Key
             var eventEnvelope = message.ToEventEnvelope();
 
             if (eventEnvelope == null)
@@ -78,12 +79,12 @@ public class KafkaConsumer: IExternalEventConsumer
                 // then we might get events that are from other module and we might not be able to deserialize them.
                 // In that case it's safe to ignore deserialization error.
                 // You may add more sophisticated logic checking if it should be ignored or not.
-                logger.LogWarning("Couldn't deserialize event of type: {EventType}", message.Message.Key);
+                logger.LogWarning("Couldn't deserialize event of type: {EventType}", message.TypeName());
 
                 if (!config.IgnoreDeserializationErrors)
                 {
                     throw new InvalidOperationException(
-                        $"Unable to deserialize event {message.Message.Key}"
+                        $"Unable to deserialize event {message.TypeName()}"
                     );
                 }
 
