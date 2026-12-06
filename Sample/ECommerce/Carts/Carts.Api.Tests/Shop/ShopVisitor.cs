@@ -1,81 +1,55 @@
+using Microsoft.Net.Http.Headers;
 using Ogooreck.API;
 using Shouldly;
-using Xunit;
 using static Carts.Api.Tests.CurrentShoppingCarts.ShoppingCartRequests;
 using static Carts.Api.Tests.Shop.ShopRequests;
-using static Ogooreck.API.ApiSpecification;
 
 namespace Carts.Api.Tests.Shop;
 
-public class ShopVisitor
+public static class ShopVisitor
 {
-    private const string LoginCookieName = "customer";
-    private const string TempDataCookieName = ".AspNetCore.Mvc.CookieTempDataProvider";
+    public static TestStep LogsInAs(string name) => LogIn(name);
 
-    private string loginCookie = "";
-    private string tempDataCookie = "";
+    public static TestStep ComesBack() => OpenShop(SendsTheirCookies);
 
-    public string ProductsPage { get; private set; } = "";
+    public static TestStep OpensTheirProducts() => ProductsPage(CustomerId, SendsTheirCookies);
 
-    public Guid CustomerId
+    public static TestStep AddsToCart(Guid productId) => AddToCartOnPage(CustomerId, productId, 1, SendsTheirCookies);
+
+    public static TestStep ChecksOutOnTheCartPage(long version) =>
+        CheckOutOnPage(CustomerId, version, SendsTheirCookies);
+
+    public static TestStep OpensTheCartPage() => CartPage(CustomerId, SendsTheirCookies);
+
+    public static string TheirProductsPage(StepContext ctx)
     {
-        get
-        {
-            ProductsPage.ShouldMatch("^/shop/customers/[^/]+/products$", "The page the login opened");
+        var login = ctx.Responses.LastOrDefault(response =>
+            response.RequestMessage?.Method == HttpMethod.Post
+            && response.RequestMessage.RequestUri?.AbsolutePath == Login);
+        login.ShouldNotBeNull("The login response");
+        login.Headers.Location.ShouldNotBeNull("The Location of the login response");
 
-            return Guid.Parse(ProductsPage.Split('/')[3]);
-        }
+        var productsPage = login.Headers.Location.OriginalString.Split('?', ';')[0];
+        productsPage.ShouldMatch("^/shop/customers/[^/]+/products$", "The page the login opened");
+        return productsPage;
     }
 
-    public TestStep LogsInAs(string name) =>
-        Request(async client =>
-        {
-            var response = await client.PostAsync(ShopRequests.Login, ShopRequests.LogInForm(name),
-                TestContext.Current.CancellationToken);
-            var cookie = response.Headers.TryGetValues("Set-Cookie", out var cookies)
-                ? cookies.FirstOrDefault(setCookie => setCookie.StartsWith($"{LoginCookieName}="))
-                : null;
+    public static Guid CustomerId(StepContext ctx) =>
+        Guid.Parse(TheirProductsPage(ctx).Split('/')[3]);
 
-            cookie.ShouldNotBeNull("The login cookie");
-            loginCookie = cookie.Split(';')[0][(LoginCookieName.Length + 1)..];
-            response.Headers.Location.ShouldNotBeNull("Location");
-            ProductsPage = response.Headers.Location.OriginalString.Split('?', ';')[0];
+    private static void SendsTheirCookies(HttpRequestMessage request, StepContext ctx)
+    {
+        var cookies = ctx.Responses
+            .SelectMany(response => response.Headers.TryGetValues(HeaderNames.SetCookie, out var setCookies)
+                ? SetCookieHeaderValue.ParseList(setCookies.ToList())
+                : [])
+            .GroupBy(cookie => cookie.Name.Value)
+            .Select(sameName => sameName.Last())
+            .Where(cookie => cookie.Expires is null || cookie.Expires > DateTimeOffset.UtcNow)
+            .Select(cookie => (cookie.Name.Value!, cookie.Value.Value!))
+            .ToArray();
 
-            return response;
-        });
-
-    public TestStep ChecksOutOnTheCartPage(long version) =>
-        Request(async client =>
-        {
-            var request = new HttpRequestMessage(HttpMethod.Post, CheckOutPage(CustomerId))
-            {
-                Content = CheckOutForm(version)
-            };
-            LoggedIn(request);
-            var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
-            var cookie = response.Headers.TryGetValues("Set-Cookie", out var cookies)
-                ? cookies.FirstOrDefault(setCookie => setCookie.StartsWith($"{TempDataCookieName}="))
-                : null;
-
-            tempDataCookie = cookie == null ? "" : cookie.Split(';')[0][(TempDataCookieName.Length + 1)..];
-
-            return response;
-        });
-
-    public TestStep OpensTheCartPage() =>
-        CartPage(() => CustomerId,
-            request => request.Headers.Add("Cookie",
-                $"{LoginCookieName}={loginCookie}; {TempDataCookieName}={tempDataCookie}"));
-
-    public TestStep AddsToCart(Guid productId) =>
-        AddToCartOnPage(() => CustomerId, productId, 1, LoggedIn);
-
-    public TestStep ComesBack() =>
-        OpenShop(LoggedIn);
-
-    public TestStep OpensTheirProducts() =>
-        ProductsPage(() => CustomerId, LoggedIn);
-
-    private void LoggedIn(HttpRequestMessage request) =>
-        request.Headers.Add("Cookie", $"{LoginCookieName}={loginCookie}");
+        if (cookies.Length > 0)
+            SendCookies(request, cookies);
+    }
 }

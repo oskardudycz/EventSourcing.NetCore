@@ -274,7 +274,7 @@ public abstract class ShoppingCartsApiTests: ApiTest
             cart = $"/shop/customers/{customerId}/cart";
 
         [Fact]
-        public Task TheProductsPageOffersEveryDemoProduct() =>
+        public Task OpeningTheProductsPage_OffersEveryDemoProduct() =>
             API.Given()
                 .When(ProductsPage(customerId))
                 .Then([
@@ -284,31 +284,31 @@ public abstract class ShoppingCartsApiTests: ApiTest
                 ], ct);
 
         [Fact]
-        public Task AnEmptyCartSaysSo() =>
+        public Task OpeningAnEmptyCart_SaysItIsEmpty() =>
             API.Given()
                 .When(CartPage(customerId))
                 .Then([ExpectResponse(OK, HtmlContaining("Your cart is empty"))], ct);
 
         [Fact]
-        public Task AddingAProductOnTheProductsPageOpensTheCart() =>
+        public Task AddingAProductOnTheProductsPage_OpensTheCart() =>
             API.Given()
                 .When(AddToCartOnPage(customerId, tShirt.Id, 1))
                 .Then([ExpectResponse(Found, RedirectsTo(cart))], ct);
 
         [Fact]
-        public Task TheCartPageListsTheAddedProductAndOffersCheckout() =>
+        public Task OpeningTheCartAfterAddingAProduct_ListsItAndOffersCheckout() =>
             API.Given(AddToCartOnPage(customerId, tShirt.Id, 1))
                 .When(CartPage(customerId))
                 .Then([ExpectResponse(OK, HtmlContaining(tShirt.Name, "Check out"))], ct);
 
         [Fact]
-        public Task RemovingAProductOnTheCartPageReturnsToTheCart() =>
+        public Task RemovingAProductOnTheCartPage_ReturnsToTheCart() =>
             API.Given(AddToCartOnPage(customerId, tShirt.Id, 1))
                 .When(RemoveFromCartOnPage(customerId, tShirt.Id, 1, 1))
                 .Then([ExpectResponse(Found, RedirectsTo(cart))], ct);
 
         [Fact]
-        public Task RemovingTheLastProductEmptiesTheCart() =>
+        public Task RemovingTheLastProduct_EmptiesTheCart() =>
             API.Given(
                     AddToCartOnPage(customerId, tShirt.Id, 1),
                     RemoveFromCartOnPage(customerId, tShirt.Id, 1, 1))
@@ -316,7 +316,7 @@ public abstract class ShoppingCartsApiTests: ApiTest
                 .Then([ExpectResponse(OK, HtmlContaining("Your cart is empty"))], ct);
 
         [Fact]
-        public Task CheckingOutOnTheCartPageOpensTheOrderPage() =>
+        public Task CheckingOutOnTheCartPage_OpensTheOrderPage() =>
             API.Given(AddToCartOnPage(customerId, tShirt.Id, 1))
                 .When(CheckOutOnPage(customerId, 1))
                 .Then([
@@ -324,41 +324,33 @@ public abstract class ShoppingCartsApiTests: ApiTest
                 ], ct);
 
         [Fact]
-        public Task CheckingOutAfterAPriceChangeReturnsToTheCart() =>
+        public Task CheckingOutAfterAPriceChange_ReturnsToTheCart() =>
             API.Given(AddToCartOnPage(customerId, tShirt.Id, 1), prices.PriceOf(tShirt.Id, 60))
                 .When(CheckOutOnPage(customerId, 1))
                 .Then([ExpectResponse(Found, RedirectsTo(cart))], ct);
 
         [Fact]
-        public Task CheckingOutAfterAPriceChangeAsksToCheckTheNewPrices()
-        {
-            var customer = new ShopVisitor();
-
-            return API.Given(
+        public Task CheckingOutAfterAPriceChange_AsksToCheckTheNewPrices() =>
+            API.Given(
                     prices.PriceOf(shoes, 50),
-                    customer.LogsInAs("Marty McFly"),
-                    customer.AddsToCart(shoes),
+                    ShopVisitor.LogsInAs("Marty McFly"),
+                    ShopVisitor.AddsToCart(shoes),
                     prices.PriceOf(shoes, 60),
-                    customer.ChecksOutOnTheCartPage(1))
-                .When(customer.OpensTheCartPage())
+                    ShopVisitor.ChecksOutOnTheCartPage(1))
+                .When(ShopVisitor.OpensTheCartPage())
                 .Then([
                     ExpectResponse(OK,
                         HtmlContaining("Some prices have changed. Check the new prices and check out again."))
                 ], ct);
-        }
 
         [Fact]
-        public Task CheckingOutAChangedCartAsksToCheckTheCart()
-        {
-            var customer = new ShopVisitor();
-
-            return API.Given(
-                    customer.LogsInAs("Marty McFly"),
-                    customer.AddsToCart(shoes),
-                    customer.ChecksOutOnTheCartPage(5))
-                .When(customer.OpensTheCartPage())
+        public Task CheckingOutAChangedCart_AsksToCheckTheCart() =>
+            API.Given(
+                    ShopVisitor.LogsInAs("Marty McFly"),
+                    ShopVisitor.AddsToCart(shoes),
+                    ShopVisitor.ChecksOutOnTheCartPage(5))
+                .When(ShopVisitor.OpensTheCartPage())
                 .Then([ExpectResponse(OK, HtmlContaining("Your cart has changed. Check it and try again."))], ct);
-        }
     }
 
     public class ReceivingMessages(ApiFixture fixture): ShoppingCartsApiTests(fixture)

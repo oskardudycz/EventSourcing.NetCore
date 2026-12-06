@@ -318,3 +318,61 @@ Oskar asked to port shopping carts: the behaviour behind the cart stubs.
 2. `ShoppingCartFacadeTests` proves nothing the API tests don't: its nested add finishes before the outer read, so no append conflicts. It is deleted in the JVM and .NET. The conflict retry and the stream-start collision are tested on the command handler, as the JVM `CommandHandlerTests` and Emmett do, by a competing writer that appends just before the handler's append.
 3. The Orders call to Shipments (wrong route, Shipments not in the AppHost) is tested and aligned when Shipments is implemented.
 4. Only module tests replace the Kafka producer and consumer; the cross-module (e2e) tests use real Kafka.
+
+## Q27 (after step 6): order pages, developer-tool links and Aspire
+
+(Asked after step 6, when the shop header links to pages .NET does not serve and the order pages belong to Orders.Api, a separate service from Carts.Api.)
+
+1. Where should the order pages be served, so the shopper sees one site with one login? Options: a reverse proxy or gateway on one origin that routes `/shop/cart` to Carts and `/shop/orders` to Orders, each service rendering its own pages; or a BFF, one web app that renders every page and calls the services' APIs. Recommended: a YARP gateway in the Aspire AppHost. The login cookie is a plain `customerId:name` cookie, so Orders can read it once both are behind one origin.
+
+   > How is it done in real products? Definitely it should be transparent for user.
+
+   Follow-up:
+
+   > How others are doing so? And how would we (later) move that to JVM?
+
+   (Research: three common shapes. 1) A BFF: one web app renders every page and calls the services' APIs; Microsoft's current eShop does this, its Blazor storefront calling Catalog, Basket and Ordering, with YARP only forwarding product images and fronting the mobile BFF; the older eShopOnContainers used one gateway per client type. 2) Self-contained systems (INNOQ, scs-architecture.org): each service owns its UI, business logic and storage, and a reverse proxy on one domain routes to each one's pages, optionally pulling fragments of one page into another (transclusion). 3) Micro-frontend page composition on the server (Zalando's Tailor, SSI or ESI in a proxy), mostly for large teams or legacy apps. The modules here already own their pages, as in the JVM, so shape 2 fits with the least change: a gateway on one origin. In .NET, a small YARP gateway project, which the AppHost adds like any service, so it also runs without Aspire. In the JVM, once it is split into separate apps: Spring Cloud Gateway Server Web MVC with `Path` routes in `spring.cloud.gateway.server.webmvc.routes`. Splitting a modular monolith is safest when modules talk only through messages and own their data; the JVM modules already talk through the bus.)
+
+   Follow-up, after the recommendation of a gateway with each module keeping its own pages (a BFF only if a page has to show two modules' data):
+
+   > ok, then fine by me
+
+   (Decision: a gateway on one origin routes each shop path to the service that owns the page. In .NET, a small YARP gateway project, which the AppHost adds like any service and which also runs without Aspire. The shared shop header and layout go to a Razor class library the services reference. The JVM does the same with Spring Cloud Gateway and a shared templates module after its split, JVM issue #97.)
+
+2. The shop header links to Swagger UI, Springwolf, `/sandbox/*` and `/developer-tools`, and none of them is served in .NET. Scalar already serves each API's OpenAPI and AsyncAPI documents at `/scalar/` (Q15), and Bielu 3.4.0 has no UI of its own. `/sandbox/*` and `/developer-tools` are JVM features (warehouse and payment simulators, fault injection), not documentation UIs.
+
+   > AsyncAPI UI from Bielu - is there asyncapi ui os stellar?
+
+   Follow-up:
+
+   > Can we use scalar also for openapi to reduce the number of tools? Thouthgts? So yes, it'd be good to integrate it with Aspire, but ensure it works also without aspire
+
+   (.NET already uses Scalar for both. Each API keeps its own `/scalar/`, which works without Aspire; the Aspire step adds one Scalar resource for all services, `AddScalarApiReference().WithApiReference(...)`. Scalar's docs call its AsyncAPI support a work in progress, and its API client does not import AsyncAPI, so it cannot publish messages. For the JVM, Scalar has a Spring Boot WebMVC module, `scalar-webmvc`, that could replace Swagger UI and the Springwolf UI, with springdoc and Springwolf kept to generate the documents. The four `PublishingFromSpringwolf` tests call the JVM's own `InMemoryPublishingController` at `/springwolf/plugin/x-in-memory/publish`, not the Springwolf UI, so they stay; only the UI's publish button goes.)
+
+   Follow-up:
+
+   > Ok, in JVM we should also use Scalar. (but can be a follow up after we do .NET)
+
+   (JVM issue #99: Scalar replaces Swagger UI and the Springwolf UI in the JVM, after the .NET work. The publishing endpoint and its tests stay.)
+
+3. Should the purchase tests run on Aspire (`Aspire.Hosting.Testing`)?
+
+   > I'd do it as a separate step - in general we should make the dev startup using aspire, right? And also use their dashboard for otel, metrics, so both aspire and grafana as examples, plus also embedding those swagger, and other uIs - do research
+
+   Follow-up:
+
+   > Fine is it planned and in spec?
+
+   (Not yet. The spec says the AppHost does not change; only 22.1 adds Shipments to it. The Aspire step needs a spec and plan update: the AppHost as the dev startup, with Shipments, the gateway and links to each service's Scalar in the dashboard; telemetry to both the Aspire dashboard and Grafana, through an OpenTelemetry Collector, reusing the JVM `grafana/otel-lgtm` dashboards and alerts; and the purchase tests on `Aspire.Hosting.Testing`. The Aspire docs show links to other UIs in the dashboard, not embedded pages.)
+
+   Follow-up:
+
+   > Then we should do it after we finish what we agreed. Note down to discuss that.
+
+   (To discuss once the agreed port work is finished: the Aspire step, its spec and its plan.)
+
+General direction from Oskar, given with Q27:
+
+> IN general jvm and .net should be aligned evenually where its' possible (we discussed e.g. projections). Also splitting into separate apps.
+
+(The JVM and .NET samples converge wherever both platforms allow: how read models are updated, and the JVM split into separate apps like the .NET services. Tracked as JVM issues.)

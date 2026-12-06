@@ -34,27 +34,33 @@ public static class ShoppingCartRequests
         Get($"/customers/{customerId}/shopping-carts/current");
 
     public static TestStep ProductsPage(Guid customerId) =>
-        ProductsPage(() => customerId);
+        ProductsPage(_ => customerId);
 
-    public static TestStep ProductsPage(Func<Guid> customerId, Action<HttpRequestMessage>? loggedIn = null) =>
-        Get(_ => $"/shop/customers/{customerId()}/products", Options(loggedIn));
+    public static TestStep ProductsPage(
+        Func<StepContext, Guid> customerId,
+        Action<HttpRequestMessage, StepContext>? loggedIn = null
+    ) =>
+        Get(ctx => $"/shop/customers/{customerId(ctx)}/products", Options(loggedIn));
 
     public static TestStep CartPage(Guid customerId) =>
-        CartPage(() => customerId);
+        CartPage(_ => customerId);
 
-    public static TestStep CartPage(Func<Guid> customerId, Action<HttpRequestMessage>? loggedIn = null) =>
-        Get(_ => $"/shop/customers/{customerId()}/cart", Options(loggedIn));
+    public static TestStep CartPage(
+        Func<StepContext, Guid> customerId,
+        Action<HttpRequestMessage, StepContext>? loggedIn = null
+    ) =>
+        Get(ctx => $"/shop/customers/{customerId(ctx)}/cart", Options(loggedIn));
 
     public static TestStep AddToCartOnPage(Guid customerId, Guid productId, int quantity) =>
-        AddToCartOnPage(() => customerId, productId, quantity);
+        AddToCartOnPage(_ => customerId, productId, quantity);
 
     public static TestStep AddToCartOnPage(
-        Func<Guid> customerId,
+        Func<StepContext, Guid> customerId,
         Guid productId,
         int quantity,
-        Action<HttpRequestMessage>? loggedIn = null
+        Action<HttpRequestMessage, StepContext>? loggedIn = null
     ) =>
-        Post(_ => $"/shop/customers/{customerId()}/cart/items",
+        Post(ctx => $"/shop/customers/{customerId(ctx)}/cart/items",
             Options(loggedIn, ("productId", productId.ToString()), ("quantity", quantity.ToString())));
 
     public static TestStep RemoveFromCartOnPage(Guid customerId, Guid productId, int quantity, long version) =>
@@ -62,20 +68,25 @@ public static class ShoppingCartRequests
             Options(null, ("quantity", quantity.ToString()), ("version", version.ToString())));
 
     public static TestStep CheckOutOnPage(Guid customerId, long version) =>
-        Post(CheckOutPage(customerId), new RequestOptions { Configure = (request, _) => request.Content = CheckOutForm(version) });
+        CheckOutOnPage(_ => customerId, version);
 
-    public static string CheckOutPage(Guid customerId) =>
-        $"/shop/customers/{customerId}/cart/checkout";
+    public static TestStep CheckOutOnPage(
+        Func<StepContext, Guid> customerId,
+        long version,
+        Action<HttpRequestMessage, StepContext>? loggedIn = null
+    ) =>
+        Post(ctx => $"/shop/customers/{customerId(ctx)}/cart/checkout",
+            Options(loggedIn, ("version", version.ToString())));
 
-    public static FormUrlEncodedContent CheckOutForm(long version) =>
-        new([new KeyValuePair<string, string>("version", version.ToString())]);
-
-    private static RequestOptions Options(Action<HttpRequestMessage>? loggedIn, params (string Name, string Value)[] fields) =>
+    private static RequestOptions Options(
+        Action<HttpRequestMessage, StepContext>? loggedIn,
+        params (string Name, string Value)[] fields
+    ) =>
         new()
         {
-            Configure = (request, _) =>
+            Configure = (request, ctx) =>
             {
-                loggedIn?.Invoke(request);
+                loggedIn?.Invoke(request, ctx);
                 if (fields.Length > 0)
                     request.Content = new FormUrlEncodedContent(
                         fields.Select(field => new KeyValuePair<string, string>(field.Name, field.Value)));
