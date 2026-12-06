@@ -5,6 +5,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="Htmx.TagHelpers" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
         <PackageReference Include="Npgsql.DependencyInjection" />
         <PackageReference Include="Npgsql.OpenTelemetry" />

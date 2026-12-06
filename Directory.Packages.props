@@ -19,6 +19,7 @@
     <PackageVersion Include="Dapper.Contrib" Version="2.0.78" />
     <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="9.5.3" />
     <PackageVersion Include="GitHubActionsTestLogger" Version="3.0.5" />
+    <PackageVersion Include="Htmx.TagHelpers" Version="2.0.0-preview.2" />
     <PackageVersion Include="KurrentDB.Client" Version="1.6.1" />
     <PackageVersion Include="Marten" Version="9.64.0" />
     <PackageVersion Include="Marten.AspNetCore" Version="9.64.0" />
@@ -56,10 +57,10 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
     <PackageVersion Include="Npgsql.OpenTelemetry" Version="10.0.3" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
-    <PackageVersion Include="Ogooreck" Version="1.4.0" />
-    <PackageVersion Include="Ogooreck.Kafka" Version="1.4.0" />
-    <PackageVersion Include="Ogooreck.Marten" Version="1.4.0" />
-    <PackageVersion Include="Ogooreck.Wolverine" Version="1.4.0" />
+    <PackageVersion Include="Ogooreck" Version="1.5.0" />
+    <PackageVersion Include="Ogooreck.Kafka" Version="1.5.0" />
+    <PackageVersion Include="Ogooreck.Marten" Version="1.5.0" />
+    <PackageVersion Include="Ogooreck.Wolverine" Version="1.5.0" />
     <PackageVersion Include="Open.ChannelExtensions" Version="10.0.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.Console" Version="1.20.1" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.20.1" />

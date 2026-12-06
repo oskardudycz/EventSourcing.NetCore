@@ -34,26 +34,51 @@ public static class ShoppingCartRequests
         Get($"/customers/{customerId}/shopping-carts/current");
 
     public static TestStep ProductsPage(Guid customerId) =>
-        Get($"/shop/customers/{customerId}/products");
+        ProductsPage(() => customerId);
+
+    public static TestStep ProductsPage(Func<Guid> customerId, Action<HttpRequestMessage>? loggedIn = null) =>
+        Get(_ => $"/shop/customers/{customerId()}/products", Options(loggedIn));
 
     public static TestStep CartPage(Guid customerId) =>
-        Get($"/shop/customers/{customerId}/cart");
+        CartPage(() => customerId);
+
+    public static TestStep CartPage(Func<Guid> customerId, Action<HttpRequestMessage>? loggedIn = null) =>
+        Get(_ => $"/shop/customers/{customerId()}/cart", Options(loggedIn));
 
     public static TestStep AddToCartOnPage(Guid customerId, Guid productId, int quantity) =>
-        Post($"/shop/customers/{customerId}/cart/items",
-            Form(("productId", productId.ToString()), ("quantity", quantity.ToString())));
+        AddToCartOnPage(() => customerId, productId, quantity);
+
+    public static TestStep AddToCartOnPage(
+        Func<Guid> customerId,
+        Guid productId,
+        int quantity,
+        Action<HttpRequestMessage>? loggedIn = null
+    ) =>
+        Post(_ => $"/shop/customers/{customerId()}/cart/items",
+            Options(loggedIn, ("productId", productId.ToString()), ("quantity", quantity.ToString())));
 
     public static TestStep RemoveFromCartOnPage(Guid customerId, Guid productId, int quantity, long version) =>
         Post($"/shop/customers/{customerId}/cart/items/{productId}/remove",
-            Form(("quantity", quantity.ToString()), ("version", version.ToString())));
+            Options(null, ("quantity", quantity.ToString()), ("version", version.ToString())));
 
     public static TestStep CheckOutOnPage(Guid customerId, long version) =>
-        Post($"/shop/customers/{customerId}/cart/checkout", Form(("version", version.ToString())));
+        Post(CheckOutPage(customerId), new RequestOptions { Configure = (request, _) => request.Content = CheckOutForm(version) });
 
-    private static RequestOptions Form(params (string Name, string Value)[] fields) =>
+    public static string CheckOutPage(Guid customerId) =>
+        $"/shop/customers/{customerId}/cart/checkout";
+
+    public static FormUrlEncodedContent CheckOutForm(long version) =>
+        new([new KeyValuePair<string, string>("version", version.ToString())]);
+
+    private static RequestOptions Options(Action<HttpRequestMessage>? loggedIn, params (string Name, string Value)[] fields) =>
         new()
         {
-            Configure = (request, _) => request.Content = new FormUrlEncodedContent(
-                fields.Select(field => new KeyValuePair<string, string>(field.Name, field.Value)))
+            Configure = (request, _) =>
+            {
+                loggedIn?.Invoke(request);
+                if (fields.Length > 0)
+                    request.Content = new FormUrlEncodedContent(
+                        fields.Select(field => new KeyValuePair<string, string>(field.Name, field.Value)));
+            }
         };
 }

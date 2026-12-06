@@ -1,7 +1,6 @@
 using Carts.CurrentShoppingCarts;
 using Carts.Messaging;
 using Carts.Products;
-using JasperFx.Events;
 using Marten.Events.Aggregation;
 using static Carts.Messaging.ShoppingCartEvent;
 
@@ -9,44 +8,41 @@ namespace Carts.GettingCart;
 
 public class CartProjection: SingleStreamProjection<Cart, string>
 {
-    public Cart Create(IEvent<ProductItemAddedToShoppingCart> @event) =>
+    public Cart Create(ProductItemAddedToShoppingCart added) =>
         CartWith(
-            @event.Data.ShoppingCartId,
-            @event.Data.CustomerId,
-            ProductItems.Empty().Add(@event.Data.ProductItem),
-            false,
-            @event
+            added.ShoppingCartId,
+            added.CustomerId,
+            ProductItems.Empty().Add(added.ProductItem),
+            false
         );
 
-    public Cart Apply(IEvent<ProductItemAddedToShoppingCart> @event, Cart current) =>
-        CartWith(current, ProductItemsOf(current).Add(@event.Data.ProductItem), @event);
+    public Cart Apply(ProductItemAddedToShoppingCart added, Cart current) =>
+        CartWith(current, ProductItemsOf(current).Add(added.ProductItem));
 
-    public Cart Apply(IEvent<ProductItemRemovedFromShoppingCart> @event, Cart current) =>
-        CartWith(current, ProductItemsOf(current).Remove(@event.Data.ProductItem), @event);
+    public Cart Apply(ProductItemRemovedFromShoppingCart removed, Cart current) =>
+        CartWith(current, ProductItemsOf(current).Remove(removed.ProductItem));
 
-    public Cart Apply(IEvent<ProductItemPriceChanged> @event, Cart current) =>
-        CartWith(current, ProductItemsOf(current).ChangeUnitPrice(@event.Data.ProductId, @event.Data.NewUnitPrice), @event);
+    public Cart Apply(ProductItemPriceChanged priceChanged, Cart current) =>
+        CartWith(current, ProductItemsOf(current).ChangeUnitPrice(priceChanged.ProductId, priceChanged.NewUnitPrice));
 
-    public Cart Apply(IEvent<ShoppingCartEvent.ShoppingCartCheckedOut> @event, Cart current) =>
-        CartWith(current.ShoppingCartId, current.CustomerId, ProductItemsOf(current), true, @event);
+    public Cart Apply(ShoppingCartEvent.ShoppingCartCheckedOut checkedOut, Cart current) =>
+        CartWith(current.ShoppingCartId, current.CustomerId, ProductItemsOf(current), true);
 
-    private static Cart CartWith(Cart current, ProductItems productItems, IEvent @event) =>
-        CartWith(current.ShoppingCartId, current.CustomerId, productItems, current.CheckedOut, @event);
+    private static Cart CartWith(Cart current, ProductItems productItems) =>
+        CartWith(current.ShoppingCartId, current.CustomerId, productItems, current.CheckedOut);
 
     private static Cart CartWith(
         string shoppingCartId,
         Guid customerId,
         ProductItems productItems,
-        bool checkedOut,
-        IEvent @event
+        bool checkedOut
     ) =>
         new(
             shoppingCartId,
             customerId,
             productItems.Items.Select(item => new Cart.Line(item.ProductId, item.Quantity, item.UnitPrice)).ToList(),
             productItems.TotalPrice(),
-            checkedOut,
-            @event.Version
+            checkedOut
         );
 
     private static ProductItems ProductItemsOf(Cart cart) =>

@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 using Carts.CurrentCart;
 using Carts.CurrentShoppingCarts;
 using Carts.Messaging;
-using Core.Projections;
 using Core.WebApi.Headers;
 using Core.WebApi.Http;
 using ECommerce.ServiceDefaults;
@@ -76,11 +75,10 @@ public static class CurrentShoppingCartEndpoints
                     [FromHeader(Name = "If-Match")][Required] string? ifMatch,
                     [FromServices] ShoppingCartFacade shoppingCarts,
                     [FromServices] CustomerShoppingCarts customerShoppingCarts,
-                    [FromServices] LongPollingDeadline longPolling,
                     CancellationToken ct
                 ) =>
                 {
-                    var shoppingCartId = await CurrentCartOf(customerShoppingCarts, customerId, longPolling, ct);
+                    var shoppingCartId = await CurrentCartOf(customerShoppingCarts, customerId, ct);
                     var version = await shoppingCarts.RemoveProductItem(
                         new RemoveProductItemFromShoppingCart(
                             shoppingCartId, new ProductItem(productId, quantity), VersionOf(ifMatch), null),
@@ -103,11 +101,10 @@ public static class CurrentShoppingCartEndpoints
                     [FromHeader(Name = "If-Match")][Required] string? ifMatch,
                     [FromServices] ShoppingCartFacade shoppingCarts,
                     [FromServices] CustomerShoppingCarts customerShoppingCarts,
-                    [FromServices] LongPollingDeadline longPolling,
                     CancellationToken ct
                 ) =>
                 {
-                    var shoppingCartId = await CurrentCartOf(customerShoppingCarts, customerId, longPolling, ct);
+                    var shoppingCartId = await CurrentCartOf(customerShoppingCarts, customerId, ct);
                     var version = await shoppingCarts.CheckOut(
                         new CheckOutShoppingCart(shoppingCartId, VersionOf(ifMatch), null, null), ct);
 
@@ -159,12 +156,9 @@ public static class CurrentShoppingCartEndpoints
     private static async Task<string> CurrentCartOf(
         CustomerShoppingCarts customerShoppingCarts,
         Guid customerId,
-        LongPollingDeadline longPolling,
         CancellationToken ct
     ) =>
-        await LongPolling.RetryIfNotFound(token => customerShoppingCarts.CurrentOf(customerId, token),
-            longPolling.Deadline, ct)
-        ?? throw NoOpenCart(customerId);
+        await customerShoppingCarts.CurrentOf(customerId, ct) ?? throw NoOpenCart(customerId);
 
     private static KeyNotFoundException NoOpenCart(Guid customerId) =>
         new($"Customer '{customerId}' has no open cart");

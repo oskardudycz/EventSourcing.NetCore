@@ -2,6 +2,7 @@ using Bielu.AspNetCore.AsyncApi.Extensions;
 using Carts;
 using Carts.Api;
 using Carts.Api.CurrentShoppingCarts;
+using Carts.Api.Shop;
 using Core;
 using Core.Configuration;
 using Core.Kafka;
@@ -44,15 +45,19 @@ builder
     .AddExceptionHandler<ApiExceptionHandler>()
     .AddProblemDetails()
     .AddSingleton(new LongPollingDeadline(builder.Configuration.GetValue<TimeSpan>("Api:LongPolling:Deadline")))
-    .AddCartsModule(builder.Configuration);
+    .AddSingleton(builder.Configuration.GetRequiredConfig<ShopLayout>("Shop"))
+    .AddCartsModule(builder.Configuration)
+    .AddControllersWithViews();
 
 var app = builder.Build();
 
 app.UseExceptionHandler()
+    .UseStaticFiles()
     .UseRouting()
     .UseEndpoints(endpoints =>
     {
         endpoints.MapCurrentShoppingCartEndpoints();
+        endpoints.MapControllers();
         endpoints.MapOpenApi();
         endpoints.MapAsyncApi();
         endpoints.MapECommerceApiReference(openApiDocument: "shopping_carts", asyncApiDocument: "shopping_carts");

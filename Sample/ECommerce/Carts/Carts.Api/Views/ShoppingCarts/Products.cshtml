@@ -1,0 +1,27 @@
+@model ShoppingCartsController.ProductsPage
+@{
+  Layout = "~/Views/Shop/_Layout.cshtml";
+  ViewData["Title"] = "Products";
+}
+<partial name="~/Views/Shop/_Header.cshtml" model='new ShopController.ShopHeader(Model.CustomerId, "products")' />
+<main class="page">
+  <div class="page-title">
+    <h1>Products</h1>
+    <a class="button" href="/shop/customers/@Model.CustomerId/cart">Cart (@Model.CartSize)</a>
+  </div>
+  <div class="grid">
+    @foreach (var offer in Model.Offers)
+    {
+      <article class="card product">
+        <h2>@offer.Product.Name</h2>
+        <p class="muted">@offer.Product.Description</p>
+        <p class="price">@ShoppingCartsController.Price(offer.UnitPrice)</p>
+        <form method="post" action="/shop/customers/@Model.CustomerId/cart/items">
+          <input type="hidden" name="productId" value="@offer.Product.Id">
+          <input type="hidden" name="quantity" value="1">
+          <button class="button primary" type="submit">Add to cart</button>
+        </form>
+      </article>
+    }
+  </div>
+</main>
