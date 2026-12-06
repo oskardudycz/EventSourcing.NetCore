@@ -127,3 +127,23 @@ Deviations:
 Checks:
 - `ogooreck_test_run` on `EventSourcing.NetCore.slnx`, Release, `Category!=SkipCI&FullyQualifiedName!~Marten.Integration.Tests`: passed, 1007 total, 888 passed, 119 skipped, 0 failed.
 - `ogooreck_test_run` on `Marten.Integration.Tests`, Release, `Category!=SkipCI`: passed, 39 total, 35 passed, 4 skipped, 0 failed.
+
+## Step 6
+
+Implemented, not reviewed or committed yet.
+
+- Carts.Api: `Shop/ShopController.cs` (`/shop`, login, logout, the `customer` cookie and the layout data), `CurrentShoppingCarts/ShoppingCartsController.cs` (the products and cart pages and their form posts), the Razor views in `Views/Shop/` (`_Layout`, `_Header`, `Login`) and `Views/ShoppingCarts/` (`Products`, `Cart`), `wwwroot/htmx.min.js` and `wwwroot/css/shop.css`. `Program.cs` adds controllers with views, static files and the `Shop` section of `appsettings.json` (`GrafanaUrl`, `EventCatalogUrl`), read into `ShopLayout` with `GetRequiredConfig`.
+- Carts.Api.Tests: the 8 `CartPages` tests run, not skipped (20.1). `Shop/ShopPagesTests` (12), with the helpers `ShopRequests` and `ShopVisitor`; `ShopVisitor` reuses the request steps of `ShopRequests` and `ShoppingCartRequests` and only adds the login cookie, as the JVM `loggedIn` does (20.3).
+
+Deviations:
+- Htmx.Net (`Htmx.TagHelpers` 2.0.0-preview.2) is referenced on Oskar's decision. Its `htmx-config` tag helper writes the layout's `morphIgnore` config, which the JVM `fragments.html` writes by hand, because the JVM's htmx library has no helper for it. The ported pages have no `hx-` attributes yet.
+- The pages are MVC controllers with Razor views, not minimal API endpoints as the plan says (Oskar's decision). MVC is the closest match to the JVM's Spring MVC page classes and gives the redirects their flash messages through TempData. There is one controller per JVM page class: `ShopController` for `ShopPages` and `ShoppingCartsController` for `ShoppingCartPages`.
+- `CartProjection` and `CustomerShoppingCartProjection` are `Inline`, not async as step 5 planned (Oskar's decision), as the views Helpdesk and Orders read after a write. The JVM runs them async, through polling subscriptions into a separate projections database; Marten updates inline views in the append's transaction. With them inline, the cart page reads the cart right after the redirect. The JVM passes the written version in a flash attribute and the cart page waits for it; the .NET pages don't need that. The Carts store keeps Marten's default Quick append mode: `Cart.Version` is mapped to Marten's `Revision` metadata, as the Marten docs advise for inline single-stream projections, so Marten sets the stream version and the projection doesn't read event versions. Step 5's `RetryIfNotFound` on the cart writes is removed, as the inline views leave it nothing to wait for (Oskar's decision); long polling returns with the order pages. The failure messages after a redirect are TempData, the ASP.NET Core counterpart of the JVM flash attributes (Oskar's decision). Logout clears TempData, as the JVM logout drops the session.
+- Two tests beyond the JVM ones, added to the JVM `ShoppingCartsApiTests.CartPages` too (Oskar's decision): `CheckingOutAfterAPriceChangeAsksToCheckTheNewPrices` and `CheckingOutAChangedCartAsksToCheckTheCart` check the cart page's two messages after a failed checkout. `ShopVisitor` keeps the TempData cookie from the checkout and sends it with the cart page, as the JVM `ShopVisitor` keeps the session cookie. The htmx config test is removed (Oskar's decision): the JVM has none, and its browser tests check the behaviour.
+- The cookie checks ignore case, because ASP.NET Core writes `max-age` and `expires` in lower case (Oskar's decision). `LoggingInTwiceUnderOneNameGivesTwoCustomers` checks the second customer's id with Ogooreck's `Location(predicate)`.
+- Ogooreck goes from 1.4.0 to 1.5.0, the library and the MCP tool together, with both installed `ogooreck-tests` skill copies refreshed. 1.5.0 adds the checks these tests needed: the cookie tests use `SetsCookie("customer", ...)`, and the header test checks the customer's orders link with `HtmlContaining(_ => [...])`, whose fragments are known only after the login step.
+
+Checks:
+- `ogooreck_test_run` on `EventSourcing.NetCore.slnx`, Release, `Category!=SkipCI&FullyQualifiedName!~Marten.Integration.Tests`: passed, 1021 total, 910 passed, 111 skipped, 0 failed.
+- `ogooreck_test_run` on `Marten.Integration.Tests`, Release, `Category!=SkipCI`: passed, 39 total, 35 passed, 4 skipped, 0 failed.
+- `node --test .agents/hooks/*.spec.ts .opencode/plugins/*.spec.ts`: passed, 62 tests.

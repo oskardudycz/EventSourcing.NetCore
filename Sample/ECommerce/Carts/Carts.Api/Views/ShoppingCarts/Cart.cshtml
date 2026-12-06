@@ -1,0 +1,56 @@
+@model ShoppingCartsController.CartPage
+@{
+  Layout = "~/Views/Shop/_Layout.cshtml";
+  ViewData["Title"] = "Cart";
+}
+<partial name="~/Views/Shop/_Header.cshtml" model='new ShopController.ShopHeader(Model.CustomerId, "cart")' />
+<main class="page narrow">
+  <h1>Cart</h1>
+  @if (TempData["message"] is string message)
+  {
+    <p class="notice">@message</p>
+  }
+  @if (Model.Cart == null)
+  {
+    <section class="card empty">
+      <p>Your cart is empty.</p>
+      <a class="button primary" href="/shop/customers/@Model.CustomerId/products">Browse products</a>
+    </section>
+  }
+  else
+  {
+    <section class="card">
+      <table class="lines">
+        <thead>
+        <tr><th>Product</th><th class="number">Quantity</th><th class="number">Price</th><th class="number">Total</th><th></th></tr>
+        </thead>
+        <tbody>
+        @foreach (var line in Model.Cart.Lines)
+        {
+          <tr>
+            <td>@(Model.ProductNames.TryGetValue(line.ProductId, out var name) ? name : line.ProductId)</td>
+            <td class="number">@line.Quantity</td>
+            <td class="number">@ShoppingCartsController.Price(line.UnitPrice)</td>
+            <td class="number">@ShoppingCartsController.Price(line.UnitPrice * line.Quantity)</td>
+            <td class="number">
+              <form method="post" action="/shop/customers/@Model.CustomerId/cart/items/@line.ProductId/remove">
+                <input type="hidden" name="quantity" value="@line.Quantity">
+                <input type="hidden" name="version" value="@Model.Cart.Version">
+                <button class="link" type="submit">Remove</button>
+              </form>
+            </td>
+          </tr>
+        }
+        </tbody>
+      </table>
+      <div class="summary">
+        <span>Total</span>
+        <strong>@ShoppingCartsController.Price(Model.Cart.TotalPrice)</strong>
+      </div>
+      <form method="post" action="/shop/customers/@Model.CustomerId/cart/checkout">
+        <input type="hidden" name="version" value="@Model.Cart.Version">
+        <button class="button primary wide" type="submit">Check out</button>
+      </form>
+    </section>
+  }
+</main>

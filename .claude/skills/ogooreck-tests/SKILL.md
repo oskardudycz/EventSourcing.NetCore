@@ -83,7 +83,8 @@ Then lists the expectations of the When step, run in order; the first that fails
 | Body with server-generated ids or values captured in Given or When | `Body(ctx => new { ... })`, or a typed record: `Body(ctx => new Cart(ctx.CreatedId(), [], CartStatus.Open, 0))` |
 | Custom assertions on a JSON body | `Body<T>(body => ...)` inside `ExpectResponse` |
 | Headers | `Location(...)`, `ETag(WeakETag(n))`, `Headers(...)` inside `ExpectResponse` |
-| Redirect or HTML page | `RedirectsTo(...)`, `HtmlContaining(...)` inside `ExpectResponse`; redirects aren't followed |
+| Cookies | `SetsCookie(name, parts...)` inside `ExpectResponse`: the last `Set-Cookie` of that name contains every part, ignoring case |
+| Redirect or HTML page | `RedirectsTo(...)`, `HtmlContaining(...)` inside `ExpectResponse`; `HtmlContaining(ctx => [...])` for server-generated ids or values captured in Given or When; redirects aren't followed |
 | Anything else about the response | `Satisfying(response => ...)` inside `ExpectResponse` |
 | Rejected request | `ExpectError(status, problemDetails)` |
 | Messages the app published | `ExpectPublished(...)`, exact and in order; `ExpectNothingPublished()` |

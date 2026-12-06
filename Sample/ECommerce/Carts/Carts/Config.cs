@@ -38,12 +38,13 @@ public static class Config
 
     private static void ConfigureShoppingCarts(this StoreOptions options)
     {
-        options.Schema.For<Cart>().Identity(cart => cart.ShoppingCartId);
+        options.Schema.For<Cart>().Identity(cart => cart.ShoppingCartId)
+            .Metadata(metadata => metadata.Revision.MapTo(cart => cart.Version));
         options.Schema.For<CustomerShoppingCart>().Identity(cart => cart.ShoppingCartId);
         options.Schema.For<ShoppingCartSummary>().Identity(summary => summary.ShoppingCartId);
 
-        options.Projections.Add<CartProjection>(ProjectionLifecycle.Async);
-        options.Projections.Add<CustomerShoppingCartProjection>(ProjectionLifecycle.Async);
+        options.Projections.Add<CartProjection>(ProjectionLifecycle.Inline);
+        options.Projections.Add<CustomerShoppingCartProjection>(ProjectionLifecycle.Inline);
         options.Projections.Add<ShoppingCartSummaryProjection>(ProjectionLifecycle.Live);
     }
 

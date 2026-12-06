@@ -8,7 +8,7 @@ public record Cart(
     IReadOnlyList<Cart.Line> Lines,
     double TotalPrice,
     bool CheckedOut,
-    long Version
+    long Version = 0
 ): IVersioned
 {
     public record Line(
