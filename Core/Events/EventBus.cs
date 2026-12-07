@@ -2,7 +2,7 @@ namespace Core.Events;
 
 public interface IEventBus
 {
-    Task Publish(IEventEnvelope @event, CancellationToken ct);
+    Task Publish(IMessageEnvelope @event, CancellationToken ct);
 }
 
 public class EventBus(
@@ -13,17 +13,17 @@ public class EventBus(
 {
     private static readonly ConcurrentDictionary<Type, MethodInfo> PublishMethods = new();
 
-    private async Task Publish<TEvent>(EventEnvelope<TEvent> eventEnvelope, CancellationToken ct)
+    private async Task Publish<TEvent>(MessageEnvelope<TEvent> eventEnvelope, CancellationToken ct)
         where TEvent : notnull
     {
         using var scope = serviceProvider.CreateScope();
 
-        var eventName = eventEnvelope.Data.GetType().Name;
+        var eventName = eventEnvelope.Message.GetType().Name;
 
         var activityOptions = new StartActivityOptions { Tags = { { TelemetryTags.EventHandling.Event, eventName } } };
 
         var eventEnvelopeHandlers =
-            scope.ServiceProvider.GetServices<IEventHandler<EventEnvelope<TEvent>>>();
+            scope.ServiceProvider.GetServices<IEventHandler<MessageEnvelope<TEvent>>>();
 
         foreach (var eventHandler in eventEnvelopeHandlers)
         {
@@ -48,19 +48,19 @@ public class EventBus(
 
             await activityScope.Run(
                 activityName,
-                (_, token) => retryPolicy.ExecuteAsync(c => eventHandler.Handle(eventEnvelope.Data, c), token),
+                (_, token) => retryPolicy.ExecuteAsync(c => eventHandler.Handle(eventEnvelope.Message, c), token),
                 activityOptions,
                 ct
             ).ConfigureAwait(false);
         }
     }
 
-    public Task Publish(IEventEnvelope eventEnvelope, CancellationToken ct) =>
+    public Task Publish(IMessageEnvelope eventEnvelope, CancellationToken ct) =>
         (Task)GetGenericPublishFor(eventEnvelope)
             .Invoke(this, [eventEnvelope, ct])!;
 
-    private static MethodInfo GetGenericPublishFor(IEventEnvelope @event) =>
-        PublishMethods.GetOrAdd(@event.Data.GetType(), eventType =>
+    private static MethodInfo GetGenericPublishFor(IMessageEnvelope @event) =>
+        PublishMethods.GetOrAdd(@event.Message.GetType(), eventType =>
             typeof(EventBus)
                 .GetMethods(BindingFlags.Instance | BindingFlags.NonPublic)
                 .Single(m => m.Name == nameof(Publish) && m.GetGenericArguments().Any())

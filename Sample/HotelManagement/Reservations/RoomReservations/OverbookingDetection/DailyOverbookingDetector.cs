@@ -30,7 +30,7 @@ public class DailyOverbookingDetector(IEventBus eventBus): IChangeListener
             );
 
         foreach (var @event in events)
-            await eventBus.Publish(EventEnvelope.From(@event), token);
+            await eventBus.Publish(MessageEnvelope.From(@event), token);
     }
 
     public Task AfterCommitAsync(IDocumentSession session, IChangeSet commit, CancellationToken token) =>

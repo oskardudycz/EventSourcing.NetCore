@@ -28,7 +28,7 @@ public class MartenEventPublisher(
             foreach (var @event in eventRange.Events)
             {
                 var parentContext =
-                    TelemetryPropagator.Extract(@event.Headers, ExtractTraceContextFromEventMetadata);
+                    TelemetryPropagator.Extract(@event.Headers, ExtractTraceContextFromMessageMetadata);
 
                 await activityScope.Run($"{nameof(MartenEventPublisher)}/{nameof(ProcessEventsAsync)}",
                     async (_, ct) =>
@@ -36,14 +36,14 @@ public class MartenEventPublisher(
                         using var scope = serviceProvider.CreateScope();
                         var eventBus = scope.ServiceProvider.GetRequiredService<IEventBus>();
 
-                        var eventMetadata = new EventMetadata(
+                        var eventMetadata = new MessageMetadata(
                             @event.Id.ToString(),
                             (ulong)@event.Version,
                             (ulong)@event.Sequence,
                             parentContext
                         );
 
-                        await eventBus.Publish(EventEnvelope.From(@event.Data, eventMetadata), ct)
+                        await eventBus.Publish(MessageEnvelope.From(@event.Data, eventMetadata), ct)
                             .ConfigureAwait(false);
 
                         //  TODO:  you can also differentiate based on the exception
@@ -68,7 +68,7 @@ public class MartenEventPublisher(
         }
     }
 
-    private IEnumerable<string> ExtractTraceContextFromEventMetadata(Dictionary<string, object>? headers, string key)
+    private IEnumerable<string> ExtractTraceContextFromMessageMetadata(Dictionary<string, object>? headers, string key)
     {
         try
         {

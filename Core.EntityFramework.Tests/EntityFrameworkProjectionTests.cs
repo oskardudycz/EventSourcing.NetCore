@@ -48,14 +48,14 @@ public class EntityFrameworkProjectionTests(EfCorePostgresContainerFixture<TestD
         var cartId = Guid.CreateVersion7();
         var clientId = Guid.CreateVersion7();
 
-        await projection.Handle([EventEnvelope.From(new Opened(cartId, clientId))], CancellationToken.None);
+        await projection.Handle([MessageEnvelope.From(new Opened(cartId, clientId))], CancellationToken.None);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var savedEntity = await context.ShoppingCarts.Where(e => e.Id == cartId).FirstOrDefaultAsync(cancellationToken: TestContext.Current.CancellationToken);
         savedEntity.ShouldNotBeNull();
         savedEntity.ShouldBeEquivalentTo(new ShoppingCart { Id = cartId, ClientId = clientId, ProductCount = 0 });
 
-        await projection.Handle([EventEnvelope.From(new ProductItemAdded(cartId, 2))], CancellationToken.None);
+        await projection.Handle([MessageEnvelope.From(new ProductItemAdded(cartId, 2))], CancellationToken.None);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         savedEntity = await context.ShoppingCarts.Where(e => e.Id == cartId).FirstOrDefaultAsync(cancellationToken: TestContext.Current.CancellationToken);
@@ -63,7 +63,7 @@ public class EntityFrameworkProjectionTests(EfCorePostgresContainerFixture<TestD
         savedEntity.ShouldBeEquivalentTo(new ShoppingCart { Id = cartId, ClientId = clientId, ProductCount = 2 });
 
 
-        await projection.Handle([EventEnvelope.From(new Cancelled(cartId))], CancellationToken.None);
+        await projection.Handle([MessageEnvelope.From(new Cancelled(cartId))], CancellationToken.None);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         savedEntity = await context.ShoppingCarts.Where(e => e.Id == cartId).FirstOrDefaultAsync(cancellationToken: TestContext.Current.CancellationToken);
@@ -79,10 +79,10 @@ public class EntityFrameworkProjectionTests(EfCorePostgresContainerFixture<TestD
         var clientId = Guid.CreateVersion7();
 
         await projection.Handle([
-            EventEnvelope.From(new Opened(cartId, clientId)),
-            EventEnvelope.From(new ProductItemAdded(cartId, 2)),
-            EventEnvelope.From(new ProductItemAdded(cartId, 3)),
-            EventEnvelope.From(new ProductItemAdded(cartId, 5))
+            MessageEnvelope.From(new Opened(cartId, clientId)),
+            MessageEnvelope.From(new ProductItemAdded(cartId, 2)),
+            MessageEnvelope.From(new ProductItemAdded(cartId, 3)),
+            MessageEnvelope.From(new ProductItemAdded(cartId, 5))
         ], CancellationToken.None);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -100,8 +100,8 @@ public class EntityFrameworkProjectionTests(EfCorePostgresContainerFixture<TestD
         var clientId = Guid.CreateVersion7();
 
         await projection.Handle([
-            EventEnvelope.From(new Opened(cartId, clientId)),
-            EventEnvelope.From(new Cancelled(cartId))
+            MessageEnvelope.From(new Opened(cartId, clientId)),
+            MessageEnvelope.From(new Cancelled(cartId))
         ], CancellationToken.None);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 

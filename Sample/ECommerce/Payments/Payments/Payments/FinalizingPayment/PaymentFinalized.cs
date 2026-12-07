@@ -32,16 +32,16 @@ public record PaymentFinalized(
 public class TransformIntoPaymentFinalized(
     IEventBus eventBus,
     IQuerySession querySession):
-    IEventHandler<EventEnvelope<PaymentCompleted>>
+    IEventHandler<MessageEnvelope<PaymentCompleted>>
 {
-    public async Task Handle(EventEnvelope<PaymentCompleted> @event, CancellationToken cancellationToken)
+    public async Task Handle(MessageEnvelope<PaymentCompleted> @event, CancellationToken cancellationToken)
     {
-        var (paymentId, completedAt) = @event.Data;
+        var (paymentId, completedAt) = @event.Message;
 
         var payment = await querySession.LoadAsync<Payment>(paymentId, cancellationToken);
 
         // TODO: This should be handled internally by event bus, or this event should be stored in the outbox stream
-        var externalEvent = new EventEnvelope<PaymentFinalized>(
+        var externalEvent = new MessageEnvelope<PaymentFinalized>(
             PaymentFinalized.Create(
                 paymentId,
                 payment!.OrderId,

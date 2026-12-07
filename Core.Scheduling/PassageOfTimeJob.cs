@@ -12,7 +12,7 @@ public class PassageOfTimeJob(IEventBus eventBus, TimeProvider timeProvider): IJ
         var timeUnit = context.MergedJobDataMap.GetString("timeUnit")!.ToTimeUnit();
         var @event = timeUnit.ToEvent(timeProvider.GetUtcNow(), context.PreviousFireTimeUtc);
 
-        return new ValueTask(eventBus.Publish(EventEnvelope.From(@event), cancellationToken));
+        return new ValueTask(eventBus.Publish(MessageEnvelope.From(@event), cancellationToken));
     }
 }
 

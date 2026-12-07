@@ -18,17 +18,17 @@ public class EntityFrameworkProjection<TDbContext>: IEventBatchHandler
     protected void Projects<TEvent>() =>
         handledEventTypes.Add(typeof(TEvent));
 
-    public async Task Handle(IEventEnvelope[] eventInEnvelopes, CancellationToken ct)
+    public async Task Handle(IMessageEnvelope[] eventInEnvelopes, CancellationToken ct)
     {
         var events = eventInEnvelopes
-            .Where(@event => handledEventTypes.Contains(@event.Data.GetType()))
+            .Where(@event => handledEventTypes.Contains(@event.Message.GetType()))
             .ToArray();
 
         await ApplyAsync(events, ct);
     }
 
-    protected virtual Task ApplyAsync(IEventEnvelope[] events, CancellationToken ct) =>
-        ApplyAsync(events.Select(@event => @event.Data).ToArray(), ct);
+    protected virtual Task ApplyAsync(IMessageEnvelope[] events, CancellationToken ct) =>
+        ApplyAsync(events.Select(@event => @event.Message).ToArray(), ct);
 
     protected virtual Task ApplyAsync(object[] events, CancellationToken ct) =>
         Task.CompletedTask;
@@ -42,8 +42,8 @@ public class EntityFrameworkProjection<TView, TId, TDbContext>: EntityFrameworkP
     public Expression<Func<TView, object>>? Include { protected get; set; }
 
     private record ProjectEvent(
-        Func<IEventEnvelope, TId?> GetId,
-        Func<TView, IEventEnvelope, TView?> Apply
+        Func<IMessageEnvelope, TId?> GetId,
+        Func<TView, IMessageEnvelope, TView?> Apply
     );
 
     private readonly Dictionary<Type, ProjectEvent> projectors = new();
@@ -57,44 +57,44 @@ public class EntityFrameworkProjection<TView, TId, TDbContext>: EntityFrameworkP
     }
 
     public void Creates<TEvent>(
-        Func<EventEnvelope<TEvent>, TView> apply
+        Func<MessageEnvelope<TEvent>, TView> apply
     ) where TEvent : notnull =>
         Projects<TEvent>(
             new ProjectEvent(
                 _ => null,
-                (_, envelope) => apply((EventEnvelope<TEvent>)envelope)
+                (_, envelope) => apply((MessageEnvelope<TEvent>)envelope)
             )
         );
 
     public void Creates<TEvent>(
         Func<TEvent, TView> apply
     ) where TEvent : notnull =>
-        Creates<TEvent>(envelope => apply(envelope.Data));
+        Creates<TEvent>(envelope => apply(envelope.Message));
 
     public void Deletes<TEvent>(
         Func<TEvent, TId> getId
     ) =>
         Projects<TEvent>(
             new ProjectEvent(
-                envelope => getId((TEvent)envelope.Data),
+                envelope => getId((TEvent)envelope.Message),
                 (_, _) => null
             )
         );
 
     public void Projects<TEvent>(
         Func<TEvent, TId> getId,
-        Func<TView, EventEnvelope<TEvent>, TView> apply
+        Func<TView, MessageEnvelope<TEvent>, TView> apply
     ) where TEvent : notnull =>
         Projects<TEvent>(
             new ProjectEvent(
-                envelope => getId((TEvent)envelope.Data),
-                (document, envelope) => apply(document, (EventEnvelope<TEvent>)envelope)
+                envelope => getId((TEvent)envelope.Message),
+                (document, envelope) => apply(document, (MessageEnvelope<TEvent>)envelope)
             )
         );
 
     public void Projects<TEvent>(
         Func<TEvent, TId> getId,
-        Action<TView, EventEnvelope<TEvent>> apply
+        Action<TView, MessageEnvelope<TEvent>> apply
     ) where TEvent : notnull =>
         Projects(getId, (view, envelope) =>
         {
@@ -106,13 +106,13 @@ public class EntityFrameworkProjection<TView, TId, TDbContext>: EntityFrameworkP
         Func<TEvent, TId> getId,
         Func<TView, TEvent, TView> apply
     ) where TEvent : notnull =>
-        Projects(getId, (view, envelope) => apply(view, envelope.Data));
+        Projects(getId, (view, envelope) => apply(view, envelope.Message));
 
     public void Projects<TEvent>(
         Func<TEvent, TId> getId,
         Action<TView, TEvent> apply
     ) where TEvent : notnull =>
-        Projects(getId, (view, envelope) => apply(view, envelope.Data));
+        Projects(getId, (view, envelope) => apply(view, envelope.Message));
 
 
     private void Projects<TEvent>(ProjectEvent projectEvent)
@@ -121,13 +121,13 @@ public class EntityFrameworkProjection<TView, TId, TDbContext>: EntityFrameworkP
         Projects<TEvent>();
     }
 
-    private TView? Apply(TView document, IEventEnvelope @event) =>
-        projectors[@event.Data.GetType()].Apply(document, @event);
+    private TView? Apply(TView document, IMessageEnvelope @event) =>
+        projectors[@event.Message.GetType()].Apply(document, @event);
 
-    private TId? GetViewId(IEventEnvelope @event) =>
-        projectors[@event.Data.GetType()].GetId(@event);
+    private TId? GetViewId(IMessageEnvelope @event) =>
+        projectors[@event.Message.GetType()].GetId(@event);
 
-    protected override Task ApplyAsync(IEventEnvelope[] events, CancellationToken token) =>
+    protected override Task ApplyAsync(IMessageEnvelope[] events, CancellationToken token) =>
         RetryPolicy.ExecuteAsync(async ct =>
         {
             var dbSet = DbContext.Set<TView>();
@@ -142,7 +142,7 @@ public class EntityFrameworkProjection<TView, TId, TDbContext>: EntityFrameworkP
         }, token);
 
 
-    private void ProcessEvent(IEventEnvelope eventEnvelope, TId? id, Dictionary<TId, TView> existingViews,
+    private void ProcessEvent(IMessageEnvelope eventEnvelope, TId? id, Dictionary<TId, TView> existingViews,
         DbSet<TView> dbSet)
     {
         var current = id.HasValue && existingViews.TryGetValue(id.Value, out var existing) ? existing : null;

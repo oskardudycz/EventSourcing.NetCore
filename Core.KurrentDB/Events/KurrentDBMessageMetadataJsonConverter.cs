@@ -5,7 +5,7 @@ using OpenTelemetry.Context.Propagation;
 
 namespace Core.KurrentDB.Events;
 
-public class KurrentDBEventMetadataJsonConverter: JsonConverter<PropagationContext>
+public class KurrentDBMessageMetadataJsonConverter: JsonConverter<PropagationContext>
 {
     public override void Write(Utf8JsonWriter writer, PropagationContext value, JsonSerializerOptions options)
     {

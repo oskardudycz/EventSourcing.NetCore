@@ -30,9 +30,9 @@ internal static class PaymentsConfig
 
     private static IServiceCollection AddEventHandlers(this IServiceCollection services) =>
         services
-            .AddEventHandler<EventEnvelope<PaymentCompleted>, TransformIntoPaymentFinalized>()
-            .AddEventHandler<EventEnvelope<PaymentDiscarded>, TransformIntoPaymentFailed>()
-            .AddEventHandler<EventEnvelope<PaymentTimedOut>, TransformIntoPaymentFailed>();
+            .AddEventHandler<MessageEnvelope<PaymentCompleted>, TransformIntoPaymentFinalized>()
+            .AddEventHandler<MessageEnvelope<PaymentDiscarded>, TransformIntoPaymentFailed>()
+            .AddEventHandler<MessageEnvelope<PaymentTimedOut>, TransformIntoPaymentFailed>();
 
     internal static void ConfigurePayments(this StoreOptions options)
     {

@@ -21,9 +21,9 @@ public class ShoppingCartDetailsProductItem
 
 public static class ShoppingCartDetailsProjection
 {
-    public static ShoppingCartDetails Handle(EventEnvelope<ShoppingCartOpened> eventEnvelope)
+    public static ShoppingCartDetails Handle(MessageEnvelope<ShoppingCartOpened> eventEnvelope)
     {
-        var (shoppingCartId, clientId) = eventEnvelope.Data;
+        var (shoppingCartId, clientId) = eventEnvelope.Message;
 
         return new ShoppingCartDetails
         {
@@ -35,12 +35,12 @@ public static class ShoppingCartDetailsProjection
         };
     }
 
-    public static void Handle(ShoppingCartDetails view, EventEnvelope<ProductItemAddedToShoppingCart> eventEnvelope)
+    public static void Handle(ShoppingCartDetails view, MessageEnvelope<ProductItemAddedToShoppingCart> eventEnvelope)
     {
         if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
             return;
 
-        var productItem = eventEnvelope.Data.ProductItem;
+        var productItem = eventEnvelope.Message.ProductItem;
         var existingProductItem = view.ProductItems
             .FirstOrDefault(x => x.ProductId == productItem.ProductId);
 
@@ -62,12 +62,12 @@ public static class ShoppingCartDetailsProjection
         view.LastProcessedPosition = eventEnvelope.Metadata.LogPosition;
     }
 
-    public static void Handle(ShoppingCartDetails view, EventEnvelope<ProductItemRemovedFromShoppingCart> eventEnvelope)
+    public static void Handle(ShoppingCartDetails view, MessageEnvelope<ProductItemRemovedFromShoppingCart> eventEnvelope)
     {
         if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
             return;
 
-        var productItem = eventEnvelope.Data.ProductItem;
+        var productItem = eventEnvelope.Message.ProductItem;
         var existingProductItem = view.ProductItems
             .Single(x => x.ProductId == productItem.ProductId);
 
@@ -80,7 +80,7 @@ public static class ShoppingCartDetailsProjection
         view.LastProcessedPosition = eventEnvelope.Metadata.LogPosition;
     }
 
-    public static void Handle(ShoppingCartDetails view, EventEnvelope<ShoppingCartConfirmed> eventEnvelope)
+    public static void Handle(ShoppingCartDetails view, MessageEnvelope<ShoppingCartConfirmed> eventEnvelope)
     {
         if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
             return;
@@ -90,7 +90,7 @@ public static class ShoppingCartDetailsProjection
         view.LastProcessedPosition = eventEnvelope.Metadata.LogPosition;
     }
 
-    public static void Handle(ShoppingCartDetails view, EventEnvelope<ShoppingCartCanceled> eventEnvelope)
+    public static void Handle(ShoppingCartDetails view, MessageEnvelope<ShoppingCartCanceled> eventEnvelope)
     {
         if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
             return;

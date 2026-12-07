@@ -4,9 +4,9 @@ using KurrentDB.Client;
 
 namespace Core.KurrentDB.Events;
 
-public static class EventEnvelopeExtensions
+public static class MessageEnvelopeExtensions
 {
-    public static IEventEnvelope? ToEventEnvelope(this ResolvedEvent resolvedEvent)
+    public static IMessageEnvelope? ToMessageEnvelope(this ResolvedEvent resolvedEvent)
     {
         var eventData = resolvedEvent.Deserialize();
         var eventMetadata = resolvedEvent.DeserializePropagationContext();
@@ -14,13 +14,13 @@ public static class EventEnvelopeExtensions
         if (eventData == null)
             return null;
 
-        var metaData = new EventMetadata(
+        var metaData = new MessageMetadata(
             resolvedEvent.Event.EventId.ToString(),
             resolvedEvent.Event.EventNumber.ToUInt64(),
             resolvedEvent.Event.Position.CommitPosition,
             eventMetadata
         );
 
-        return EventEnvelope.From(eventData, metaData);
+        return MessageEnvelope.From(eventData, metaData);
     }
 }

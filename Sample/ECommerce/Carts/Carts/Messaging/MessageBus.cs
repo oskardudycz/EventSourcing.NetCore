@@ -22,9 +22,9 @@ public class MessageBus(KafkaProducer producer)
 
         foreach (var message in messages)
             await producer.Publish(
-                EventEnvelope.From(
+                MessageEnvelope.From(
                     message,
-                    new EventMetadata(Guid.CreateVersion7().ToString(), 0, 0, TelemetryPropagator.GetPropagationContext())
+                    new MessageMetadata(Guid.CreateVersion7().ToString(), 0, 0, TelemetryPropagator.GetPropagationContext())
                 ),
                 External,
                 Keys[message.GetType()](message),

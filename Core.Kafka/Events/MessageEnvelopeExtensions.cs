@@ -8,9 +8,9 @@ using Core.Serialization.SystemTextJson;
 
 namespace Core.Kafka.Events;
 
-public static class EventEnvelopeExtensions
+public static class MessageEnvelopeExtensions
 {
-    public static IEventEnvelope? ToEventEnvelope(this ConsumeResult<string, string> message)
+    public static IMessageEnvelope? ToMessageEnvelope(this ConsumeResult<string, string> message)
     {
         var typeName = message.TypeName();
 
@@ -22,10 +22,10 @@ public static class EventEnvelopeExtensions
         if (eventType == null)
             return null;
 
-        var eventEnvelopeType = typeof(EventEnvelope<>).MakeGenericType(eventType);
+        var eventEnvelopeType = typeof(MessageEnvelope<>).MakeGenericType(eventType);
 
         // deserialize event
-        return message.Message.Value.FromJson(eventEnvelopeType, new PropagationContextJsonConverter()) as IEventEnvelope;
+        return message.Message.Value.FromJson(eventEnvelopeType, new PropagationContextJsonConverter()) as IMessageEnvelope;
     }
 
     public static string? TypeName(this ConsumeResult<string, string> message) =>

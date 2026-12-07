@@ -29,19 +29,19 @@ public class EventsBatchProcessor(
             await batchHandler.Handle(events, ct).ConfigureAwait(false);
     }
 
-    private IEventEnvelope[] TryDeserializeEvents(
+    private IMessageEnvelope[] TryDeserializeEvents(
         ResolvedEvent[] resolvedEvents,
         bool ignoreDeserializationErrors
     )
     {
-        List<IEventEnvelope> result = [];
+        List<IMessageEnvelope> result = [];
 
         foreach (var resolvedEvent in resolvedEvents)
         {
             if (IsEventWithEmptyData(resolvedEvent) || IsCheckpointEvent(resolvedEvent))
                 continue;
 
-            var eventEnvelope = resolvedEvent.ToEventEnvelope();
+            var eventEnvelope = resolvedEvent.ToMessageEnvelope();
 
             if (eventEnvelope == null)
             {

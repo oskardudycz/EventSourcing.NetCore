@@ -18,9 +18,9 @@ public sealed class OrdersApi(): ApiSpecification<Program>(
     {
         foreach (var message in request.Messages)
             await eventBus.Publish(
-                EventEnvelope.From(
+                MessageEnvelope.From(
                     message,
-                    new EventMetadata(Guid.CreateVersion7().ToString(), 0, 0, TelemetryPropagator.GetPropagationContext())
+                    new MessageMetadata(Guid.CreateVersion7().ToString(), 0, 0, TelemetryPropagator.GetPropagationContext())
                 ),
                 ct
             );

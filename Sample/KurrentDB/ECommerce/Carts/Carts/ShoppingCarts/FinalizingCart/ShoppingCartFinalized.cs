@@ -20,21 +20,21 @@ public record ShoppingCartFinalized(
 
 internal class HandleCartFinalized(
     IQuerySession querySession,
-    IEventBus eventBus): IEventHandler<EventEnvelope<ShoppingCartConfirmed>>
+    IEventBus eventBus): IEventHandler<MessageEnvelope<ShoppingCartConfirmed>>
 {
-    public async Task Handle(EventEnvelope<ShoppingCartConfirmed> @event, CancellationToken cancellationToken)
+    public async Task Handle(MessageEnvelope<ShoppingCartConfirmed> @event, CancellationToken cancellationToken)
     {
-        var cart = await querySession.LoadAsync<ShoppingCart>(@event.Data.CartId, cancellationToken)
-                   ?? throw AggregateNotFoundException.For<ShoppingCart>(@event.Data.CartId);
+        var cart = await querySession.LoadAsync<ShoppingCart>(@event.Message.CartId, cancellationToken)
+                   ?? throw AggregateNotFoundException.For<ShoppingCart>(@event.Message.CartId);
 
         // TODO: This should be handled internally by event bus, or this event should be stored in the outbox stream
-        var externalEvent = new EventEnvelope<ShoppingCartFinalized>(
+        var externalEvent = new MessageEnvelope<ShoppingCartFinalized>(
             ShoppingCartFinalized.Create(
-                @event.Data.CartId,
+                @event.Message.CartId,
                 cart.ClientId,
                 cart.ProductItems.ToList(),
                 cart.TotalPrice,
-                @event.Data.ConfirmedAt
+                @event.Message.ConfirmedAt
             ),
             @event.Metadata
         );
