@@ -167,3 +167,23 @@ Checks:
 - `dotnet build EventSourcing.NetCore.slnx -c Release`: passed.
 - `dotnet format` on the changed projects: no changes.
 - Tests: not run locally (Docker down). The CI of PR #325 ran the CI-equivalent suite: the root solution passed, 1024 total, 913 passed, 111 skipped, 0 failed (`Core.Kafka.Tests` 3 of 3); `Marten.Integration.Tests` passed, 39 total, 35 passed, 4 skipped, 0 failed.
+
+## Step 9, part 1
+
+On branch `e-commerce-message-bus`, merged on its own before the rest of step 9. Not reviewed; the review runs when step 9 is done.
+
+- Bus core in `Core/Messaging`, ported from the JVM: `IMessageBus`, `InMemoryMessageBus`, `MessageRouter`, `MessageRoutes`, `MessageChannel`, `MessageQueue`, `RoutingPattern`, `MessageContext`, `MessageValues`, `MessageSource`, `MessageMapping`, `MessageSerializer` and the `Messaging:Bus` setting, with the ported tests in `Core.Tests/Messaging` and `Core.Testing/Messaging/MessageBusTests`. No sample uses the bus yet.
+- 29.5, first half: `MartenEventPublisher` and the KurrentDB subscription call the event handlers of a saved event directly through the static `MessageProcessor.Handle`, one span per handler, with the stream source in the metadata. `EventBusBatchHandler` is deleted; the KurrentDB subscription uses `MessageProcessorBatchHandler`.
+- Marten sessions come from `MessageContextSessionFactory` (`BuildSessionsWith`), which sets the flow's correlation, causation and customer id when the session opens, as Wolverine's session factory does; ids set by hand on a session are kept.
+- `KurrentDBSerializer` uses the app's mapper and writes the JVM metadata keys `$correlationId`, `$causationId`, the customer id and the trace headers. The KurrentDB samples trust their event namespaces.
+- 28.2: `IAsyncCommandBus`, its Marten and KurrentDB implementations and `CommandForwarder` are deleted; HotelManagement sends through `ICommandBus`, and its saga tests use `InMemoryMessageBus`.
+- 23.2: a Kafka message carries no source in its value (`NoMessageSourceJsonConverter`); the reader gets `Unrouted`.
+- Ogooreck goes from 1.5.0 to 1.6.0, the library and the MCP tool together, with both skill copies refreshed. The shop and sandbox tests send form bodies and cookies through Ogooreck, and read earlier responses in Then instead of copying them in `Action` steps.
+
+Deviations:
+- The Marten and Elasticsearch projections stay `IEventHandler`s; 29.5 makes them batch handlers. They become batch-aware in step 9's processor work (Oskar: "first get static methods and compiling code then the next, refactoring").
+- The processor kind on the `eventdriven.processor.handle` metric is always "processor" until that work.
+
+Checks:
+- Through `ogooreck_test_run`: the root solution in Release with the CI filter passed, 1083 total, 972 passed, 111 skipped, 0 failed; `Marten.Integration.Tests` passed, 50 total, 46 passed, 4 skipped, 0 failed.
+- `dotnet format` on the changed projects: no changes.
