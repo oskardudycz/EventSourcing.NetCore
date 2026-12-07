@@ -26,20 +26,20 @@ public record PaymentFailed(
 public class TransformIntoPaymentFailed(
     IEventBus eventBus,
     IQuerySession querySession):
-    IEventHandler<EventEnvelope<PaymentDiscarded>>,
-    IEventHandler<EventEnvelope<PaymentTimedOut>>
+    IEventHandler<MessageEnvelope<PaymentDiscarded>>,
+    IEventHandler<MessageEnvelope<PaymentTimedOut>>
 {
-    public async Task Handle(EventEnvelope<PaymentDiscarded> @event, CancellationToken cancellationToken)
+    public async Task Handle(MessageEnvelope<PaymentDiscarded> @event, CancellationToken cancellationToken)
     {
-        var payment = await querySession.LoadAsync<Payment>(@event.Data.PaymentId, cancellationToken);
+        var payment = await querySession.LoadAsync<Payment>(@event.Message.PaymentId, cancellationToken);
 
         // TODO: This should be handled internally by event bus, or this event should be stored in the outbox stream
-        var externalEvent = new EventEnvelope<PaymentFailed>(
+        var externalEvent = new MessageEnvelope<PaymentFailed>(
             PaymentFailed.Create(
-                @event.Data.PaymentId,
+                @event.Message.PaymentId,
                 payment!.OrderId,
                 payment.Amount,
-                @event.Data.DiscardedAt,
+                @event.Message.DiscardedAt,
                 PaymentFailReason.Discarded
             ),
             @event.Metadata
@@ -48,17 +48,17 @@ public class TransformIntoPaymentFailed(
         await eventBus.Publish(externalEvent, cancellationToken);
     }
 
-    public async Task Handle(EventEnvelope<PaymentTimedOut> @event, CancellationToken cancellationToken)
+    public async Task Handle(MessageEnvelope<PaymentTimedOut> @event, CancellationToken cancellationToken)
     {
-        var payment = await querySession.LoadAsync<Payment>(@event.Data.PaymentId, cancellationToken);
+        var payment = await querySession.LoadAsync<Payment>(@event.Message.PaymentId, cancellationToken);
 
         // TODO: This should be handled internally by event bus, or this event should be stored in the outbox stream
-        var externalEvent = new EventEnvelope<PaymentFailed>(
+        var externalEvent = new MessageEnvelope<PaymentFailed>(
             PaymentFailed.Create(
-                @event.Data.PaymentId,
+                @event.Message.PaymentId,
                 payment!.OrderId,
                 payment.Amount,
-                @event.Data.TimedOutAt,
+                @event.Message.TimedOutAt,
                 PaymentFailReason.Discarded
             ),
             @event.Metadata

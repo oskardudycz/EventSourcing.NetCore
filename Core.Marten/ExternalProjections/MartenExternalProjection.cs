@@ -11,11 +11,11 @@ public class MartenExternalProjection<TEvent, TView>(
     IDocumentSession session,
     ILogger<MartenExternalProjection<TEvent, TView>> logger,
     Func<TEvent, Guid> getId
-): IEventHandler<EventEnvelope<TEvent>>
+): IEventHandler<MessageEnvelope<TEvent>>
     where TView : IVersionedProjection
     where TEvent : notnull
 {
-    public async Task Handle(EventEnvelope<TEvent> eventEnvelope, CancellationToken ct)
+    public async Task Handle(MessageEnvelope<TEvent> eventEnvelope, CancellationToken ct)
     {
         var (@event, eventMetadata) = eventEnvelope;
 
@@ -62,7 +62,7 @@ public static class MartenExternalProjectionConfig
         where TEvent : notnull
     {
         services
-            .AddTransient<IEventHandler<EventEnvelope<TEvent>>>(sp =>
+            .AddTransient<IEventHandler<MessageEnvelope<TEvent>>>(sp =>
             {
                 var session = sp.GetRequiredService<IDocumentSession>();
                 var logger = sp.GetRequiredService<ILogger<MartenExternalProjection<TEvent, TView>>>();

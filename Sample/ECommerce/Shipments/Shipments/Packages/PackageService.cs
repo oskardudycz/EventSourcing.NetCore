@@ -90,7 +90,7 @@ internal class PackageService(
     private async Task Publish<TEvent>(TEvent @event, CancellationToken cancellationToken) where TEvent : notnull
     {
         //TODO: metadata should be taken by event bus internally
-        var eventEnvelope = new EventEnvelope<TEvent>(@event, new EventMetadata(Guid.CreateVersion7().ToString(), 0, 0, null));
+        var eventEnvelope = new MessageEnvelope<TEvent>(@event, new MessageMetadata(Guid.CreateVersion7().ToString(), 0, 0, null));
 
         await eventBus.Publish(eventEnvelope, cancellationToken);
     }

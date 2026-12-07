@@ -11,8 +11,8 @@ public sealed class MeetingsSearchApi(): ApiSpecification<Program>(
     {
         foreach (var message in request.Messages)
         {
-            await bus.Publish(EventEnvelope.From(message,
-                new EventMetadata(Guid.CreateVersion7().ToString(), 1, 2,
+            await bus.Publish(MessageEnvelope.From(message,
+                new MessageMetadata(Guid.CreateVersion7().ToString(), 1, 2,
                     TelemetryPropagator.GetPropagationContext())), ct);
         }
     }))

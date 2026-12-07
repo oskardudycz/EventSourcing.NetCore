@@ -7,9 +7,9 @@ public class DummyExternalEventProducer: IExternalEventProducer
 {
     public IList<object> PublishedEvents { get; } = new List<object>();
 
-    public Task Publish(IEventEnvelope @event, CancellationToken ct)
+    public Task Publish(IMessageEnvelope @event, CancellationToken ct)
     {
-        PublishedEvents.Add(@event.Data);
+        PublishedEvents.Add(@event.Message);
 
         return Task.CompletedTask;
     }

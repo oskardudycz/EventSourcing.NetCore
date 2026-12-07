@@ -8,14 +8,14 @@ namespace ECommerce.Core.Projections;
 
 public class AddProjection<TView, TEvent, TDbContext>(
     TDbContext dbContext,
-    Func<EventEnvelope<TEvent>, TView> create,
+    Func<MessageEnvelope<TEvent>, TView> create,
     ILogger<AddProjection<TView, TEvent, TDbContext>> logger
-): IEventHandler<EventEnvelope<TEvent>>
+): IEventHandler<MessageEnvelope<TEvent>>
     where TView : class
     where TDbContext : DbContext
     where TEvent : notnull
 {
-    public async Task Handle(EventEnvelope<TEvent> eventEnvelope, CancellationToken ct)
+    public async Task Handle(MessageEnvelope<TEvent> eventEnvelope, CancellationToken ct)
     {
         var view = create(eventEnvelope);
 
@@ -36,15 +36,15 @@ public class UpdateProjection<TView, TEvent, TDbContext>(
     TDbContext dbContext,
     ILogger<AddProjection<TView, TEvent, TDbContext>> logger,
     Func<TEvent, object> getViewId,
-    Action<EventEnvelope<TEvent>, TView> update
-): IEventHandler<EventEnvelope<TEvent>>
+    Action<MessageEnvelope<TEvent>, TView> update
+): IEventHandler<MessageEnvelope<TEvent>>
     where TView : class
     where TDbContext : DbContext
     where TEvent : notnull
 {
-    public async Task Handle(EventEnvelope<TEvent> eventEnvelope, CancellationToken ct)
+    public async Task Handle(MessageEnvelope<TEvent> eventEnvelope, CancellationToken ct)
     {
-        var viewId = getViewId(eventEnvelope.Data);
+        var viewId = getViewId(eventEnvelope.Message);
         var view = await dbContext.FindAsync<TView>([viewId], ct);
 
         switch (view)

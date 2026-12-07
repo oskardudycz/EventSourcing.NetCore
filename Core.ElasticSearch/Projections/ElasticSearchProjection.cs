@@ -9,16 +9,16 @@ namespace Core.ElasticSearch.Projections;
 public class ElasticSearchProjection<TEvent, TView>(
     ElasticsearchClient elasticClient,
     Func<TEvent, string> getId)
-    : IEventHandler<EventEnvelope<TEvent>>
+    : IEventHandler<MessageEnvelope<TEvent>>
     where TView : class, IProjection
     where TEvent : notnull
 {
     private readonly ElasticsearchClient elasticClient = elasticClient ?? throw new ArgumentNullException(nameof(elasticClient));
     private readonly Func<TEvent, string> getId = getId ?? throw new ArgumentNullException(nameof(getId));
 
-    public async Task Handle(EventEnvelope<TEvent> eventEnvelope, CancellationToken ct)
+    public async Task Handle(MessageEnvelope<TEvent> eventEnvelope, CancellationToken ct)
     {
-        var id = getId(eventEnvelope.Data);
+        var id = getId(eventEnvelope.Message);
         var indexName = IndexNameMapper.ToIndexName<TView>();
 
         var entity = (await elasticClient.GetAsync<TView>(id, i => i.Index(indexName), ct).ConfigureAwait(false))?.Source ??
@@ -41,7 +41,7 @@ public static class ElasticSearchProjectionConfig
         where TView : class, IProjection
         where TEvent : notnull
     {
-        services.AddTransient<IEventHandler<EventEnvelope<TEvent>>>(sp =>
+        services.AddTransient<IEventHandler<MessageEnvelope<TEvent>>>(sp =>
         {
             var session = sp.GetRequiredService<ElasticsearchClient>();
 

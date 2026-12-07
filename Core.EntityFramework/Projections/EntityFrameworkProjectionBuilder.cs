@@ -60,7 +60,7 @@ public class EntityFrameworkProjectionBuilder<TView, TId, TDbContext>(IServiceCo
     }
 
     public EntityFrameworkProjectionBuilder<TView, TId, TDbContext> AddOn<TEvent>(
-        Func<EventEnvelope<TEvent>, TView> handler)
+        Func<MessageEnvelope<TEvent>, TView> handler)
         where TEvent : notnull
     {
         Projection.Creates(handler);
@@ -69,7 +69,7 @@ public class EntityFrameworkProjectionBuilder<TView, TId, TDbContext>(IServiceCo
 
     public EntityFrameworkProjectionBuilder<TView, TId, TDbContext> UpdateOn<TEvent>(
         Func<TEvent, TId> getViewId,
-        Action<TView, EventEnvelope<TEvent>> handler
+        Action<TView, MessageEnvelope<TEvent>> handler
     ) where TEvent : notnull
     {
         Projection.Projects(getViewId, handler);

@@ -9,15 +9,15 @@ using Xunit;
 
 namespace Core.KurrentDB.Tests.Events;
 
-public class KurrentDBEventMetadataJsonConverterTests
+public class KurrentDBMessageMetadataJsonConverterTests
 {
     private readonly JsonSerializerOptions serializerOptions = new()
     {
-        Converters = { new KurrentDBEventMetadataJsonConverter() }
+        Converters = { new KurrentDBMessageMetadataJsonConverter() }
     };
     private readonly ActivityScope activityScope = new();
 
-    public KurrentDBEventMetadataJsonConverterTests()
+    public KurrentDBMessageMetadataJsonConverterTests()
     {
         Activity.DefaultIdFormat = ActivityIdFormat.W3C;
         ActivitySourceProvider.AddDummyListener();
@@ -25,7 +25,7 @@ public class KurrentDBEventMetadataJsonConverterTests
     }
 
     [Fact]
-    public void Serialize_ForNonEmptyEventMetadata_ShouldSucceed()
+    public void Serialize_ForNonEmptyMessageMetadata_ShouldSucceed()
     {
         // Given
         using var activity = activityScope.Start("test", new StartActivityOptions())!;
@@ -40,7 +40,7 @@ public class KurrentDBEventMetadataJsonConverterTests
     }
 
     [Fact]
-    public void Deserialize_ForNonEmptyEventMetadata_ShouldSucceed()
+    public void Deserialize_ForNonEmptyMessageMetadata_ShouldSucceed()
     {
         // Given
         const string traceId = "83c414374747d7383946dcf56830cb79";

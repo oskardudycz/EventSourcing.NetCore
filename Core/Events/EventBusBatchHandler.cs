@@ -6,14 +6,14 @@ public class EventBusBatchHandler(
     ILogger<EventBusBatchHandler> logger
 ): IEventBatchHandler
 {
-    public async Task Handle(IEventEnvelope[] eventInEnvelopes, CancellationToken ct)
+    public async Task Handle(IMessageEnvelope[] eventInEnvelopes, CancellationToken ct)
     {
         foreach (var @event in eventInEnvelopes)
             await HandleEvent(@event, ct).ConfigureAwait(false);
     }
 
     private async Task HandleEvent(
-        IEventEnvelope eventEnvelope,
+        IMessageEnvelope eventEnvelope,
         CancellationToken token
     )
     {
@@ -27,7 +27,7 @@ public class EventBusBatchHandler(
                 },
                 new StartActivityOptions
                 {
-                    Tags = { { TelemetryTags.EventHandling.Event, eventEnvelope.Data.GetType() } },
+                    Tags = { { TelemetryTags.EventHandling.Event, eventEnvelope.Message.GetType() } },
                     Parent = eventEnvelope.Metadata.PropagationContext?.ActivityContext,
                     Kind = ActivityKind.Consumer
                 },

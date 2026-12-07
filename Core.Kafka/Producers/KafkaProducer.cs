@@ -37,12 +37,12 @@ public class KafkaProducer: IExternalEventProducer
 
     // get configuration from appsettings.json
 
-    public Task Publish(IEventEnvelope @event, CancellationToken token) =>
+    public Task Publish(IMessageEnvelope @event, CancellationToken token) =>
         Publish(@event, config.Topic, null, token);
 
-    public async Task Publish(IEventEnvelope @event, string topic, string? key, CancellationToken token)
+    public async Task Publish(IMessageEnvelope @event, string topic, string? key, CancellationToken token)
     {
-        var messageType = @event.Data.GetType();
+        var messageType = @event.Message.GetType();
 
         if (topic != config.Topic)
             throw new InvalidOperationException(

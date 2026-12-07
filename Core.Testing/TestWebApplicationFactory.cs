@@ -54,9 +54,9 @@ public class TestWebApplicationFactory<TProject>(bool replacesKafka = true): Web
 
     public Task PublishInternalEvent<TEvent>(TEvent @event, CancellationToken ct = default) where TEvent : notnull =>
         PublishInternalEvent(
-            new EventEnvelope<TEvent>(@event, new EventMetadata(Guid.CreateVersion7().ToString(), 0, 0, null)), ct);
+            new MessageEnvelope<TEvent>(@event, new MessageMetadata(Guid.CreateVersion7().ToString(), 0, 0, null)), ct);
 
-    public async Task PublishInternalEvent<TEvent>(EventEnvelope<TEvent> eventEnvelope, CancellationToken ct = default)
+    public async Task PublishInternalEvent<TEvent>(MessageEnvelope<TEvent> eventEnvelope, CancellationToken ct = default)
         where TEvent : notnull
     {
         using var scope = Services.CreateScope();

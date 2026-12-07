@@ -48,11 +48,11 @@ public static class Messaging
     {
         var typeName = Encoding.UTF8.GetString(recorded.Message.Headers.GetLastBytes(KafkaProducer.TypeId));
         var type = MessageTypes.Single(type => type.Name == typeName);
-        var envelope = (IEventEnvelope)recorded.Message.Value.FromJson(
-            typeof(EventEnvelope<>).MakeGenericType(type), new PropagationContextJsonConverter())!;
+        var envelope = (IMessageEnvelope)recorded.Message.Value.FromJson(
+            typeof(MessageEnvelope<>).MakeGenericType(type), new PropagationContextJsonConverter())!;
         var context = envelope.Metadata.PropagationContext?.ActivityContext;
 
-        return new Observed(envelope.Data, context is { } trace ? $"00-{trace.TraceId}-{trace.SpanId}-01" : null);
+        return new Observed(envelope.Message, context is { } trace ? $"00-{trace.TraceId}-{trace.SpanId}-01" : null);
     }
 }
 

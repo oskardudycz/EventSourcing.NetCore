@@ -70,7 +70,7 @@ public class KafkaConsumer: IExternalEventConsumer
             // wait for the upcoming message, consume it when arrives
             var message = consumer.Consume(token);
 
-            var eventEnvelope = message.ToEventEnvelope();
+            var eventEnvelope = message.ToMessageEnvelope();
 
             if (eventEnvelope == null)
             {
@@ -111,7 +111,7 @@ public class KafkaConsumer: IExternalEventConsumer
                         ),
                         new Dictionary<string, object?>
                         {
-                            { TelemetryTags.EventHandling.Event, eventEnvelope.Data.GetType() }
+                            { TelemetryTags.EventHandling.Event, eventEnvelope.Message.GetType() }
                         }),
                     Parent = eventEnvelope.Metadata.PropagationContext?.ActivityContext,
                     Kind = ActivityKind.Consumer

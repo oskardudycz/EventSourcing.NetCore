@@ -11,7 +11,7 @@ public static class KurrentDBSerializer
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         PropertyNameCaseInsensitive = true,
-        Converters = { new KurrentDBEventMetadataJsonConverter() }
+        Converters = { new KurrentDBMessageMetadataJsonConverter() }
     };
 
     public static T? Deserialize<T>(this ResolvedEvent resolvedEvent) where T : class =>

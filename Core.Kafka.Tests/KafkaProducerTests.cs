@@ -8,6 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Shouldly;
 using Xunit;
+using MessageMetadata = Core.Events.MessageMetadata;
 
 namespace Core.Kafka.Tests;
 
@@ -27,8 +28,8 @@ public class KafkaProducerTests(KafkaContainerFixture kafka)
         )
         .Build();
 
-    private readonly IEventEnvelope eventEnvelope =
-        new EventEnvelope<TestEvent>(new TestEvent("test", 123), new EventMetadata("123", 1, 1, null));
+    private readonly IMessageEnvelope eventEnvelope =
+        new MessageEnvelope<TestEvent>(new TestEvent("test", 123), new MessageMetadata("123", 1, 1, null));
 
     [Fact]
     [Trait("Category", "SkipCI")]

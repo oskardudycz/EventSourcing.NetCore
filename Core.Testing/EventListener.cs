@@ -32,12 +32,12 @@ public class EventListener
 
 public class EventCatcher(EventListener listener, IEventBus eventBus): IEventBus
 {
-    public async Task Publish(IEventEnvelope @event, CancellationToken ct)
+    public async Task Publish(IMessageEnvelope @event, CancellationToken ct)
     {
         await eventBus.Publish(@event, ct).ConfigureAwait(false);
 
         await listener.Handle(@event, ct).ConfigureAwait(false);
-        await listener.Handle(@event.Data, ct).ConfigureAwait(false);
+        await listener.Handle(@event.Message, ct).ConfigureAwait(false);
     }
 }
 

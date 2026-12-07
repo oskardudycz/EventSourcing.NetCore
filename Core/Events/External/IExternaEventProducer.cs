@@ -2,7 +2,7 @@ namespace Core.Events.External;
 
 public interface IExternalEventProducer
 {
-    Task Publish(IEventEnvelope @event, CancellationToken ct);
+    Task Publish(IMessageEnvelope @event, CancellationToken ct);
 }
 
 
@@ -11,11 +11,11 @@ public class EventBusDecoratorWithExternalProducer(
     IExternalEventProducer externalEventProducer)
     : IEventBus
 {
-    public async Task Publish(IEventEnvelope eventEnvelope, CancellationToken ct)
+    public async Task Publish(IMessageEnvelope eventEnvelope, CancellationToken ct)
     {
         await eventBus.Publish(eventEnvelope, ct).ConfigureAwait(false);
 
-        if (eventEnvelope.Data is IExternalEvent)
+        if (eventEnvelope.Message is IExternalEvent)
             await externalEventProducer.Publish(eventEnvelope, ct).ConfigureAwait(false);
     }
 }
