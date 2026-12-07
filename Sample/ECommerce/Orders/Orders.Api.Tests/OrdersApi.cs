@@ -1,6 +1,6 @@
 using Core.Events;
 using Core.Ids;
-using Core.OpenTelemetry;
+using Core.Messaging;
 using Core.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,7 +20,7 @@ public sealed class OrdersApi(): ApiSpecification<Program>(
             await eventBus.Publish(
                 MessageEnvelope.From(
                     message,
-                    new MessageMetadata(Guid.CreateVersion7().ToString(), 0, 0, TelemetryPropagator.GetPropagationContext())
+                    MessageMetadata.Of(MessageContext.Inherit(), new MessageSource.Unrouted())
                 ),
                 ct
             );

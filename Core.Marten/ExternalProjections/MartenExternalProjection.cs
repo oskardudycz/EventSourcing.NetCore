@@ -22,7 +22,7 @@ public class MartenExternalProjection<TEvent, TView>(
         var entity = await session.LoadAsync<TView>(getId(@event), ct).ConfigureAwait(false) ??
                      (TView)Activator.CreateInstance(typeof(TView), true)!;
 
-        var eventLogPosition = eventMetadata.LogPosition;
+        var eventLogPosition = eventMetadata.Stream().LogPosition;
 
         if (entity.LastProcessedPosition >= eventLogPosition)
             return;

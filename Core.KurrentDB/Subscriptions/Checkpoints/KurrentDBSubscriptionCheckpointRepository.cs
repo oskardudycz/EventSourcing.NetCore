@@ -7,7 +7,7 @@ namespace Core.KurrentDB.Subscriptions.Checkpoints;
 
 public record CheckpointStored(string SubscriptionId, ulong? Position, DateTime CheckpointedAt);
 
-public class KurrentDBSubscriptionCheckpointRepository(KurrentDBClient kurrentDBClient)
+public class KurrentDBSubscriptionCheckpointRepository(KurrentDBClient kurrentDBClient, KurrentDBSerializer serializer)
     : ISubscriptionCheckpointRepository
 {
     private readonly KurrentDBClient kurrentDBClient =
@@ -26,7 +26,7 @@ public class KurrentDBSubscriptionCheckpointRepository(KurrentDBClient kurrentDB
         await foreach (var resolvedEvent in readResult)
         {
             return Checkpoint.From(
-                resolvedEvent.Deserialize<CheckpointStored>()?.Position,
+                serializer.Deserialize<CheckpointStored>(resolvedEvent)?.Position,
                 resolvedEvent.Event.EventNumber
             );
         }
@@ -42,7 +42,7 @@ public class KurrentDBSubscriptionCheckpointRepository(KurrentDBClient kurrentDB
     {
         var @event = new CheckpointStored(subscriptionId, position, DateTime.UtcNow);
 
-        var eventToAppend = new[] { @event.ToJsonEventData() };
+        var eventToAppend = new[] { serializer.ToEventData(@event) };
         var streamName = GetCheckpointStreamName(subscriptionId);
 
         if (previousCheckpoint == Checkpoint.None)
@@ -88,7 +88,7 @@ public class KurrentDBSubscriptionCheckpointRepository(KurrentDBClient kurrentDB
     public async ValueTask<Checkpoint> Reset(string subscriptionId, CancellationToken ct)
     {
         var @event = new CheckpointStored(subscriptionId, null, DateTime.UtcNow);
-        var eventToAppend = new[] { @event.ToJsonEventData() };
+        var eventToAppend = new[] { serializer.ToEventData(@event) };
         var streamName = GetCheckpointStreamName(subscriptionId);
 
         var result = await kurrentDBClient.AppendToStreamAsync(

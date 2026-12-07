@@ -4,6 +4,7 @@ using Carts.Api.Tests.CurrentShoppingCarts;
 using Carts.Messaging;
 using Carts.Pricing;
 using Core.Events;
+using Core.Kafka.Events;
 using Core.Kafka.Producers;
 using Core.OpenTelemetry.Serialization;
 using Core.Serialization.SystemTextJson;
@@ -49,7 +50,8 @@ public static class Messaging
         var typeName = Encoding.UTF8.GetString(recorded.Message.Headers.GetLastBytes(KafkaProducer.TypeId));
         var type = MessageTypes.Single(type => type.Name == typeName);
         var envelope = (IMessageEnvelope)recorded.Message.Value.FromJson(
-            typeof(MessageEnvelope<>).MakeGenericType(type), new PropagationContextJsonConverter())!;
+            typeof(MessageEnvelope<>).MakeGenericType(type), new PropagationContextJsonConverter(),
+            new NoMessageSourceJsonConverter())!;
         var context = envelope.Metadata.PropagationContext?.ActivityContext;
 
         return new Observed(envelope.Message, context is { } trace ? $"00-{trace.TraceId}-{trace.SpanId}-01" : null);

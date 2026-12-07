@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Confluent.Kafka;
 using Core.Events;
 using Core.Kafka.Events;
@@ -8,7 +9,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Shouldly;
 using Xunit;
-using MessageMetadata = Core.Events.MessageMetadata;
 
 namespace Core.Kafka.Tests;
 
@@ -28,8 +28,7 @@ public class KafkaProducerTests(KafkaContainerFixture kafka)
         )
         .Build();
 
-    private readonly IMessageEnvelope eventEnvelope =
-        new MessageEnvelope<TestEvent>(new TestEvent("test", 123), new MessageMetadata("123", 1, 1, null));
+    private readonly IMessageEnvelope eventEnvelope = MessageEnvelope.From(new TestEvent("test", 123));
 
     [Fact]
     [Trait("Category", "SkipCI")]
@@ -83,6 +82,19 @@ public class KafkaProducerTests(KafkaContainerFixture kafka)
         var record = SingleRecordOf(topic);
         record.Message.Key.ShouldBe("ecommerce.order.1");
         record.TypeName().ShouldBe(nameof(TestEvent));
+    }
+
+    [Fact]
+    public async Task PublishedMessageCarriesNoSourceInItsValue()
+    {
+        var topic = $"orders-{id}";
+        var producer = ProducerTo(topic);
+
+        await producer.Publish(eventEnvelope, topic, "ecommerce.order.1", CancellationToken.None);
+
+        var value = JsonNode.Parse(SingleRecordOf(topic).Message.Value).ShouldNotBeNull();
+        value["Metadata"].ShouldNotBeNull()["MessageId"]!.GetValue<string>().ShouldBe(eventEnvelope.Metadata.MessageId);
+        value["Metadata"]!["Source"].ShouldBeNull();
     }
 
     private KafkaProducer ProducerTo(string topic) =>

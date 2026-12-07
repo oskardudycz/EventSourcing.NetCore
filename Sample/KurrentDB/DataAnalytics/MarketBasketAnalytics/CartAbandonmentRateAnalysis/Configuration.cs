@@ -1,6 +1,7 @@
 using Core.ElasticSearch.Repository;
 using Core.Events;
 using Core.KurrentDB.Events;
+using Core.KurrentDB.Serialization;
 using Elastic.Clients.Elasticsearch;
 using KurrentDB.Client;
 using MarketBasketAnalytics.Carts;
@@ -15,14 +16,16 @@ public static class Configuration
             .AddEventHandler<ShoppingCartAbandoned>(async (sp, shoppingCartAbandoned, ct) =>
             {
                 var eventStore = sp.GetRequiredService<KurrentDBClient>();
+                var serializer = sp.GetRequiredService<KurrentDBSerializer>();
 
                 var @event = await CartAbandonmentRate.Handle(
-                    (evolve, streamName, t) => eventStore.Find(evolve, streamName, t),
+                    (evolve, streamName, t) => eventStore.Find(serializer, evolve, streamName, t),
                     shoppingCartAbandoned,
                     ct
                 );
 
                 await eventStore.Append(
+                    serializer,
                     CartAbandonmentRate.ToStreamId(shoppingCartAbandoned.ShoppingCartId),
                     @event,
                     ct

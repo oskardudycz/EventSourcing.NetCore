@@ -36,20 +36,14 @@ public static class ShoppingCartRequests
     public static TestStep ProductsPage(Guid customerId) =>
         ProductsPage(_ => customerId);
 
-    public static TestStep ProductsPage(
-        Func<StepContext, Guid> customerId,
-        Action<HttpRequestMessage, StepContext>? loggedIn = null
-    ) =>
-        Get(ctx => $"/shop/customers/{customerId(ctx)}/products", Options(loggedIn));
+    public static TestStep ProductsPage(Func<StepContext, Guid> customerId, bool sendCookies = false) =>
+        Get(ctx => $"/shop/customers/{customerId(ctx)}/products", new RequestOptions { SendCookies = sendCookies });
 
     public static TestStep CartPage(Guid customerId) =>
         CartPage(_ => customerId);
 
-    public static TestStep CartPage(
-        Func<StepContext, Guid> customerId,
-        Action<HttpRequestMessage, StepContext>? loggedIn = null
-    ) =>
-        Get(ctx => $"/shop/customers/{customerId(ctx)}/cart", Options(loggedIn));
+    public static TestStep CartPage(Func<StepContext, Guid> customerId, bool sendCookies = false) =>
+        Get(ctx => $"/shop/customers/{customerId(ctx)}/cart", new RequestOptions { SendCookies = sendCookies });
 
     public static TestStep AddToCartOnPage(Guid customerId, Guid productId, int quantity) =>
         AddToCartOnPage(_ => customerId, productId, quantity);
@@ -58,14 +52,15 @@ public static class ShoppingCartRequests
         Func<StepContext, Guid> customerId,
         Guid productId,
         int quantity,
-        Action<HttpRequestMessage, StepContext>? loggedIn = null
+        bool sendCookies = false
     ) =>
         Post(ctx => $"/shop/customers/{customerId(ctx)}/cart/items",
-            Options(loggedIn, ("productId", productId.ToString()), ("quantity", quantity.ToString())));
+            Form(("productId", productId.ToString()), ("quantity", quantity.ToString())),
+            new RequestOptions { SendCookies = sendCookies });
 
     public static TestStep RemoveFromCartOnPage(Guid customerId, Guid productId, int quantity, long version) =>
         Post($"/shop/customers/{customerId}/cart/items/{productId}/remove",
-            Options(null, ("quantity", quantity.ToString()), ("version", version.ToString())));
+            Form(("quantity", quantity.ToString()), ("version", version.ToString())));
 
     public static TestStep CheckOutOnPage(Guid customerId, long version) =>
         CheckOutOnPage(_ => customerId, version);
@@ -73,23 +68,12 @@ public static class ShoppingCartRequests
     public static TestStep CheckOutOnPage(
         Func<StepContext, Guid> customerId,
         long version,
-        Action<HttpRequestMessage, StepContext>? loggedIn = null
+        bool sendCookies = false
     ) =>
         Post(ctx => $"/shop/customers/{customerId(ctx)}/cart/checkout",
-            Options(loggedIn, ("version", version.ToString())));
+            Form(("version", version.ToString())),
+            new RequestOptions { SendCookies = sendCookies });
 
-    private static RequestOptions Options(
-        Action<HttpRequestMessage, StepContext>? loggedIn,
-        params (string Name, string Value)[] fields
-    ) =>
-        new()
-        {
-            Configure = (request, ctx) =>
-            {
-                loggedIn?.Invoke(request, ctx);
-                if (fields.Length > 0)
-                    request.Content = new FormUrlEncodedContent(
-                        fields.Select(field => new KeyValuePair<string, string>(field.Name, field.Value)));
-            }
-        };
+    private static FormUrlEncodedContent Form(params (string Name, string Value)[] fields) =>
+        new(fields.Select(field => new KeyValuePair<string, string>(field.Name, field.Value)));
 }

@@ -31,14 +31,14 @@ public record RecordGuestCheckoutFailure(
     DateTimeOffset FailedAt
 );
 
-public class GuestStayDomainService(IDocumentSession documentSession, IAsyncCommandBus commandBus)
+public class GuestStayDomainService(IDocumentSession documentSession, ICommandBus commandBus)
     :
         ICommandHandler<InitiateGroupCheckout>,
         IEventHandler<GroupCheckoutInitiated>,
         IEventHandler<GuestStayAccounts.GuestCheckedOut>,
         IEventHandler<GuestStayAccounts.GuestCheckoutFailed>
 {
-    private readonly IAsyncCommandBus commandBus = commandBus;
+    private readonly ICommandBus commandBus = commandBus;
 
     public Task Handle(InitiateGroupCheckout command, CancellationToken ct) =>
         documentSession.Add<GroupCheckout>(

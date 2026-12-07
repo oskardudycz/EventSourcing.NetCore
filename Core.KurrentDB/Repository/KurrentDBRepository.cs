@@ -2,7 +2,6 @@ using Core.Aggregates;
 using Core.Events;
 using Core.KurrentDB.Events;
 using Core.KurrentDB.Serialization;
-using Core.OpenTelemetry;
 using KurrentDB.Client;
 
 namespace Core.KurrentDB.Repository;
@@ -15,11 +14,12 @@ public interface IKurrentDBRepository<T> where T : class, IAggregate
     Task<ulong> Delete(Guid id, T aggregate, ulong? expectedRevision = null, CancellationToken ct = default);
 }
 
-public class KurrentDBRepository<T>(KurrentDBClient eventStore): IKurrentDBRepository<T>
+public class KurrentDBRepository<T>(KurrentDBClient eventStore, KurrentDBSerializer serializer): IKurrentDBRepository<T>
     where T : class, IAggregate
 {
     public Task<T?> Find(Guid id, CancellationToken cancellationToken) =>
         eventStore.AggregateStream<T>(
+            serializer,
             id,
             cancellationToken
         );
@@ -54,12 +54,12 @@ public class KurrentDBRepository<T>(KurrentDBClient eventStore): IKurrentDBRepos
     public Task<ulong> Delete(Guid id, T aggregate, ulong? expectedRevision = null, CancellationToken ct = default) =>
         Update(id, aggregate, expectedRevision, ct);
 
-    private static List<EventData> GetEventsToStore(T aggregate)
+    private List<EventData> GetEventsToStore(T aggregate)
     {
         var events = aggregate.DequeueUncommittedEvents();
 
         return events
-            .Select(@event => @event.ToJsonEventData(TelemetryPropagator.GetPropagationContext()))
+            .Select(@event => serializer.ToEventData(@event))
             .ToList();
     }
 }

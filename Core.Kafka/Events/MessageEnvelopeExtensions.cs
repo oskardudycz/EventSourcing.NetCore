@@ -25,7 +25,8 @@ public static class MessageEnvelopeExtensions
         var eventEnvelopeType = typeof(MessageEnvelope<>).MakeGenericType(eventType);
 
         // deserialize event
-        return message.Message.Value.FromJson(eventEnvelopeType, new PropagationContextJsonConverter()) as IMessageEnvelope;
+        return message.Message.Value.FromJson(eventEnvelopeType, new PropagationContextJsonConverter(),
+            new NoMessageSourceJsonConverter()) as IMessageEnvelope;
     }
 
     public static string? TypeName(this ConsumeResult<string, string> message) =>

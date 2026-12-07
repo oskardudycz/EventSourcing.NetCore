@@ -1,5 +1,6 @@
 using Core.Events;
 using Core.Events.External;
+using Core.Messaging;
 using Core.Requests;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -54,7 +55,8 @@ public class TestWebApplicationFactory<TProject>(bool replacesKafka = true): Web
 
     public Task PublishInternalEvent<TEvent>(TEvent @event, CancellationToken ct = default) where TEvent : notnull =>
         PublishInternalEvent(
-            new MessageEnvelope<TEvent>(@event, new MessageMetadata(Guid.CreateVersion7().ToString(), 0, 0, null)), ct);
+            new MessageEnvelope<TEvent>(
+                @event, MessageMetadata.Of(MessageContext.Inherit(), new MessageSource.Unrouted())), ct);
 
     public async Task PublishInternalEvent<TEvent>(MessageEnvelope<TEvent> eventEnvelope, CancellationToken ct = default)
         where TEvent : notnull

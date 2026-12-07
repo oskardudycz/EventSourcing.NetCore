@@ -1,5 +1,5 @@
 using Core.Events;
-using Core.OpenTelemetry;
+using Core.Messaging;
 using Core.Testing;
 using Ogooreck.API;
 
@@ -12,8 +12,7 @@ public sealed class MeetingsSearchApi(): ApiSpecification<Program>(
         foreach (var message in request.Messages)
         {
             await bus.Publish(MessageEnvelope.From(message,
-                new MessageMetadata(Guid.CreateVersion7().ToString(), 1, 2,
-                    TelemetryPropagator.GetPropagationContext())), ct);
+                MessageMetadata.Of(MessageContext.Inherit(), new MessageSource.Unrouted())), ct);
         }
     }))
 {

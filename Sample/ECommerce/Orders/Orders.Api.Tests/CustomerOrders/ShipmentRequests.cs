@@ -18,10 +18,6 @@ public static class ShipmentRequests
     public static TestStep WarehouseSendsThePackage(ShipmentId shipmentId) =>
         Publish(new ConfirmPackageSent(shipmentId.Value, Carrier, TrackingNumber, null));
 
-    private static RequestOptions Form(string name, bool value) =>
-        new()
-        {
-            Configure = (request, _) =>
-                request.Content = new FormUrlEncodedContent([new(name, value ? "true" : "false")])
-        };
+    private static FormUrlEncodedContent Form(string name, bool value) =>
+        new([new KeyValuePair<string, string>(name, value ? "true" : "false")]);
 }

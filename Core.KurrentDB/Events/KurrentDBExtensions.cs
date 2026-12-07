@@ -1,6 +1,5 @@
 using Core.Exceptions;
 using Core.KurrentDB.Serialization;
-using Core.OpenTelemetry;
 using Core.Reflection;
 using KurrentDB.Client;
 
@@ -10,6 +9,7 @@ public static class KurrentDBExtensions
 {
     public static async Task<TEntity?> Find<TEntity>(
         this KurrentDBClient eventStore,
+        KurrentDBSerializer serializer,
         Func<TEntity, object, TEntity> when,
         string id,
         CancellationToken cancellationToken
@@ -27,13 +27,14 @@ public static class KurrentDBExtensions
 
         var result = ObjectFactory<TEntity>.GetDefaultOrUninitialized();
         await foreach (var @event in readResult)
-            result = when(result, @event);
+            result = when(result, serializer.Deserialize(@event)!);
 
         return result;
     }
 
     public static async Task<TEntity> Find<TEntity>(
         this KurrentDBClient eventStore,
+        KurrentDBSerializer serializer,
         Func<TEntity> getDefault,
         Func<TEntity, object, TEntity> when,
         string id,
@@ -51,13 +52,14 @@ public static class KurrentDBExtensions
 
         var result = getDefault();
         await foreach (var resolvedEvent in readResult)
-            result = when(result, resolvedEvent.Deserialize()!);
+            result = when(result, serializer.Deserialize(resolvedEvent)!);
 
         return result;
     }
 
     public static async Task<List<object>> ReadStream(
         this KurrentDBClient eventStore,
+        KurrentDBSerializer serializer,
         string id,
         CancellationToken cancellationToken)
     {
@@ -73,13 +75,14 @@ public static class KurrentDBExtensions
 
         var result = new List<object>();
         await foreach (var @event in readResult)
-            result.Add(@event.Deserialize()!);
+            result.Add(serializer.Deserialize(@event)!);
 
         return result;
     }
 
     public static async Task<ulong> Append(
         this KurrentDBClient eventStore,
+        KurrentDBSerializer serializer,
         string id,
         object @event,
         CancellationToken cancellationToken
@@ -89,7 +92,7 @@ public static class KurrentDBExtensions
         var result = await eventStore.AppendToStreamAsync(
             id,
             StreamState.Any,
-            [@event.ToJsonEventData(TelemetryPropagator.GetPropagationContext())],
+            [serializer.ToEventData(@event)],
             cancellationToken: cancellationToken
         ).ConfigureAwait(false);
         return (ulong)result.NextExpectedStreamState.ToInt64();
@@ -98,6 +101,7 @@ public static class KurrentDBExtensions
 
     public static async Task<ulong> Append(
         this KurrentDBClient eventStore,
+        KurrentDBSerializer serializer,
         string id,
         object @event,
         ulong expectedRevision,
@@ -107,7 +111,7 @@ public static class KurrentDBExtensions
         var result = await eventStore.AppendToStreamAsync(
             id,
             expectedRevision,
-            [@event.ToJsonEventData(TelemetryPropagator.GetPropagationContext())],
+            [serializer.ToEventData(@event)],
             cancellationToken: cancellationToken
         ).ConfigureAwait(false);
 
@@ -116,13 +120,14 @@ public static class KurrentDBExtensions
 
     public static async Task<TEvent?> ReadLastEvent<TEvent>(
         this KurrentDBClient eventStore,
+        KurrentDBSerializer serializer,
         string id,
         CancellationToken ct
     ) where TEvent : class
     {
         var resolvedEvent = await eventStore.ReadLastEvent(id, ct).ConfigureAwait(false);
 
-        return resolvedEvent?.Deserialize<TEvent>();
+        return resolvedEvent.HasValue ? serializer.Deserialize<TEvent>(resolvedEvent.Value) : null;
     }
 
     public static async Task<ResolvedEvent?> ReadLastEvent(
@@ -150,12 +155,13 @@ public static class KurrentDBExtensions
 
     public static async Task AppendToStreamWithSingleEvent(
         this KurrentDBClient eventStore,
+        KurrentDBSerializer serializer,
         string id,
         object @event,
         CancellationToken ct
     )
     {
-        var eventData = new[] { @event.ToJsonEventData() };
+        var eventData = new[] { serializer.ToEventData(@event) };
 
         var result = await eventStore.AppendToStreamAsync(
             id,

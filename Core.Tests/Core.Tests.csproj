@@ -14,6 +14,7 @@
     <ItemGroup>
         <ProjectReference Include="..\Core\Core.csproj" />
         <ProjectReference Include="..\Core.WebApi\Core.WebApi.csproj" />
+        <ProjectReference Include="..\Core.Testing\Core.Testing.csproj" />
     </ItemGroup>
 
     <ItemGroup>

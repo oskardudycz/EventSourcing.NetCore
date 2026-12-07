@@ -17,12 +17,10 @@ public static class ShoppingCartRequests
 
     public static TestStep AddToCartOnPage(Guid customerId, Guid productId, int quantity) =>
         Post($"/shop/customers/{customerId}/cart/items",
-            new RequestOptions
-            {
-                Configure = (request, _) => request.Content = new FormUrlEncodedContent([
-                    new("productId", productId.ToString()), new("quantity", quantity.ToString())
-                ])
-            });
+            new FormUrlEncodedContent([
+                new KeyValuePair<string, string>("productId", productId.ToString()),
+                new KeyValuePair<string, string>("quantity", quantity.ToString())
+            ]));
 }
 
 public static class OrderRequests
@@ -53,12 +51,8 @@ public static class PaymentRequests
     public static TestStep SwitchPaymentFault(PaymentId paymentId, SandboxPaymentGateway.Fault fault, bool on) =>
         Post($"{SandboxPayments}/{paymentId.Tail}/faults/{fault}", Form("on", on));
 
-    private static RequestOptions Form(string name, bool value) =>
-        new()
-        {
-            Configure = (request, _) =>
-                request.Content = new FormUrlEncodedContent([new(name, value ? "true" : "false")])
-        };
+    private static FormUrlEncodedContent Form(string name, bool value) =>
+        new([new KeyValuePair<string, string>(name, value ? "true" : "false")]);
 }
 
 public static class ShipmentRequests
@@ -82,10 +76,6 @@ public static class ShipmentRequests
     public static TestStep WarehouseDeliversThePackage(ShipmentId shipmentId) =>
         Publish(new DeliverPackage(shipmentId.Value, null));
 
-    private static RequestOptions Form(string name, bool value) =>
-        new()
-        {
-            Configure = (request, _) =>
-                request.Content = new FormUrlEncodedContent([new(name, value ? "true" : "false")])
-        };
+    private static FormUrlEncodedContent Form(string name, bool value) =>
+        new([new KeyValuePair<string, string>(name, value ? "true" : "false")]);
 }

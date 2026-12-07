@@ -16,7 +16,7 @@ public static class Config
         services.TryAddScoped<IExternalCommandBus, ExternalCommandBus>();
 
         services.TryAddScoped<IIdGenerator, NulloIdGenerator>();
-        services.TryAddSingleton(EventTypeMapper.Instance);
+        services.TryAddSingleton(sp => new EventTypeMapper(sp.GetServices<Core.Messaging.MessageMapping>()));
 
         return services;
     }

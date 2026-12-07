@@ -1,6 +1,9 @@
+using System.Collections.Concurrent;
 using Core.Commands;
+using Core.Messaging;
 using HotelManagement.Sagas.GroupCheckouts;
 using HotelManagement.Sagas.GuestStayAccounts;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static HotelManagement.Sagas.GuestStayAccounts.GuestCheckoutFailed;
@@ -10,15 +13,31 @@ namespace HotelManagement.Tests.Sagas.GroupCheckouts;
 
 public class GroupCheckoutSagaTests
 {
+    private const string HotelManagement = "hotel-management";
+
     private readonly GroupCheckoutSaga saga;
-    private readonly AsyncCommandBusStub commandBus = new();
+    private readonly ConcurrentQueue<object> sent = new();
     private readonly Guid groupCheckoutId = Guid.CreateVersion7();
     private readonly Guid clerkId = Guid.CreateVersion7();
     private readonly DateTimeOffset now = DateTimeOffset.UtcNow;
     private readonly CancellationToken ct = CancellationToken.None;
 
-    public GroupCheckoutSagaTests() =>
-        saga = new GroupCheckoutSaga(commandBus);
+    public GroupCheckoutSagaTests()
+    {
+        var services = new ServiceCollection()
+            .AddSingleton(new MessageRoutes()
+                .RouteTarget(MessageRoutes.InNamespace(typeof(GroupCheckoutSaga).Namespace!), HotelManagement)
+                .RouteTarget(MessageRoutes.InNamespace(typeof(CheckOutGuest).Namespace!), HotelManagement))
+            .AddSingleton(new MessageChannel(HotelManagement))
+            .AddSingleton(new MessageQueue(HotelManagement, HotelManagement, "#"))
+            .Subscribe<CheckOutGuest>(HotelManagement, Record)
+            .Subscribe<RecordGuestCheckoutsInitiation>(HotelManagement, Record)
+            .Subscribe<RecordGuestCheckoutCompletion>(HotelManagement, Record)
+            .Subscribe<RecordGuestCheckoutFailure>(HotelManagement, Record)
+            .AddSingleton<IMessageBus, InMemoryMessageBus>();
+
+        saga = new GroupCheckoutSaga((ICommandBus)services.BuildServiceProvider().GetRequiredService<IMessageBus>());
+    }
 
     [Fact]
     public async Task GroupCheckoutInitiated_ShouldSchedule_CheckOutGuestForEachGuesAndRecordGuestCheckoutsInitiation()
@@ -31,7 +50,7 @@ public class GroupCheckoutSagaTests
         await saga.Handle(@event, ct);
 
         // Then
-        commandBus.ShouldHaveScheduled(
+        ShouldHaveSent(
             new CheckOutGuest(guestStayAccountIds[0], groupCheckoutId),
             new CheckOutGuest(guestStayAccountIds[1], groupCheckoutId),
             new CheckOutGuest(guestStayAccountIds[2], groupCheckoutId),
@@ -50,7 +69,7 @@ public class GroupCheckoutSagaTests
         await saga.Handle(@event, ct);
 
         // Then
-        commandBus.ShouldHaveScheduled(
+        ShouldHaveSent(
             new RecordGuestCheckoutCompletion(groupCheckoutId, guestStayAccountId, now)
         );
     }
@@ -66,7 +85,7 @@ public class GroupCheckoutSagaTests
         await saga.Handle(@event, ct);
 
         // Then
-        commandBus.ShouldNotHaveScheduledCommands(
+        ShouldNotHaveSent(
             new RecordGuestCheckoutCompletion(groupCheckoutId, guestStayAccountId, now)
         );
     }
@@ -82,7 +101,7 @@ public class GroupCheckoutSagaTests
         await saga.Handle(@event, ct);
 
         // Then
-        commandBus.ShouldHaveScheduled(
+        ShouldHaveSent(
             new RecordGuestCheckoutFailure(groupCheckoutId, guestStayAccountId, now)
         );
     }
@@ -98,30 +117,20 @@ public class GroupCheckoutSagaTests
         await saga.Handle(@event, ct);
 
         // Then
-        commandBus.ShouldNotHaveScheduledCommands(
+        ShouldNotHaveSent(
             new RecordGuestCheckoutFailure(groupCheckoutId, guestStayAccountId, now)
         );
     }
-}
 
-internal class AsyncCommandBusStub: IAsyncCommandBus
-{
-    private readonly List<object> commands = [];
-
-    public Task Schedule<TCommand>(TCommand command, CancellationToken ct = default) where TCommand : notnull
+    private Task Record(object command, CancellationToken ct)
     {
-        commands.Add(command);
-
+        sent.Enqueue(command);
         return Task.CompletedTask;
     }
 
-    public void ShouldNotHaveScheduledCommands(params object[] expected)
-    {
-        commands.ShouldNotContain(command => expected.Contains(command));
-    }
+    private void ShouldHaveSent(params object[] expected) =>
+        expected.ShouldBeSubsetOf(sent);
 
-    public void ShouldHaveScheduled(params object[] expected)
-    {
-        expected.ShouldBeSubsetOf(commands);
-    }
+    private void ShouldNotHaveSent(params object[] expected) =>
+        sent.ShouldNotContain(command => expected.Contains(command));
 }

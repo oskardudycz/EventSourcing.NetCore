@@ -1,13 +1,17 @@
 using Core.BackgroundWorkers;
 using Core.Configuration;
 using Core.Events;
+using Core.Extensions;
+using Core.KurrentDB.Serialization;
 using Core.KurrentDB.Subscriptions;
 using Core.KurrentDB.Subscriptions.Batch;
 using Core.KurrentDB.Subscriptions.Checkpoints;
+using Core.Messaging;
 using Core.OpenTelemetry;
 using KurrentDB.Client;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 
 namespace Core.KurrentDB;
@@ -41,8 +45,12 @@ public static class KurrentDBConfigExtensions
         KurrentDBOptions? options = null
     )
     {
+        services.AllowResolvingKeyedServicesAsDictionary();
+        services.TryAddSingleton(sp => new EventTypeMapper(sp.GetServices<MessageMapping>()));
+        services.TryAddSingleton<MessageSerializer>();
         services
-            .AddSingleton(EventTypeMapper.Instance)
+            .AddSingleton(new MessageMapping().Register<CheckpointStored>(typeof(CheckpointStored).FullName!))
+            .AddSingleton<KurrentDBSerializer>()
             .AddSingleton(new KurrentDBClient(KurrentDBClientSettings.Create(kurrentDBConfig.ConnectionString)))
             .AddScoped<EventsBatchProcessor, EventsBatchProcessor>()
             .AddScoped<IEventsBatchCheckpointer, EventsBatchCheckpointer>()
@@ -72,6 +80,21 @@ public static class KurrentDBConfigExtensions
         );
     }
 
+
+    public static IServiceCollection AddKurrentDBSubscriptionToAll(
+        this IServiceCollection services,
+        string subscriptionId
+    ) =>
+        services.AddKurrentDBSubscriptionToAll(new KurrentDBSubscriptionToAllOptions { SubscriptionId = subscriptionId });
+
+    public static IServiceCollection AddKurrentDBSubscriptionToAll(
+        this IServiceCollection services,
+        KurrentDBSubscriptionToAllOptions subscriptionOptions
+    ) =>
+        services.AddKurrentDBSubscriptionToAll(
+            subscriptionOptions,
+            sp => [new MessageProcessorBatchHandler(sp.GetRequiredService<IServiceScopeFactory>())]
+        );
 
     public static IServiceCollection AddKurrentDBSubscriptionToAll<THandler>(
         this IServiceCollection services,

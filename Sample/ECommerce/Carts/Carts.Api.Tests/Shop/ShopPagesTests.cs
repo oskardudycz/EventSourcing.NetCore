@@ -40,42 +40,24 @@ public abstract class ShopPagesTests(ApiFixture fixture): ApiTest(fixture)
                 ], ct);
 
         [Fact]
-        public Task LoggingInTwiceUnderOneName_GivesTwoCustomers()
-        {
-            var firstBrowsersProductsPage = "";
-
-            return API.Given(
-                    LogIn("Chloe"),
-                    Action(ctx =>
-                    {
-                        firstBrowsersProductsPage = ShopVisitor.TheirProductsPage(ctx);
-                        return Task.CompletedTask;
-                    }))
+        public Task LoggingInTwiceUnderOneName_GivesTwoCustomers() =>
+            API.Given(LogIn("Chloe"))
                 .When(LogIn("Chloe"))
                 .Then([
-                    ExpectResponse(Found, Location(location =>
-                        location != firstBrowsersProductsPage
-                        && Guid.TryParse(location.Split('/')[3], out var customerId)
-                        && customerId.Version == 4
-                        && customerId != NameUuidFromBytes(Encoding.UTF8.GetBytes("chloe"))))
+                    ExpectResponse(Found, ctx => [
+                        Location(location =>
+                            location != ShopVisitor.FirstBrowsersProductsPage(ctx)
+                            && Guid.TryParse(location.Split('/')[3], out var customerId)
+                            && customerId.Version == 4
+                            && customerId != NameUuidFromBytes(Encoding.UTF8.GetBytes("chloe")))
+                    ])
                 ], ct);
-        }
 
         [Fact]
-        public Task ComingBackInTheSameBrowser_KeepsTheCustomerId()
-        {
-            var productsPage = "";
-
-            return API.Given(
-                    ShopVisitor.LogsInAs("Chloe"),
-                    Action(ctx =>
-                    {
-                        productsPage = ShopVisitor.TheirProductsPage(ctx);
-                        return Task.CompletedTask;
-                    }))
+        public Task ComingBackInTheSameBrowser_KeepsTheCustomerId() =>
+            API.Given(ShopVisitor.LogsInAs("Chloe"))
                 .When(ShopVisitor.ComesBack())
-                .Then([ExpectResponse(Found, Location(location => location == productsPage))], ct);
-        }
+                .Then([ExpectResponse(Found, ctx => [Location(ShopVisitor.TheirProductsPage(ctx))])], ct);
 
         [Fact]
         public Task ComingBack_KeepsTheCustomersCart() =>

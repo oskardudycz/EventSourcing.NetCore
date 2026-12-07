@@ -1,6 +1,5 @@
 using Carts;
 using Core;
-using Core.Events;
 using Core.Exceptions;
 using Core.KurrentDB;
 using Core.OpenTelemetry;
@@ -27,7 +26,7 @@ builder.Services
             WrongExpectedVersionException => exception.MapToProblemDetails(StatusCodes.Status412PreconditionFailed),
             _ => null
         })
-    .AddKurrentDBSubscriptionToAll<EventBusBatchHandler>("DDDKurrentDB")
+    .AddKurrentDBSubscriptionToAll("DDDKurrentDB")
     .AddCartsModule(builder.Configuration)
     .AddOptimisticConcurrencyMiddleware()
     .AddOpenTelemetry("Carts", OpenTelemetryOptions.Build(options =>

@@ -14,9 +14,10 @@ public static class Configuration
             .AddEventHandler<ShoppingCartConfirmed>(async (sp, shoppingCartConfirmed, ct) =>
             {
                 var eventStore = sp.GetRequiredService<KurrentDBClient>();
+                var serializer = sp.GetRequiredService<KurrentDBSerializer>();
 
                 var events = await CartProductItemsMatching.Handle(
-                    (evolve, streamName, t) => eventStore.Find(evolve, streamName, t),
+                    (evolve, streamName, t) => eventStore.Find(serializer, evolve, streamName, t),
                     shoppingCartConfirmed,
                     ct
                 );
@@ -24,21 +25,23 @@ public static class Configuration
                 await eventStore.AppendToStreamAsync(
                     CartProductItemsMatching.ToStreamId(shoppingCartConfirmed.ShoppingCartId),
                     StreamState.NoStream,
-                    events.Select(@event => @event.ToJsonEventData()),
+                    events.Select(@event => serializer.ToEventData(@event)),
                     cancellationToken: ct
                 );
             })
             .AddEventHandler<CartProductItemsMatched>(async (sp, cartProductItemsMatched, ct) =>
             {
                 var eventStore = sp.GetRequiredService<KurrentDBClient>();
+                var serializer = sp.GetRequiredService<KurrentDBSerializer>();
 
                 var @event = await ProductRelationships.Handle(
-                    (id, token) => eventStore.ReadLastEvent<ProductRelationshipsCalculated>(id, token),
+                    (id, token) => eventStore.ReadLastEvent<ProductRelationshipsCalculated>(serializer, id, token),
                     cartProductItemsMatched,
                     ct
                 );
 
                 await eventStore.AppendToStreamWithSingleEvent(
+                    serializer,
                     ProductRelationships.ToStreamId(cartProductItemsMatched.ProductId),
                     @event,
                     ct

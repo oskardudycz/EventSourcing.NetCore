@@ -31,13 +31,13 @@ public static class ShoppingCartDetailsProjection
             ClientId = clientId,
             Status = ShoppingCartStatus.Pending,
             Version = 0,
-            LastProcessedPosition = eventEnvelope.Metadata.LogPosition
+            LastProcessedPosition = eventEnvelope.Metadata.Stream().LogPosition
         };
     }
 
     public static void Handle(ShoppingCartDetails view, MessageEnvelope<ProductItemAddedToShoppingCart> eventEnvelope)
     {
-        if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
+        if (view.LastProcessedPosition >= eventEnvelope.Metadata.Stream().LogPosition)
             return;
 
         var productItem = eventEnvelope.Message.ProductItem;
@@ -59,12 +59,12 @@ public static class ShoppingCartDetailsProjection
         }
 
         view.Version++;
-        view.LastProcessedPosition = eventEnvelope.Metadata.LogPosition;
+        view.LastProcessedPosition = eventEnvelope.Metadata.Stream().LogPosition;
     }
 
     public static void Handle(ShoppingCartDetails view, MessageEnvelope<ProductItemRemovedFromShoppingCart> eventEnvelope)
     {
-        if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
+        if (view.LastProcessedPosition >= eventEnvelope.Metadata.Stream().LogPosition)
             return;
 
         var productItem = eventEnvelope.Message.ProductItem;
@@ -77,26 +77,26 @@ public static class ShoppingCartDetailsProjection
             existingProductItem.Quantity -= productItem.Quantity;
 
         view.Version++;
-        view.LastProcessedPosition = eventEnvelope.Metadata.LogPosition;
+        view.LastProcessedPosition = eventEnvelope.Metadata.Stream().LogPosition;
     }
 
     public static void Handle(ShoppingCartDetails view, MessageEnvelope<ShoppingCartConfirmed> eventEnvelope)
     {
-        if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
+        if (view.LastProcessedPosition >= eventEnvelope.Metadata.Stream().LogPosition)
             return;
 
         view.Status = ShoppingCartStatus.Confirmed;
         view.Version++;
-        view.LastProcessedPosition = eventEnvelope.Metadata.LogPosition;
+        view.LastProcessedPosition = eventEnvelope.Metadata.Stream().LogPosition;
     }
 
     public static void Handle(ShoppingCartDetails view, MessageEnvelope<ShoppingCartCanceled> eventEnvelope)
     {
-        if (view.LastProcessedPosition >= eventEnvelope.Metadata.LogPosition)
+        if (view.LastProcessedPosition >= eventEnvelope.Metadata.Stream().LogPosition)
             return;
 
         view.Status = ShoppingCartStatus.Canceled;
         view.Version++;
-        view.LastProcessedPosition = eventEnvelope.Metadata.LogPosition;
+        view.LastProcessedPosition = eventEnvelope.Metadata.Stream().LogPosition;
     }
 }

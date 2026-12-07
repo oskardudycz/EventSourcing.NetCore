@@ -1,6 +1,5 @@
 using Core.Exceptions;
 using Core.KurrentDB.Serialization;
-using Core.OpenTelemetry;
 using KurrentDB.Client;
 
 namespace ECommerce.Core.KurrentDB;
@@ -9,6 +8,7 @@ public static class KurrentDBExtensions
 {
     public static async Task<TEntity> Find<TEntity>(
         this KurrentDBClient eventStore,
+        KurrentDBSerializer serializer,
         Func<TEntity> getDefault,
         Func<TEntity, object, TEntity> when,
         string id,
@@ -26,13 +26,14 @@ public static class KurrentDBExtensions
 
         var result = getDefault();
         await foreach (var @event in readResult)
-            result = when(result, @event.Deserialize()!);
+            result = when(result, serializer.Deserialize(@event)!);
 
         return result;
     }
 
     public static async Task<List<object>> ReadStream(
         this KurrentDBClient eventStore,
+        KurrentDBSerializer serializer,
         string id,
         CancellationToken cancellationToken)
     {
@@ -48,13 +49,14 @@ public static class KurrentDBExtensions
 
         var result = new List<object>();
         await foreach (var @event in readResult)
-            result.Add(@event.Deserialize()!);
+            result.Add(serializer.Deserialize(@event)!);
 
         return result;
     }
 
     public static async Task<ulong> Append(
         this KurrentDBClient eventStore,
+        KurrentDBSerializer serializer,
         string id,
         object @event,
         CancellationToken cancellationToken
@@ -64,7 +66,7 @@ public static class KurrentDBExtensions
         var result = await eventStore.AppendToStreamAsync(
             id,
             StreamState.NoStream,
-            [@event.ToJsonEventData(TelemetryPropagator.GetPropagationContext())],
+            [serializer.ToEventData(@event)],
             cancellationToken: cancellationToken
         );
         return (ulong)result.NextExpectedStreamState.ToInt64();
@@ -73,6 +75,7 @@ public static class KurrentDBExtensions
 
     public static async Task<ulong> Append(
         this KurrentDBClient eventStore,
+        KurrentDBSerializer serializer,
         string id,
         object @event,
         ulong expectedRevision,
@@ -82,7 +85,7 @@ public static class KurrentDBExtensions
         var result = await eventStore.AppendToStreamAsync(
             id,
             expectedRevision,
-            [@event.ToJsonEventData(TelemetryPropagator.GetPropagationContext())],
+            [serializer.ToEventData(@event)],
             cancellationToken: cancellationToken
         );
 

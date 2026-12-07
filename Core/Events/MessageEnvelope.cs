@@ -1,11 +1,24 @@
+using Core.Messaging;
+
 namespace Core.Events;
 
 public record MessageMetadata(
     string MessageId,
-    ulong StreamPosition,
-    ulong LogPosition,
-    PropagationContext? PropagationContext
-);
+    string CorrelationId,
+    string CausationId,
+    string? CustomerId,
+    PropagationContext? PropagationContext,
+    MessageSource Source
+)
+{
+    public static MessageMetadata Of(MessageValues values, MessageSource source) =>
+        new(values.MessageId, values.CorrelationId, values.CausationId, values.CustomerId, values.PropagationContext,
+            source);
+
+    public MessageSource.InStream Stream() =>
+        Source as MessageSource.InStream
+        ?? throw new InvalidOperationException($"Message '{MessageId}' came from {Source}, not from a stream");
+}
 
 public interface IMessageEnvelope
 {
@@ -31,5 +44,5 @@ public static class MessageEnvelope
     }
 
     public static MessageEnvelope<T> From<T>(T message) where T : notnull =>
-        new(message, new MessageMetadata(Guid.CreateVersion7().ToString(), 0, 0, null));
+        new(message, MessageMetadata.Of(MessageContext.Inherit(), new MessageSource.Unrouted()));
 }

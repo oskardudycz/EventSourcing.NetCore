@@ -4,7 +4,7 @@ using HotelManagement.Sagas.GuestStayAccounts;
 
 namespace HotelManagement.Sagas.GroupCheckouts;
 
-public class GroupCheckoutSaga(IAsyncCommandBus commandBus):
+public class GroupCheckoutSaga(ICommandBus commandBus):
     IEventHandler<GroupCheckoutInitiated>,
     IEventHandler<GuestStayAccounts.GuestCheckedOut>,
     IEventHandler<GuestStayAccounts.GuestCheckoutFailed>
@@ -13,13 +13,13 @@ public class GroupCheckoutSaga(IAsyncCommandBus commandBus):
     {
         foreach (var guestAccountId in @event.GuestStayIds)
         {
-            await commandBus.Schedule(
+            await commandBus.Send(
                 new CheckOutGuest(guestAccountId, @event.GroupCheckoutId),
                 ct
             );
         }
 
-        await commandBus.Schedule(
+        await commandBus.Send(
             new RecordGuestCheckoutsInitiation(
                 @event.GroupCheckoutId,
                 @event.GuestStayIds
@@ -33,7 +33,7 @@ public class GroupCheckoutSaga(IAsyncCommandBus commandBus):
         if (!@event.GroupCheckOutId.HasValue)
             return Task.CompletedTask;
 
-        return commandBus.Schedule(
+        return commandBus.Send(
             new RecordGuestCheckoutCompletion(
                 @event.GroupCheckOutId.Value,
                 @event.GuestStayId,
@@ -48,7 +48,7 @@ public class GroupCheckoutSaga(IAsyncCommandBus commandBus):
         if (!@event.GroupCheckOutId.HasValue)
             return Task.CompletedTask;
 
-        return commandBus.Schedule(
+        return commandBus.Send(
             new RecordGuestCheckoutFailure(
                 @event.GroupCheckOutId.Value,
                 @event.GuestStayId,

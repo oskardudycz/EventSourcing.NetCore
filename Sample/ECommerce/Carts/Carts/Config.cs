@@ -53,7 +53,7 @@ public static class Config
             .AddSingleton<IProductPriceCalculator, RandomProductPriceCalculator>()
             .AddSingleton<CustomerShoppingCarts>()
             .AddSingleton(sp => new CommandHandler<string, ShoppingCart, ShoppingCartEvent>(
-                sp.GetRequiredService<IDocumentStore>(),
+                sp.GetRequiredService<ISessionFactory>(),
                 shoppingCartId => shoppingCartId,
                 ShoppingCart.Initial,
                 ShoppingCart.Evolve

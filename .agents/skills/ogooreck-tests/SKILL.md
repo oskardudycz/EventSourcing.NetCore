@@ -86,6 +86,7 @@ Then lists the expectations of the When step, run in order; the first that fails
 | Cookies | `SetsCookie(name, parts...)` inside `ExpectResponse`: the last `Set-Cookie` of that name contains every part, ignoring case |
 | Redirect or HTML page | `RedirectsTo(...)`, `HtmlContaining(...)` inside `ExpectResponse`; `HtmlContaining(ctx => [...])` for server-generated ids or values captured in Given or When; redirects aren't followed |
 | Anything else about the response | `Satisfying(response => ...)` inside `ExpectResponse` |
+| Any response check with server-generated ids or earlier responses | `ExpectResponse(status, ctx => [...])`, for example `ExpectResponse(Found, ctx => [RedirectsTo($"/carts/{ctx.CreatedId()}")])`; it builds the checks once the status matches |
 | Rejected request | `ExpectError(status, problemDetails)` |
 | Messages the app published | `ExpectPublished(...)`, exact and in order; `ExpectNothingPublished()` |
 | Events the app appended | `ExpectAppended(...)`; `ExpectNothingAppended()` |
@@ -114,7 +115,7 @@ Telemetry is an output too: when alerts, dashboards or an investigation need a s
 
 ### Requests as steps
 
-Send plain requests with `Get(path)`, `Head(path)`, `Delete(path)`, and `Post(path, body)`, `Put(path, body)`, `Patch(path, body)` or `Query(path, body)` (the HTTP QUERY method). The path is a string, or `ctx => ...` for an id from an earlier step: `Get(ctx => $"/carts/{ctx.CreatedId()}")`. The body is optional; Ogooreck sends it as JSON serialized with the app's JSON settings. The body can be `ctx => ...` too, built when the request is sent, for a command that carries an id from an earlier step: `Post(ctx => $"/incidents/{ctx.CreatedId()}/resolve", ctx => new ResolveIncident(ctx.CreatedId<Guid>()))`. Each helper also takes an optional `RequestOptions` last, with nullable `Query`, `Headers` and `Configure`, as Playwright's API requests do: `Get("/products", new() { Query = new { filter = "socks", page = 2 } })`, `Put(path, body, new() { Headers = [("If-Match", etag)] })`, or `Post(path, new() { Headers = ... })` for a request without a body. `Query` takes an object's properties or a dictionary's entries, escapes them, repeats a list and leaves out nulls. A body header such as `Content-Type` replaces the JSON body's one. `Configure = (request, ctx) => ...` changes the request before it's sent, for example a header built from an earlier response. Use `Request(client => ...)` only when the step also has to read the response, such as capturing a created id.
+Send plain requests with `Get(path)`, `Head(path)`, `Delete(path)`, and `Post(path, body)`, `Put(path, body)`, `Patch(path, body)` or `Query(path, body)` (the HTTP QUERY method). The path is a string, or `ctx => ...` for an id from an earlier step: `Get(ctx => $"/carts/{ctx.CreatedId()}")`. The body is optional; Ogooreck sends it as JSON serialized with the app's JSON settings, or as it is when it's an `HttpContent`, such as `FormUrlEncodedContent` for a form or `MultipartFormDataContent` for a file upload. The body can be `ctx => ...` too, built when the request is sent, for a command that carries an id from an earlier step: `Post(ctx => $"/incidents/{ctx.CreatedId()}/resolve", ctx => new ResolveIncident(ctx.CreatedId<Guid>()))`. Each helper also takes an optional `RequestOptions` last, with nullable `Query`, `Headers` and `Configure`, as Playwright's API requests do: `Get("/products", new() { Query = new { filter = "socks", page = 2 } })`, `Put(path, body, new() { Headers = [("If-Match", etag)] })`, or `Post(path, new() { Headers = ... })` for a request without a body. `Query` takes an object's properties or a dictionary's entries, escapes them, repeats a list and leaves out nulls. A body header such as `Content-Type` replaces the JSON body's one. `Configure = (request, ctx) => ...` changes the request before it's sent, for example a header built from an earlier response. When the app keeps state in a cookie, pass `SendCookies = true` to the step that should send it: after `Post("/carts")` sets the guest's `cart` cookie, `Get("/cart", new RequestOptions { SendCookies = true })` sends it back, and a step without it sends no cookies. Ogooreck picks the cookies as a browser does, by domain, path and expiry on the specification's clock, and a later `Set-Cookie` replaces an earlier one; `ctx.Cookies` lists them. To use an earlier response, find it by its request: `Get(ctx => ctx.ResponsesOf(HttpMethod.Post, $"/carts/{cartId}/checkout").Single().Headers.Location!.OriginalString)` opens the order that the checkout created. `First()`, `Last()` and an index pick other responses, in the order they arrived, and a request no step sent fails the step with the list of requests sent. `ctx.LastResponse` is the latest response of any request, and `ctx.Steps` lists each earlier step's requests and responses, including each attempt of `Eventually`, and the messages it published and the events it appended. Use `Request(client => ...)` only when the step also has to read the response, such as capturing a created id.
 
 ```cs
 public static TestStep CreateCart() =>
@@ -122,6 +123,11 @@ public static TestStep CreateCart() =>
 
 public static TestStep AddProduct(Guid cartId, string product) =>
     Post($"/carts/{cartId}/products", new { product });
+
+public static TestStep AddProductWithTheCartPageForm(Guid cartId,
+    string product) =>
+    Post($"/carts/{cartId}/products/form",
+        new FormUrlEncodedContent([new("product", product)]));
 
 public static TestStep GetCart(Guid cartId) =>
     Get($"/carts/{cartId}");
@@ -244,7 +250,7 @@ public async Task CheckingATypedBody_UsesTheAppsStringEnums()
     var cartId = Guid.NewGuid();
 
     await api.Given(AddProduct(cartId, "socks"), CheckOut(cartId))
-        .When(GetOrder(cartId))
+        .When(Get($"/orders/{cartId}"))
         .Then([
             ExpectResponse(OK, Body<Order>(order =>
             {
@@ -435,7 +441,7 @@ public Task ReadingACheckedOutOrder_EventuallyShowsItPlaced() =>
 - Kafka: set a low `fetch.wait.max.ms` on the app's consumers in the test app. Otherwise each step waits that long for the consumers' next poll.
 - Kafka with `Consuming(...)`, for an app in another process: Ogooreck can't know when the app is done, so `ExpectNothingPublished` always fails.
 - Wolverine: run the tests that expect failed or dead-lettered messages one at a time.
-- To wait for only some consumers, use `WaitingOnlyFor(...)` on the plugin, for example `EventStore.Marten.WaitingOnlyFor<CartView>()`.
+- To wait for only some consumers, use `WaitingOnlyFor(...)` on the plugin, for example `EventStore.Marten.WaitingOnlyFor<CartView>()`, or `WaitingOnlyFor("KafkaProducer")` for a Marten subscription. To skip some, such as a subscription that forwards events to a broker the tests don't read, use `EventStore.Marten.NotWaitingFor("KafkaProducer")`. The choice holds for every test of the specification; for one test class of a shared app, pass it to `api.With(spec => spec.Use(EventStore.Marten.NotWaitingFor("KafkaProducer")))`, and the other tests still wait for all of them.
 - For a consumer that no plugin knows, add `CatchUp(ct => ...)`, or `api.With(spec => spec.CatchUp(...))` for one test.
 
 ### A message a consumer failed on
@@ -447,6 +453,7 @@ When a consumer fails on a message, the tool either tries it again or moves past
 - Kafka: `Messaging.Kafka.ExpectConsumerGroupFailure(group, message)`.
 - RabbitMQ: `Messaging.RabbitMQ.ExpectQueueConsumerRejected(queue, message)` when the consumer rejected the message without requeue, `Messaging.RabbitMQ.ExpectQueueConsumerFailure(queue, message)` when RabbitMQ kept redelivering it.
 - A catch-up of your own: `ExpectConsumerFailure(message)` and `ExpectConsumerSkip(message)`, which pass whichever consumer failed on the message.
+- A failure that names no message, such as a Marten subscription that can't reach its broker: `ExpectConsumerFailure()`, which passes for any consumer failure.
 
 ## Trace context
 

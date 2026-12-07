@@ -9,5 +9,21 @@ Plan: `plan.md`. Spec: `spec.md`.
 - [x] 3. Copy each module's JVM contracts: OpenAPI and AsyncAPI documents with stub endpoints and handlers (6.1-6.2, 7.1-7.16, 9.1-9.14, 11.1-11.16, 12.1-12.12, 14.1-14.14, 15.1-15.13, 4.1, 5.3)
 - [x] 4. Copy the JVM API and purchase tests (8.1, 10.1, 13.1, 16.1, 18.1, 4.1, 5.1-5.3; app-level documentation part dropped by Q22)
 - [x] 5. Port the shopping cart behaviour behind the cart API (19.1-19.7)
-- [ ] 6. Port the shop pages (20.1-20.3)
-- [ ] 7. Set Kafka up as in the JVM (21.1-21.4)
+- [x] 6. Port the shop pages (20.1-20.3)
+- [x] 7. Set Kafka up as in the JVM (21.1-21.4)
+
+## Messaging milestone (spec r16, groups 23 to 33)
+
+- [ ] 8. Rename the envelope to the JVM names (23.1, 23.5): in progress on branch `e-commerce-message-envelope`, in its own pull request; not finished or built yet.
+- [ ] 9. One bus with three transports for every sample, store subscriptions calling handlers directly, the route opt-out for single-process samples, and the async command bus deleted (23.2, 23.3, groups 24 to 26, 27.1, 27.2, group 28, group 29, 33.4)
+- [ ] 10. JVM: the checkout-session endpoint `POST /payments/{paymentId}/checkout-session` in a `payments` OpenAPI document, Kafka without queue topics or routing consumers (25.2, 25.9), another module's channel declared for publishing, checked at start and never created (25.4), modules that stand on their own (own message copies, routes and type names; reply queues declared by the owning modules), sandbox tests on `InMemoryMessageBus`, the order tests that need payments or shipments moved out of `OrdersApiTests` (30.3), no queue or channel source on received messages (23.2) and event store subscriptions in batches (29.5) (spec "JVM changes"); in the JVM repo, Oskar names the branch; blocks no .NET step. The split into four apps is JVM issue 102.
+- [ ] 11. Port the payments, shipments and orders modules with the sandbox pages, the gateway and the browser tests, and run the purchase across the four apps on Kafka and RabbitMQ (groups 30 to 32, 22.1, 23.4, 25.5, 25.9, 27.3, 33.1-33.3, 33.5-33.7)
+
+32.9 was met by step 5. 33.6 is ported in step 11 and stays skipped until Grafana is set up (`plan.md`, "Not planned yet").
+
+## After the Ogooreck issues are fixed
+
+- [ ] https://github.com/oskardudycz/Ogooreck/issues/51: `APlacedOrderCountsAsInProgress` and `AnOrderWithAFailedPaymentCountsAsAwaitingPayment` check the gauge's value after Given, instead of the increase during When; `ThereIsNoOrderMetricsSubscription` checks that the gauges are positive, instead of their increase.
+- [ ] https://github.com/oskardudycz/Ogooreck/issues/52: `AStockReservationThatArrivesAfterTheOrderWasCanceledIsReleased` uses a Given step that doesn't wait for catching up and one repeated until it succeeds, instead of the closest check it uses until then.
+- [ ] https://github.com/oskardudycz/Ogooreck/issues/53: the four customer-id purchase tests check the customer id in the published messages' metadata directly, and the shopping cart checkout test checks that the record is keyed by the cart.
+- [ ] https://github.com/oskardudycz/Ogooreck/issues/49: `ShopInBrowserTests`, `SandboxCheckoutInBrowserTests` and `ShopTelemetryInBrowserTests` use Ogooreck's Playwright plugin instead of driving Playwright directly.

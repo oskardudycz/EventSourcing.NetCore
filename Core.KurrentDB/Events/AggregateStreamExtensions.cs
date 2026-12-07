@@ -9,6 +9,7 @@ public static class AggregateStreamExtensions
 {
     public static async Task<T?> AggregateStream<T>(
         this KurrentDBClient eventStore,
+        KurrentDBSerializer serializer,
         Guid id,
         CancellationToken cancellationToken,
         ulong? fromVersion = null
@@ -28,7 +29,7 @@ public static class AggregateStreamExtensions
 
         await foreach (var @event in readResult)
         {
-            var eventData = @event.Deserialize();
+            var eventData = serializer.Deserialize(@event);
 
             aggregate.Apply(eventData!);
         }
