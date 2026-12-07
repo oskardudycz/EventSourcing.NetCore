@@ -11,6 +11,7 @@ using Carts.ShoppingCarts.RemovingProduct;
 using Core.Commands;
 using Core.KurrentDB.Repository;
 using Core.Marten.ExternalProjections;
+using Core.Messaging;
 using Core.Queries;
 using Marten.Pagination;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,13 @@ internal static class CartsConfig
 {
     internal static IServiceCollection AddCarts(this IServiceCollection services) =>
         services
+            .AddSingleton(new MessageMapping().Trust(
+                typeof(ShoppingCartOpened).Namespace!,
+                typeof(ProductAdded).Namespace!,
+                typeof(ProductRemoved).Namespace!,
+                typeof(ShoppingCartConfirmed).Namespace!,
+                typeof(ShoppingCartCanceled).Namespace!
+            ))
             .AddScoped<IProductPriceCalculator, RandomProductPriceCalculator>()
             .AddKurrentDBRepository<ShoppingCart>()
             .AddCommandHandlers()

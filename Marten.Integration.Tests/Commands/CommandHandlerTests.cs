@@ -1,4 +1,6 @@
+using Core.Marten;
 using Core.Marten.Commands;
+using Core.Messaging;
 using Core.Testing.Fixtures;
 using JasperFx;
 using Marten.Integration.Tests.TestsInfrastructure;
@@ -19,8 +21,12 @@ public class CommandHandlerTests: MartenTest
     public CommandHandlerTests(PostgresContainerFixture postgres) : base(postgres.ConnectionString, false)
     {
         store = DocumentStoreProvider.Get(ConnectionString, SchemaName,
-            options => options.Listeners.Add(competingWriter));
-        handler = new CommandHandler<Guid, Counter, CounterEvent>(store, MapToStreamId, Counter.Initial,
+            options =>
+            {
+                options.Listeners.Add(competingWriter);
+                options.Events.MetadataConfig.EnableAll();
+            });
+        handler = new CommandHandler<Guid, Counter, CounterEvent>(new MessageContextSessionFactory(store), MapToStreamId, Counter.Initial,
             Counter.Evolve);
     }
 
@@ -35,6 +41,19 @@ public class CommandHandlerTests: MartenTest
         afterIncrement.ShouldBe(2);
         statesDecidedOn.ShouldBe([Counter.Initial(), new Counter("clicks", 0)]);
         (await EventsIn(counterId)).ShouldBe([new CounterEvent.Opened("clicks"), new CounterEvent.Incremented(3)]);
+    }
+
+    [Fact]
+    public async Task EventsOfACommandCarryTheCorrelationCausationAndCustomerOfTheFlowThatHandledIt()
+    {
+        using (MessageContext.Publishing("correlation-1", "causation-1", "customer-1"))
+            await handler.Handle(counterId, new CounterCommand.Open("clicks"), Decide, ct);
+
+        await using var session = store.QuerySession();
+        var opened = (await session.Events.FetchStreamAsync(MapToStreamId(counterId), token: ct)).ShouldHaveSingleItem();
+        opened.CorrelationId.ShouldBe("correlation-1");
+        opened.CausationId.ShouldBe("causation-1");
+        opened.Headers.ShouldNotBeNull()[MessageContext.CustomerId].ToString().ShouldBe("customer-1");
     }
 
     [Fact]

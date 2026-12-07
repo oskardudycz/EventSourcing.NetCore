@@ -1,0 +1,21 @@
+using Core.Events;
+using Core.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Core.KurrentDB.Subscriptions.Batch;
+
+public class MessageProcessorBatchHandler(IServiceScopeFactory scopeFactory): IEventBatchHandler
+{
+    public async Task Handle(IMessageEnvelope[] envelopes, CancellationToken ct)
+    {
+        foreach (var envelope in envelopes)
+        {
+            await MessageContext.Handle($"handle {envelope.Message.GetType().Name}", envelope.Metadata, async () =>
+            {
+                await using var scope = scopeFactory.CreateAsyncScope();
+
+                await MessageProcessor.Handle(scope.ServiceProvider, envelope, ct).ConfigureAwait(false);
+            }).ConfigureAwait(false);
+        }
+    }
+}

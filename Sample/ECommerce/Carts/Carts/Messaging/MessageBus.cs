@@ -1,6 +1,6 @@
 using Core.Events;
 using Core.Kafka.Producers;
-using Core.OpenTelemetry;
+using Core.Messaging;
 
 namespace Carts.Messaging;
 
@@ -24,7 +24,7 @@ public class MessageBus(KafkaProducer producer)
             await producer.Publish(
                 MessageEnvelope.From(
                     message,
-                    new MessageMetadata(Guid.CreateVersion7().ToString(), 0, 0, TelemetryPropagator.GetPropagationContext())
+                    MessageMetadata.Of(MessageContext.Inherit(), new MessageSource.Unrouted())
                 ),
                 External,
                 Keys[message.GetType()](message),

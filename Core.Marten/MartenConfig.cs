@@ -1,6 +1,5 @@
 using Core.Configuration;
 using Core.Ids;
-using Core.Marten.Commands;
 using Core.Marten.Ids;
 using Core.Marten.Subscriptions;
 using JasperFx;
@@ -29,6 +28,8 @@ public class MartenConfig
     public DaemonMode DaemonMode { get; set; } = DaemonMode.Solo;
 
     public bool UseMetadata = true;
+
+    public TimeSpan SubscriptionRetryInterval { get; set; } = TimeSpan.FromSeconds(1);
 }
 
 public static class MartenConfigExtensions
@@ -40,13 +41,11 @@ public static class MartenConfigExtensions
         IConfiguration configuration,
         Action<StoreOptions>? configureOptions = null,
         string configKey = DefaultConfigKey,
-        bool useExternalBus = false,
         bool disableAsyncDaemon = false
     ) =>
         services.AddMarten(
             configuration.GetRequiredConfig<MartenConfig>(configKey),
             configureOptions,
-            useExternalBus,
             disableAsyncDaemon
         );
 
@@ -54,11 +53,11 @@ public static class MartenConfigExtensions
         this IServiceCollection services,
         MartenConfig martenConfig,
         Action<StoreOptions>? configureOptions = null,
-        bool useExternalBus = false,
         bool disableAsyncDaemon = false
     )
     {
         var config = services
+            .AddSingleton(martenConfig)
             .AddScoped<IIdGenerator, UUIDv7IdGenerator>()
             .AddMarten(sp =>
             {
@@ -71,7 +70,7 @@ public static class MartenConfigExtensions
 
                 return SetStoreOptions(martenConfig, configureOptions);
             })
-            .UseLightweightSessions()
+            .BuildSessionsWith<MessageContextSessionFactory>()
             .ApplyAllDatabaseChangesOnStartup();
 
         if (!disableAsyncDaemon)
@@ -80,9 +79,6 @@ public static class MartenConfigExtensions
             config.AddAsyncDaemon(martenConfig.DaemonMode)
                 .AddSubscriptionWithServices<MartenEventPublisher>(ServiceLifetime.Scoped);
         }
-
-        if (useExternalBus)
-            services.AddMartenAsyncCommandBus();
 
         return config;
     }

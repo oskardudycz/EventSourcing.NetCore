@@ -3,6 +3,7 @@ using System.Text;
 using Confluent.Kafka;
 using Core.Events;
 using Core.Events.External;
+using Core.Kafka.Events;
 using Core.OpenTelemetry;
 using Core.OpenTelemetry.Serialization;
 using Core.Serialization.SystemTextJson;
@@ -67,7 +68,7 @@ public class KafkaProducer: IExternalEventProducer
                         {
                             Key = key!,
                             // serialize event to message Value
-                            Value = @event.ToJson(new PropagationContextJsonConverter()),
+                            Value = @event.ToJson(new PropagationContextJsonConverter(), new NoMessageSourceJsonConverter()),
                             Headers = new Headers { { TypeId, Encoding.UTF8.GetBytes(messageType.Name) } }
                         }, cts.Token).ConfigureAwait(false);
                 },

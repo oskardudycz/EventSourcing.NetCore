@@ -16,10 +16,6 @@ public static class PaymentRequests
     public static TestStep SwitchPaymentFault(PaymentId paymentId, SandboxPaymentGateway.Fault fault, bool on) =>
         Post($"{SandboxPayments}/{paymentId.Tail}/faults/{fault}", Form("on", on));
 
-    private static RequestOptions Form(string name, bool value) =>
-        new()
-        {
-            Configure = (request, _) =>
-                request.Content = new FormUrlEncodedContent([new(name, value ? "true" : "false")])
-        };
+    private static FormUrlEncodedContent Form(string name, bool value) =>
+        new([new KeyValuePair<string, string>(name, value ? "true" : "false")]);
 }

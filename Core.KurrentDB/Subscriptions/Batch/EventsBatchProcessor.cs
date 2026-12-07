@@ -1,5 +1,5 @@
 using Core.Events;
-using Core.KurrentDB.Events;
+using Core.KurrentDB.Serialization;
 using Core.KurrentDB.Subscriptions.Checkpoints;
 using KurrentDB.Client;
 using Microsoft.Extensions.Logging;
@@ -13,7 +13,7 @@ public record BatchProcessingOptions(
 );
 
 public class EventsBatchProcessor(
-    EventTypeMapper eventTypeMapper,
+    KurrentDBSerializer serializer,
     ILogger<EventsBatchProcessor> logger
 )
 {
@@ -41,7 +41,7 @@ public class EventsBatchProcessor(
             if (IsEventWithEmptyData(resolvedEvent) || IsCheckpointEvent(resolvedEvent))
                 continue;
 
-            var eventEnvelope = resolvedEvent.ToMessageEnvelope();
+            var eventEnvelope = serializer.ToMessageEnvelope(resolvedEvent);
 
             if (eventEnvelope == null)
             {
@@ -80,7 +80,7 @@ public class EventsBatchProcessor(
 
     private bool IsCheckpointEvent(ResolvedEvent resolvedEvent)
     {
-        if (resolvedEvent.Event.EventType != eventTypeMapper.ToName<CheckpointStored>())
+        if (resolvedEvent.Event.EventType != serializer.TypeNameOf(typeof(CheckpointStored)))
             return false;
 
         logger.LogInformation("Checkpoint event - ignoring");

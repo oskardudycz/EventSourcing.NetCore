@@ -51,17 +51,17 @@ public class UpdateProjection<TView, TEvent, TDbContext>(
         {
             case null:
                 throw new InvalidOperationException($"{typeof(TView).Name} with id {viewId} wasn't found for event {typeof(TEvent).Name}");
-            case ITrackLastProcessedPosition tracked when tracked.LastProcessedPosition <= eventEnvelope.Metadata.LogPosition:
+            case ITrackLastProcessedPosition tracked when tracked.LastProcessedPosition <= eventEnvelope.Metadata.Stream().LogPosition:
                 logger.LogWarning(
                     "{View} with id {ViewId} was already processed. LastProcessedPosition: {LastProcessedPosition}), event LogPosition: {LogPosition}",
                     typeof(TView).Name,
                     viewId,
                     tracked.LastProcessedPosition,
-                    eventEnvelope.Metadata.LogPosition
+                    eventEnvelope.Metadata.Stream().LogPosition
                 );
                 return;
             case ITrackLastProcessedPosition tracked:
-                tracked.LastProcessedPosition = eventEnvelope.Metadata.LogPosition;
+                tracked.LastProcessedPosition = eventEnvelope.Metadata.Stream().LogPosition;
                 break;
         }
 

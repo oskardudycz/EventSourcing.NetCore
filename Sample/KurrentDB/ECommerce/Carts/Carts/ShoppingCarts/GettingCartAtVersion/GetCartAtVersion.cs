@@ -1,6 +1,7 @@
 using Carts.ShoppingCarts.GettingCartById;
 using Core.Exceptions;
 using Core.KurrentDB.Events;
+using Core.KurrentDB.Serialization;
 using Core.Queries;
 using KurrentDB.Client;
 
@@ -23,12 +24,13 @@ public record GetCartAtVersion(
     }
 }
 
-internal class HandleGetCartAtVersion(KurrentDBClient eventStore):
+internal class HandleGetCartAtVersion(KurrentDBClient eventStore, KurrentDBSerializer serializer):
     IQueryHandler<GetCartAtVersion, ShoppingCartDetails>
 {
     public async Task<ShoppingCartDetails> Handle(GetCartAtVersion request, CancellationToken cancellationToken)
     {
         var cart = await eventStore.AggregateStream<ShoppingCartDetails>(
+            serializer,
             request.CartId,
             cancellationToken,
             request.Version

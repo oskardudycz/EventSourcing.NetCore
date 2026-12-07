@@ -93,6 +93,7 @@ Report which verification commands ran, whether they passed, and why any relevan
 
 - Use Git worktrees only when explicitly requested by the user.
 - Use simple, direct, straightforward language (STE English). Keep explanations concise, example-based, and focused on the problem. Simplify without oversimplifying.
+- Never use the word "seam" when talking to the user. Say what is tested and through which entry point, for example "the ported API tests, sending messages through the app's bus".
 - If a requirement or intended behavior is unclear, ask instead of assuming.
 - Do not monkey-patch globals, prototypes, or third-party modules. If a change appears to require monkey-patching, stop and ask first.
 - Prefer simple, easily removable code over premature abstractions. Do not introduce a new abstraction unless explicitly requested.

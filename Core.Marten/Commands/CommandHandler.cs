@@ -9,7 +9,7 @@ using Polly.Retry;
 namespace Core.Marten.Commands;
 
 public class CommandHandler<TId, TState, TEvent>(
-    IDocumentStore store,
+    ISessionFactory sessionFactory,
     Func<TId, string> mapToStreamId,
     Func<TState> initial,
     Func<TState, TEvent, TState> evolve
@@ -26,7 +26,7 @@ public class CommandHandler<TId, TState, TEvent>(
 
     public async Task<TState> Get(TId id, CancellationToken ct)
     {
-        await using var session = store.QuerySession();
+        await using var session = sessionFactory.QuerySession();
 
         return Fold(await EventsOf(session, mapToStreamId(id), ct).ConfigureAwait(false));
     }
@@ -68,7 +68,7 @@ public class CommandHandler<TId, TState, TEvent>(
     )
     {
         var streamId = mapToStreamId(id);
-        await using var session = store.LightweightSession();
+        await using var session = sessionFactory.OpenSession();
         var events = await EventsOf(session, streamId, ct).ConfigureAwait(false);
         var version = events.Count == 0 ? 0 : events[^1].Version;
 

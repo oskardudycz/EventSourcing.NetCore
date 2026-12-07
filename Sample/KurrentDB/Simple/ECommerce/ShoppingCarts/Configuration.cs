@@ -1,4 +1,5 @@
 using Core.EntityFramework.Projections;
+using Core.Messaging;
 using ECommerce.Core.Commands;
 using ECommerce.Pricing.ProductPricing;
 using ECommerce.ShoppingCarts.AddingProductItem;
@@ -18,6 +19,7 @@ public static class Configuration
 {
     public static IServiceCollection AddShoppingCartsModule(this IServiceCollection services) =>
         services
+            .AddSingleton(new MessageMapping().Trust(typeof(ShoppingCartOpened).Namespace!))
             .For<ShoppingCart>(
                 ShoppingCart.Default,
                 ShoppingCart.Evolve,

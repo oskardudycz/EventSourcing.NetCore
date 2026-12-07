@@ -1,3 +1,4 @@
+using Core.KurrentDB.Serialization;
 using Core.OptimisticConcurrency;
 using ECommerce.Core.KurrentDB;
 using KurrentDB.Client;
@@ -8,6 +9,7 @@ namespace ECommerce.Core.Commands;
 public static class CommandHandlerExtensions
 {
     public static Task<ulong> HandleCreateCommand<TCommand>(KurrentDBClient eventStore,
+        KurrentDBSerializer serializer,
         Func<TCommand, object> handle,
         Func<TCommand, string> getId,
         TCommand command,
@@ -16,11 +18,12 @@ public static class CommandHandlerExtensions
         var entityId = getId(command);
         var @event = handle(command);
 
-        return eventStore.Append(entityId, @event, ct);
+        return eventStore.Append(serializer, entityId, @event, ct);
     }
 
     public static async Task<ulong> HandleUpdateCommand<TCommand, TEntity>(
         KurrentDBClient eventStore,
+        KurrentDBSerializer serializer,
         Func<TEntity> getDefault,
         Func<TEntity, object, TEntity> when,
         Func<TCommand, TEntity, object> handle,
@@ -30,11 +33,11 @@ public static class CommandHandlerExtensions
         CancellationToken ct) where TEntity : notnull
     {
         var id = getId(command);
-        var entity = await eventStore.Find(getDefault, when, id, ct);
+        var entity = await eventStore.Find(serializer, getDefault, when, id, ct);
 
         var @event = handle(command, entity);
 
-        return await eventStore.Append(id, @event, expectedVersion, ct);
+        return await eventStore.Append(serializer, id, @event, expectedVersion, ct);
     }
 
     public static IServiceCollection AddCreateCommandHandler<TCommand>(
@@ -54,12 +57,13 @@ public static class CommandHandlerExtensions
             .AddScoped<Func<TCommand, CancellationToken, ValueTask>>(sp =>
             {
                 var eventStore = sp.GetRequiredService<KurrentDBClient>();
+                var serializer = sp.GetRequiredService<KurrentDBSerializer>();
                 var nextStreamRevisionProvider =
                     sp.GetRequiredService<INextResourceVersionProvider>();
 
                 return async (command, ct) =>
                 {
-                    var nextRevision = await HandleCreateCommand(eventStore, handle(sp), getId, command, ct);
+                    var nextRevision = await HandleCreateCommand(eventStore, serializer, handle(sp), getId, command, ct);
                     nextStreamRevisionProvider.TrySet(nextRevision.ToString());
                 };
             });
@@ -84,6 +88,7 @@ public static class CommandHandlerExtensions
             .AddScoped<Func<TCommand, CancellationToken, ValueTask>>(sp =>
             {
                 var kurrentDBClient = sp.GetRequiredService<KurrentDBClient>();
+                var serializer = sp.GetRequiredService<KurrentDBSerializer>();
 
                 var expectedStreamRevisionProvider =
                     sp.GetRequiredService<IExpectedResourceVersionProvider>();
@@ -104,6 +109,7 @@ public static class CommandHandlerExtensions
                 {
                     var nextRevision = await HandleUpdateCommand(
                         kurrentDBClient,
+                        serializer,
                         getDefault,
                         when,
                         handle(sp),
