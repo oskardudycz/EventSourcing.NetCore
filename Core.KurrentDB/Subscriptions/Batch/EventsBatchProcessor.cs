@@ -1,6 +1,7 @@
 using Core.Events;
 using Core.KurrentDB.Serialization;
 using Core.KurrentDB.Subscriptions.Checkpoints;
+using Core.Messaging;
 using KurrentDB.Client;
 using Microsoft.Extensions.Logging;
 
@@ -9,7 +10,7 @@ namespace Core.KurrentDB.Subscriptions.Batch;
 public record BatchProcessingOptions(
     string SubscriptionId,
     bool IgnoreDeserializationErrors,
-    IEventBatchHandler[] BatchHandlers
+    IMessageProcessor[] Processors
 );
 
 public class EventsBatchProcessor(
@@ -25,8 +26,15 @@ public class EventsBatchProcessor(
     {
         var events = TryDeserializeEvents(resolvedEvents, options.IgnoreDeserializationErrors);
 
-        foreach (var batchHandler in options.BatchHandlers)
-            await batchHandler.Handle(events, ct).ConfigureAwait(false);
+        foreach (var processor in options.Processors)
+        {
+            var handled = events.Where(@event => processor.CanHandle(@event.Message.GetType())).ToArray();
+            if (handled.Length == 0)
+                continue;
+
+            await MessageContext.ProcessBatch(processor.Kind, processor.Name, handled,
+                () => processor.Handle(handled, ct)).ConfigureAwait(false);
+        }
     }
 
     private IMessageEnvelope[] TryDeserializeEvents(

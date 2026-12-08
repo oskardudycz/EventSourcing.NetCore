@@ -1,15 +1,14 @@
-using Core.Events;
 using Core.Extensions;
 using Core.KurrentDB.Subscriptions.Batch;
 using Core.KurrentDB.Subscriptions.Checkpoints;
 using Core.KurrentDB.Subscriptions.Filtering;
+using Core.Messaging;
 using Grpc.Core;
 using KurrentDB.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Polly;
 using Polly.Wrap;
-
 using static Core.KurrentDB.Subscriptions.Checkpoints.ISubscriptionCheckpointRepository;
 
 namespace Core.KurrentDB.Subscriptions;
@@ -50,7 +49,7 @@ public class KurrentDBSubscriptionToAll(
 
     public KurrentDBSubscriptionToAllOptions Options { get; set; } = null!;
 
-    public Func<IServiceProvider, IEventBatchHandler[]> GetHandlers { get; set; } = null!;
+    public Func<IServiceProvider, IMessageProcessor[]> GetProcessors { get; set; } = null!;
 
     public ProcessingStatus Status = ProcessingStatus.NotStarted;
 
@@ -106,7 +105,7 @@ public class KurrentDBSubscriptionToAll(
                 new BatchProcessingOptions(
                     batch.SubscriptionId,
                     Options.IgnoreDeserializationErrors,
-                    GetHandlers(scope.ServiceProvider)
+                    GetProcessors(scope.ServiceProvider)
                 ),
                 ct
             ).ConfigureAwait(false);

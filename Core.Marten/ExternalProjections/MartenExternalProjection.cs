@@ -1,4 +1,5 @@
 using Core.Events;
+using Core.Messaging;
 using Core.Projections;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,31 +8,47 @@ using Npgsql;
 
 namespace Core.Marten.ExternalProjections;
 
-public class MartenExternalProjection<TEvent, TView>(
+public class MartenExternalProjection<TView>(
     IDocumentSession session,
-    ILogger<MartenExternalProjection<TEvent, TView>> logger,
-    Func<TEvent, Guid> getId
-): IEventHandler<MessageEnvelope<TEvent>>
-    where TView : IVersionedProjection
-    where TEvent : notnull
+    MartenExternalProjectionIds<TView> ids,
+    ILogger<MartenExternalProjection<TView>> logger
+): IMessageProcessor
+    where TView : class, IVersionedProjection
 {
-    public async Task Handle(MessageEnvelope<TEvent> eventEnvelope, CancellationToken ct)
+    public string Kind => "projection";
+
+    public string Name => MessageProcessor.NameOf(GetType());
+
+    public bool CanHandle(Type messageType) => ids.Handles(messageType);
+
+    public async Task Handle(IMessageEnvelope[] messages, CancellationToken ct)
     {
-        var (@event, eventMetadata) = eventEnvelope;
+        var views = new Dictionary<Guid, TView>();
 
-        var entity = await session.LoadAsync<TView>(getId(@event), ct).ConfigureAwait(false) ??
-                     (TView)Activator.CreateInstance(typeof(TView), true)!;
+        foreach (var envelope in messages)
+        {
+            using var applying = MessageContext.Applying(Kind, Name, envelope);
 
-        var eventLogPosition = eventMetadata.Stream().LogPosition;
+            var id = ids.Of(envelope.Message);
 
-        if (entity.LastProcessedPosition >= eventLogPosition)
-            return;
+            if (!views.TryGetValue(id, out var view))
+            {
+                view = await session.LoadAsync<TView>(id, ct).ConfigureAwait(false) ??
+                       (TView)Activator.CreateInstance(typeof(TView), true)!;
+                views.Add(id, view);
+            }
 
-        entity.Apply(@event);
+            var eventLogPosition = envelope.Metadata.Stream().LogPosition;
 
-        entity.LastProcessedPosition = eventLogPosition;
+            if (view.LastProcessedPosition >= eventLogPosition)
+                continue;
 
-        session.Store(entity);
+            view.Apply(envelope.Message);
+
+            view.LastProcessedPosition = eventLogPosition;
+
+            session.Store(view);
+        }
 
         try
         {
@@ -43,6 +60,18 @@ public class MartenExternalProjection<TEvent, TView>(
             logger.LogWarning(martenException, "{ViewType} already exists. Ignoring", typeof(TView).Name);
         }
     }
+}
+
+public class MartenExternalProjectionIds<TView>
+{
+    private readonly Dictionary<Type, Func<object, Guid>> ids = new();
+
+    public void Add<TEvent>(Func<TEvent, Guid> getId) where TEvent : notnull =>
+        ids.Add(typeof(TEvent), @event => getId((TEvent)@event));
+
+    public bool Handles(Type messageType) => ids.ContainsKey(messageType);
+
+    public Guid Of(object message) => ids[message.GetType()](message);
 }
 
 public class MartenCheckpoint
@@ -61,14 +90,20 @@ public static class MartenExternalProjectionConfig
         where TView : class, IVersionedProjection
         where TEvent : notnull
     {
-        services
-            .AddTransient<IEventHandler<MessageEnvelope<TEvent>>>(sp =>
-            {
-                var session = sp.GetRequiredService<IDocumentSession>();
-                var logger = sp.GetRequiredService<ILogger<MartenExternalProjection<TEvent, TView>>>();
+        var ids = services
+            .Select(service => service.ImplementationInstance)
+            .OfType<MartenExternalProjectionIds<TView>>()
+            .SingleOrDefault();
 
-                return new MartenExternalProjection<TEvent, TView>(session, logger, getId);
-            });
+        if (ids == null)
+        {
+            ids = new MartenExternalProjectionIds<TView>();
+            services
+                .AddSingleton(ids)
+                .AddScoped<IMessageProcessor, MartenExternalProjection<TView>>();
+        }
+
+        ids.Add(getId);
 
         return services;
     }

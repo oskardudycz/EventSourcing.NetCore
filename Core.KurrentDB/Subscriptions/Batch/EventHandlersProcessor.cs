@@ -4,11 +4,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Core.KurrentDB.Subscriptions.Batch;
 
-public class MessageProcessorBatchHandler(IServiceScopeFactory scopeFactory): IEventBatchHandler
+public class EventHandlersProcessor(IServiceScopeFactory scopeFactory): IMessageProcessor
 {
-    public async Task Handle(IMessageEnvelope[] envelopes, CancellationToken ct)
+    public bool CanHandle(Type messageType) => true;
+
+    public async Task Handle(IMessageEnvelope[] messages, CancellationToken ct)
     {
-        foreach (var envelope in envelopes)
+        foreach (var envelope in messages)
         {
             await MessageContext.Handle($"handle {envelope.Message.GetType().Name}", envelope.Metadata, async () =>
             {

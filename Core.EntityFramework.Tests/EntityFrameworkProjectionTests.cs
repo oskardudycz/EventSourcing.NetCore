@@ -1,6 +1,9 @@
+using System.Diagnostics;
 using Core.EntityFramework.Projections;
 using Core.EntityFramework.Tests.Fixtures;
 using Core.Events;
+using Core.OpenTelemetry;
+using Core.Testing.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit;
@@ -89,6 +92,39 @@ public class EntityFrameworkProjectionTests(EfCorePostgresContainerFixture<TestD
         var savedEntity = await context.ShoppingCarts.Where(e => e.Id == cartId).FirstOrDefaultAsync(cancellationToken: TestContext.Current.CancellationToken);
         savedEntity.ShouldNotBeNull();
         savedEntity.ShouldBeEquivalentTo(new ShoppingCart { Id = cartId, ClientId = clientId, ProductCount = 10 });
+    }
+
+    [Fact]
+    public async Task EachAppliedMessageHasASpanInItsOwnTraceLinkedToTheBatch()
+    {
+        using var finishedSpans = new FinishedSpans();
+        var projection = new ShoppingCartProjection { DbContext = context };
+        var cartId = Guid.CreateVersion7();
+
+        var opened = InRequest(() => MessageEnvelope.From(new Opened(cartId, Guid.CreateVersion7())));
+        var added = InRequest(() => MessageEnvelope.From(new ProductItemAdded(cartId, 2)));
+
+        ActivityContext batch;
+        using (var batchSpan = ActivitySourceProvider.Instance.StartActivity("batch")!)
+        {
+            batch = batchSpan.Context;
+            await projection.Handle([opened, added], CancellationToken.None);
+        }
+
+        foreach (var envelope in new IMessageEnvelope[] { opened, added })
+        {
+            var created = envelope.Metadata.PropagationContext!.Value.ActivityContext;
+            var applied = finishedSpans.All.Single(span =>
+                span.DisplayName == "project ShoppingCartProjection" && span.ParentSpanId == created.SpanId);
+            applied.TraceId.ShouldBe(created.TraceId);
+            applied.Links.Select(link => link.Context.SpanId).ShouldBe([batch.SpanId]);
+        }
+    }
+
+    private static IMessageEnvelope InRequest(Func<IMessageEnvelope> create)
+    {
+        using var _ = ActivitySourceProvider.Instance.StartActivity("request");
+        return create();
     }
 
     [Fact]
