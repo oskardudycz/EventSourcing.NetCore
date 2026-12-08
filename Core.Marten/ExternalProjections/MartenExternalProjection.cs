@@ -38,7 +38,7 @@ public class MartenExternalProjection<TView>(
                 views.Add(id, view);
             }
 
-            var eventLogPosition = envelope.Metadata.Stream().LogPosition;
+            var eventLogPosition = envelope.Metadata.LogPosition!.Value;
 
             if (view.LastProcessedPosition >= eventLogPosition)
                 continue;

@@ -10,12 +10,16 @@ public static class KafkaTopics
 
     public static async Task Declare(Handle client, IEnumerable<string> topics)
     {
+        var names = topics.Distinct().ToList();
+        if (names.Count == 0)
+            return;
+
         using var admin = new DependentAdminClientBuilder(client).Build();
 
         try
         {
             await admin.CreateTopicsAsync(
-                topics.Distinct().Select(topic =>
+                names.Select(topic =>
                     new TopicSpecification { Name = topic, NumPartitions = Partitions, ReplicationFactor = Replicas }
                 )
             ).ConfigureAwait(false);

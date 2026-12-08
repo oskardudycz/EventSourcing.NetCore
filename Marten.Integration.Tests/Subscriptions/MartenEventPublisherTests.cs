@@ -15,7 +15,7 @@ public class MartenEventPublisherTests(PostgresContainerFixture postgres): Store
     public record CartConfirmed(string CartId);
 
     [Fact]
-    public async Task ASavedEventReachesAHandlerWithItsStreamSource()
+    public async Task ASavedEventReachesAHandlerWithItsStreamAndPositions()
     {
         await StartApp(services => services.AddEventHandler<MessageEnvelope<ProductAdded>>(Messages.Catch));
 
@@ -27,8 +27,9 @@ public class MartenEventPublisherTests(PostgresContainerFixture postgres): Store
         var envelope = Messages.Published.ShouldHaveSingleItem().ShouldBeOfType<MessageEnvelope<ProductAdded>>();
         envelope.Message.ShouldBe(new ProductAdded("cart-1", "product-1"));
         envelope.Metadata.MessageId.ShouldBe(saved.Id.ToString());
-        envelope.Metadata.Source.ShouldBe(
-            new MessageSource.InStream(streamId, 1, (ulong)saved.Sequence, saved.Timestamp));
+        envelope.Metadata.StreamId.ShouldBe(streamId);
+        envelope.Metadata.StreamPosition.ShouldBe(1UL);
+        envelope.Metadata.LogPosition.ShouldBe((ulong)saved.Sequence);
     }
 
     [Fact]

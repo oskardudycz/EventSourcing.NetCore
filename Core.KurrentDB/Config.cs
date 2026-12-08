@@ -1,6 +1,5 @@
 using Core.BackgroundWorkers;
 using Core.Configuration;
-using Core.Events;
 using Core.Extensions;
 using Core.KurrentDB.Serialization;
 using Core.KurrentDB.Subscriptions;
@@ -46,7 +45,7 @@ public static class KurrentDBConfigExtensions
     )
     {
         services.AllowResolvingKeyedServicesAsDictionary();
-        services.TryAddSingleton(sp => new EventTypeMapper(sp.GetServices<MessageMapping>()));
+        services.TryAddSingleton(sp => new MessageTypeMapper(sp.GetServices<MessageMapping>()));
         services.TryAddSingleton<MessageSerializer>();
         services
             .AddSingleton(new MessageMapping().Register<CheckpointStored>(typeof(CheckpointStored).FullName!))

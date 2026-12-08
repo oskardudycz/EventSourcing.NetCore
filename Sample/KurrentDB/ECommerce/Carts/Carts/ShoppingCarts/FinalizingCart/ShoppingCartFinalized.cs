@@ -12,7 +12,7 @@ public record ShoppingCartFinalized(
     IReadOnlyList<PricedProductItem> ProductItems,
     decimal TotalPrice,
     DateTime FinalizedAt
-): IExternalEvent
+)
 {
     public static ShoppingCartFinalized Create(Guid cartId, Guid clientId, IReadOnlyList<PricedProductItem> productItems, decimal totalPrice, DateTime finalizedAt) =>
         new(cartId, clientId, productItems, totalPrice, finalizedAt);

@@ -15,6 +15,8 @@ var ordersDb = postgres.AddDatabase("orders");
 
 var paymentsDB = postgres.AddDatabase("payments");
 
+var shipmentsDb = postgres.AddDatabase("shipments");
+
 var kafka = builder.AddKafka("kafka")
     .WithDataVolume()
     .WithHealthCheck()
@@ -36,13 +38,21 @@ var payments = builder.AddProject<Projects.Payments_Api>("paymentsapi")
     .WaitFor(paymentsDB)
     .WaitFor(kafka);
 
+var shipments = builder.AddProject<Projects.Shipments_Api>("api-shipments")
+    .WithReference(shipmentsDb, "ShipmentsDatabase")
+    .WithReference(kafka)
+    .WaitFor(shipmentsDb)
+    .WaitFor(kafka);
+
 var orders = builder.AddProject<Projects.Orders_Api>("api-orders")
     //.WithEnvironment("kafka_topics", "['Carts', 'Payments', 'Shipments']")
     .WithReference(ordersDb)
     .WithReference(kafka)
     .WithReference(payments)
+    .WithReference(shipments)
     .WaitFor(ordersDb)
-    .WaitFor(kafka);
-//.WaitForCompletion(payments);
+    .WaitFor(kafka)
+    .WaitFor(payments)
+    .WaitFor(shipments);
 
 builder.Build().Run();

@@ -8,16 +8,13 @@ public record MessageMetadata(
     string CausationId,
     string? CustomerId,
     PropagationContext? PropagationContext,
-    MessageSource Source
+    string? StreamId = null,
+    ulong? StreamPosition = null,
+    ulong? LogPosition = null
 )
 {
-    public static MessageMetadata Of(MessageValues values, MessageSource source) =>
-        new(values.MessageId, values.CorrelationId, values.CausationId, values.CustomerId, values.PropagationContext,
-            source);
-
-    public MessageSource.InStream Stream() =>
-        Source as MessageSource.InStream
-        ?? throw new InvalidOperationException($"Message '{MessageId}' came from {Source}, not from a stream");
+    public static MessageMetadata Of(MessageValues values) =>
+        new(values.MessageId, values.CorrelationId, values.CausationId, values.CustomerId, values.PropagationContext);
 }
 
 public interface IMessageEnvelope
@@ -44,5 +41,5 @@ public static class MessageEnvelope
     }
 
     public static MessageEnvelope<T> From<T>(T message) where T : notnull =>
-        new(message, MessageMetadata.Of(MessageContext.Inherit(), new MessageSource.Unrouted()));
+        new(message, MessageMetadata.Of(MessageContext.Inherit()));
 }

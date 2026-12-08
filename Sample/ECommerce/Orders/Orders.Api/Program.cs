@@ -1,9 +1,9 @@
 using Bielu.AspNetCore.AsyncApi.Extensions;
-using Confluent.Kafka;
 using Core;
 using Core.Configuration;
 using Core.Exceptions;
 using Core.Kafka;
+using Core.Messaging;
 using Core.OpenTelemetry;
 using Core.Scheduling;
 using Core.WebApi.Middlewares.ExceptionHandling;
@@ -14,15 +14,6 @@ using Orders;
 using Orders.Api.CustomerOrders;
 
 var builder = WebApplication.CreateBuilder(args);
-
-builder.AddKafkaConsumer<string, string>("kafka", settings =>
-{
-    settings.Config.GroupId = "Orders";
-    settings.Config.AutoOffsetReset = AutoOffsetReset.Earliest;
-    settings.Config.EnableAutoCommit = false;
-});
-
-builder.AddKafkaProducer<string, string>("kafka");
 
 builder
     .AddServiceDefaults()
@@ -48,7 +39,6 @@ builder
             ["orders-shopping_carts-external"] = "Bound to `shopping_carts-external` with `#`."
         }
     )
-    .AddKafkaProducerAndConsumer()
     .AddCoreServices()
     .AddDefaultExceptionHandler(
         (exception, _) => exception switch
@@ -58,6 +48,8 @@ builder
             _ => null
         })
     .AddOrdersModule(builder.Configuration)
+    .AddKafkaMessageBus(builder.Configuration)
+    .AddMessageBus(builder.Configuration)
     .AddOptimisticConcurrencyMiddleware()
     .AddOpenTelemetry("Orders", OpenTelemetryOptions.Build(options =>
         options

@@ -1,12 +1,10 @@
-using Core.Events;
-
 namespace MeetingsManagement.Meetings.CreatingMeeting;
 
 public record MeetingCreated(
     Guid MeetingId,
     string Name,
     DateTime Created
-): IExternalEvent
+)
 {
     public static MeetingCreated Create(Guid meetingId, string name, DateTime created)
     {

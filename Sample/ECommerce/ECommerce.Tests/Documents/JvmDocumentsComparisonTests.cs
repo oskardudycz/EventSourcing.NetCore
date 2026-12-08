@@ -6,8 +6,13 @@ using static Ogooreck.API.ApiSpecification;
 
 namespace ECommerce.Tests.Documents;
 
-public class JvmDocumentsComparisonTests(CartsApi carts, OrdersApi orders, PaymentsApi payments, ShipmentsApi shipments)
+public class JvmDocumentsComparisonTests(ECommerceApps apps)
 {
+    private readonly CartsApi carts = apps.Carts;
+    private readonly OrdersApi orders = apps.Orders;
+    private readonly PaymentsApi payments = apps.Payments;
+    private readonly ShipmentsApi shipments = apps.Shipments;
+
     [Fact]
     public Task PaymentsAsyncApiDocumentMatchesTheJvmDocument() =>
         payments.Given()

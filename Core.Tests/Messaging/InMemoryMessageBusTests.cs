@@ -15,7 +15,7 @@ public class InMemoryMessageBusTests: MessageBusTests
     [Fact]
     public async Task SendingACommandWithoutARouteFailsNamingItsType()
     {
-        var commandBus = (ICommandBus)NewBus([], [new MessageChannel(Orders)], [OrdersQueue()], _ => { });
+        var commandBus = (ICommandBus)await NewBus([], [new MessageChannel(Orders)], [OrdersQueue()], _ => { });
 
         var exception = await Should.ThrowAsync<InvalidOperationException>(() =>
             commandBus.Send(new ConfirmOrder("order-1"), CancellationToken.None));
@@ -24,9 +24,27 @@ public class InMemoryMessageBusTests: MessageBusTests
     }
 
     [Fact]
+    public async Task AFailingHandlerFailsThePublishWithoutARetry()
+    {
+        var calls = 0;
+        var bus = await OrdersBus(services => services
+            .Subscribe<OrderPlaced>(Orders, (_, _) =>
+            {
+                calls++;
+                throw new InvalidOperationException("Handler failed");
+            }));
+
+        var exception = await Should.ThrowAsync<InvalidOperationException>(() =>
+            bus.Publish([new OrderPlaced("order-1")], CancellationToken.None));
+
+        exception.Message.ShouldBe("Handler failed");
+        calls.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task DeliversMessagesInTheOrderTheyWereGiven()
     {
-        var bus = OrdersBus(services => services
+        var bus = await OrdersBus(services => services
             .Subscribe<OrderPlaced>(Orders, Messages.Catch)
             .Subscribe<ConfirmOrder>(Orders, Messages.Catch));
 
@@ -39,7 +57,7 @@ public class InMemoryMessageBusTests: MessageBusTests
     public async Task DeliversDepthFirstSoNestedPublishCompletesBeforeSubscriberReturns()
     {
         IMessageBus? bus = null;
-        bus = OrdersBus(services => services
+        bus = await OrdersBus(services => services
             .Subscribe<OrderPlaced>(Orders, async (message, ct) =>
             {
                 await Messages.Catch(new Handled("placed:start", message), ct);

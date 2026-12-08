@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace MeetingsManagement.Api.Controllers;
 
 [Route("api/[controller]")]
-public class MeetingsController(ICommandBus commandBus, IQueryBus queryBus): Controller
+public class MeetingsController(IQueryBus queryBus): Controller
 {
     [HttpGet("{id}")]
     public async Task<MeetingView> Get(Guid id)
@@ -24,18 +24,26 @@ public class MeetingsController(ICommandBus commandBus, IQueryBus queryBus): Con
     }
 
     [HttpPost]
-    public async Task<IActionResult> Post([FromBody] CreateMeeting command)
+    public async Task<IActionResult> Post(
+        [FromBody] CreateMeeting command,
+        [FromServices] ICommandHandler<CreateMeeting> handle,
+        CancellationToken ct
+    )
     {
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Created($"/api/Meetings/{command.Id}", command.Id);
     }
 
     [HttpPost("{id}/schedule")]
-    public async Task<IActionResult> Post(Guid id, [FromBody] DateRange occurs)
+    public async Task<IActionResult> Post(
+        Guid id,
+        [FromBody] DateRange occurs,
+        [FromServices] ICommandHandler<ScheduleMeeting> handle,
+        CancellationToken ct
+    )
     {
-        var command = new ScheduleMeeting(id, occurs);
-        await commandBus.Send(command);
+        await handle.Handle(new ScheduleMeeting(id, occurs), ct);
 
         return Ok();
     }

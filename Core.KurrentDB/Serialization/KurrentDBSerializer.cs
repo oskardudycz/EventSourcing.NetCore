@@ -40,12 +40,9 @@ public class KurrentDBSerializer(MessageSerializer serializer)
             metadata.GetValueOrDefault(MessageContext.CustomerId),
             TelemetryPropagator.Extract(metadata, static (values, key) =>
                 values.TryGetValue(key, out var value) && value != null ? [value] : []),
-            new MessageSource.InStream(
-                recorded.EventStreamId,
-                recorded.EventNumber.ToUInt64(),
-                recorded.Position.CommitPosition,
-                recorded.Created
-            )
+            recorded.EventStreamId,
+            recorded.EventNumber.ToUInt64(),
+            recorded.Position.CommitPosition
         ));
     }
 

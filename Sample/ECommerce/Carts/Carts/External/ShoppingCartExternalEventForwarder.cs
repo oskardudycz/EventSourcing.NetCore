@@ -1,9 +1,10 @@
 using Carts.Messaging;
+using Core.Messaging;
 using JasperFx.Events;
 
 namespace Carts.External;
 
-public class ShoppingCartExternalEventForwarder(MessageBus messageBus)
+public class ShoppingCartExternalEventForwarder(IMessageBus messageBus)
 {
     public async Task Handle(
         IEvent<ShoppingCartEvent.ShoppingCartCheckedOut> @event,

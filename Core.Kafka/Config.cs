@@ -1,53 +1,37 @@
-using Core.BackgroundWorkers;
-using Core.Events;
-using Core.Events.External;
-using Core.Kafka.Consumers;
-using Core.Kafka.Producers;
-using Core.OpenTelemetry;
+using Confluent.Kafka;
+using Core.Kafka.Messaging;
+using Core.Messaging;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging;
 
 namespace Core.Kafka;
 
 public static class Config
 {
-    public static IServiceCollection AddKafkaProducer(this IServiceCollection services)
-    {
-        //using TryAdd to support mocking, without that it won't be possible to override in tests
-        services.TryAddSingleton<KafkaProducer>();
-        services.TryAddSingleton<IExternalEventProducer>(sp => sp.GetRequiredService<KafkaProducer>());
-        services.AddSingleton<IEventBus>(sp =>
-            new EventBusDecoratorWithExternalProducer(sp.GetRequiredService<EventBus>(),
-                sp.GetRequiredService<IExternalEventProducer>()));
-        return services;
-    }
+    public static IServiceCollection AddKafkaMessageBus(this IServiceCollection services, IConfiguration configuration) =>
+        services.AddMessageTransport<KafkaMessageBus>("kafka", transport =>
+        {
+            var options = KafkaMessageBusOptions.From(configuration);
+            var subscribed = transport.Select(service => service.ImplementationInstance)
+                .OfType<MessageSubscription>()
+                .Select(subscription => subscription.Queue)
+                .ToHashSet();
+            var groups = transport.Select(service => service.ImplementationInstance)
+                .OfType<MessageQueue>()
+                .Where(queue => subscribed.Contains(queue.Name))
+                .ToList();
 
-    public static IServiceCollection AddKafkaConsumer(this IServiceCollection services)
-    {
-        //using TryAdd to support mocking, without that it won't be possible to override in tests
-        services.TryAddSingleton<IExternalEventConsumer, KafkaConsumer>();
-
-        return services.AddHostedService(serviceProvider =>
-            {
-                var logger =
-                    serviceProvider.GetRequiredService<ILogger<BackgroundWorker>>();
-
-                var consumer =
-                    serviceProvider.GetRequiredService<IExternalEventConsumer>();
-
-                TelemetryPropagator.UseDefaultCompositeTextMapPropagator();
-
-                return new BackgroundWorker(
-                    logger,
-                    consumer.StartAsync
-                );
-            }
-        );
-    }
-
-    public static IServiceCollection AddKafkaProducerAndConsumer(this IServiceCollection services) =>
-        services
-            .AddKafkaProducer()
-            .AddKafkaConsumer();
+            transport.TryAddSingleton(sp => new MessageTypeMapper(sp.GetServices<MessageMapping>()));
+            transport.TryAddSingleton(sp => new MessageSerializer(sp.GetRequiredService<MessageTypeMapper>()));
+            transport
+                .AddSingleton(options)
+                .AddSingleton(new KafkaConsumerGroups(groups))
+                .AddSingleton<IProducer<string, byte[]>>(_ =>
+                    new ProducerBuilder<string, byte[]>(options.ProducerConfig()).Build());
+            foreach (var group in groups)
+                transport.AddSingleton<IConsumer<string, byte[]>>(_ =>
+                    new ConsumerBuilder<string, byte[]>(options.ConsumerConfig(group.Name)).Build());
+            transport.AddHostedService(sp => sp.GetRequiredService<KafkaMessageBus>());
+        });
 }

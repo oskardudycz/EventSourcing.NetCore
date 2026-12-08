@@ -88,7 +88,9 @@ public class MartenEventPublisher(
             @event.CausationId ?? @event.CorrelationId ?? @event.Id.ToString(),
             @event.Headers?.GetValueOrDefault(MessageContext.CustomerId)?.ToString(),
             TelemetryPropagator.Extract(@event.Headers, ExtractTraceContextFromMessageMetadata),
-            new MessageSource.InStream(@event.StreamKey!, (ulong)@event.Version, (ulong)@event.Sequence, @event.Timestamp)
+            @event.StreamKey!,
+            (ulong)@event.Version,
+            (ulong)@event.Sequence
         );
 
         await MessageContext.Handle($"handle {eventType.Name}", metadata, async () =>

@@ -64,7 +64,7 @@ public class InMemoryMessageBusValuesTests: IDisposable
     public async Task AHandledEventWithoutStoredCorrelationGivesTheSamePublishedIdsOnRedelivery()
     {
         var legacyEvent = new MessageMetadata(
-            "m-1", "m-1", "m-1", null, null, new MessageSource.InStream("Stream-1", 0, 0, DateTimeOffset.UnixEpoch));
+            "m-1", "m-1", "m-1", null, null);
 
         for (var delivery = 0; delivery < 2; delivery++)
             await MessageContext.Handle(
@@ -82,7 +82,7 @@ public class InMemoryMessageBusValuesTests: IDisposable
     public async Task AContinuingScopeWithoutAHandledMessageGivesRandomPublishedIds()
     {
         var lastEvent = new MessageMetadata(
-            "m-1", "c-1", "c-1", null, null, new MessageSource.InStream("Stream-1", 0, 0, DateTimeOffset.UnixEpoch));
+            "m-1", "c-1", "c-1", null, null);
 
         for (var attempt = 0; attempt < 2; attempt++)
             using (MessageContext.Continuing("continue", lastEvent))
@@ -111,8 +111,7 @@ public class InMemoryMessageBusValuesTests: IDisposable
             "c-1",
             "c-1",
             "customer-1",
-            null,
-            new MessageSource.InStream("Stream-1", 0, 0, DateTimeOffset.UnixEpoch)
+            null
         );
 
         using (MessageContext.Continuing("continue", lastEvent))

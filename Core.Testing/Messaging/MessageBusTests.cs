@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Core.Testing.Messaging;
 
-public abstract class MessageBusTests: IDisposable
+public abstract class MessageBusTests: IAsyncDisposable
 {
     private const string Key = "ecommerce.order.1";
 
@@ -31,10 +31,17 @@ public abstract class MessageBusTests: IDisposable
     protected MessageQueue OrdersQueue() =>
         new(Orders, Orders, "#");
 
-    protected IMessageBus OrdersBus(Action<IServiceCollection> subscribe) =>
+    protected static MessageMapping Mapping() =>
+        new MessageMapping()
+            .Trust(typeof(MessageBusTests).Namespace!)
+            .Register<OrderPlaced>("test.OrderPlaced")
+            .Register<ConfirmOrder>("test.ConfirmOrder")
+            .Register<OrderCanceled>("test.OrderCanceled");
+
+    protected Task<IMessageBus> OrdersBus(Action<IServiceCollection> subscribe) =>
         NewBus([OrdersRoutes()], [new MessageChannel(Orders)], [OrdersQueue()], subscribe);
 
-    protected IMessageBus NewBus(
+    protected Task<IMessageBus> NewBus(
         MessageRoutes[] routes,
         MessageChannel[] channels,
         MessageQueue[] queues,
@@ -42,6 +49,7 @@ public abstract class MessageBusTests: IDisposable
     )
     {
         var services = new ServiceCollection();
+        services.AddLogging().AddSingleton(Mapping());
         foreach (var route in routes)
             services.AddSingleton(route);
         foreach (var channel in channels)
@@ -51,18 +59,29 @@ public abstract class MessageBusTests: IDisposable
         subscribe(services);
         AddBus(services);
 
+        return Build(services);
+    }
+
+    protected virtual Task<IMessageBus> Build(ServiceCollection services)
+    {
         var provider = services.BuildServiceProvider();
         providers.Add(provider);
 
-        return provider.GetRequiredService<IMessageBus>();
+        return Task.FromResult(provider.GetRequiredService<IMessageBus>());
     }
+
+    protected virtual Task Step(IMessageBus bus, Func<CancellationToken, Task> action) =>
+        action(CancellationToken.None);
+
+    protected Task Publish(IMessageBus bus, params object[] messages) =>
+        Step(bus, ct => bus.Publish(messages, ct));
 
     [Fact]
     public async Task ConsumerOpensAStepSpanNamedAfterTheMessageType()
     {
-        var bus = OrdersBus(services => services.Subscribe<OrderPlaced>(Orders, Messages.Catch));
+        var bus = await OrdersBus(services => services.Subscribe<OrderPlaced>(Orders, Messages.Catch)).ConfigureAwait(false);
 
-        await bus.Publish([new OrderPlaced("order-1")], CancellationToken.None).ConfigureAwait(false);
+        await Publish(bus, new OrderPlaced("order-1")).ConfigureAwait(false);
 
         FinishedSpans.All.Select(span => span.DisplayName).ShouldContain("handle OrderPlaced");
     }
@@ -71,13 +90,13 @@ public abstract class MessageBusTests: IDisposable
     public async Task TheStepSpanCarriesTheMessageIdAndTheProcessItBelongsTo()
     {
         var handlerSpanIds = new ConcurrentQueue<ActivitySpanId?>();
-        var bus = OrdersBus(services => services.Subscribe<OrderPlaced>(Orders, (_, _) =>
+        var bus = await OrdersBus(services => services.Subscribe<OrderPlaced>(Orders, (_, _) =>
         {
             handlerSpanIds.Enqueue(Activity.Current?.SpanId);
             return Task.CompletedTask;
-        }));
+        })).ConfigureAwait(false);
 
-        await bus.Publish([new OrderPlaced("order-1")], CancellationToken.None).ConfigureAwait(false);
+        await Publish(bus, new OrderPlaced("order-1")).ConfigureAwait(false);
 
         var span = FinishedSpans.All.Where(span => handlerSpanIds.Contains(span.SpanId)).ShouldHaveSingleItem();
         var messageId = span.GetTagItem("messaging.message.id") as string;
@@ -97,41 +116,43 @@ public abstract class MessageBusTests: IDisposable
             handled.Enqueue($"{name}: {message.GetType().Name}");
             return Task.CompletedTask;
         };
-        var bus = OrdersBus(services => services
+        var bus = await OrdersBus(services => services
             .Subscribe<OrderPlaced>(Orders, Handler("placed orders"))
             .Subscribe<OrderPlaced>(Orders, Handler("all orders"))
-            .Subscribe<OrderCanceled>(Orders, Handler("all orders")));
+            .Subscribe<OrderCanceled>(Orders, Handler("all orders"))).ConfigureAwait(false);
 
-        await bus.Publish([new OrderPlaced("order-1"), new OrderCanceled("order-1")], CancellationToken.None).ConfigureAwait(false);
+        await Publish(bus, new OrderPlaced("order-1"), new OrderCanceled("order-1")).ConfigureAwait(false);
 
         handled.ShouldBe(["placed orders: OrderPlaced", "all orders: OrderPlaced", "all orders: OrderCanceled"]);
     }
 
     [Fact]
-    public async Task AHandlerGetsTheMessageWithItsIdAndTheQueueItCameFrom()
+    public async Task AHandlerGetsTheMessageWithItsIdAndNoStreamPosition()
     {
         var received = new ConcurrentQueue<MessageEnvelope<OrderPlaced>>();
-        var bus = OrdersBus(services => services
+        var bus = await OrdersBus(services => services
             .AddSingleton(received)
-            .Subscribe<OrderPlaced, OrderPlacedEnvelopeHandler>(Orders));
+            .Subscribe<OrderPlaced, OrderPlacedEnvelopeHandler>(Orders)).ConfigureAwait(false);
 
-        await bus.Publish([new OrderPlaced("order-1")], CancellationToken.None).ConfigureAwait(false);
+        await Publish(bus, new OrderPlaced("order-1")).ConfigureAwait(false);
 
         var envelope = received.ShouldHaveSingleItem();
         envelope.Message.ShouldBe(new OrderPlaced("order-1"));
         envelope.Metadata.MessageId.ShouldNotBeNullOrWhiteSpace();
         envelope.Metadata.CausationId.ShouldBe(envelope.Metadata.CorrelationId);
-        envelope.Metadata.Source.ShouldBe(new MessageSource.InQueue(Orders));
+        envelope.Metadata.StreamId.ShouldBeNull();
+        envelope.Metadata.StreamPosition.ShouldBeNull();
+        envelope.Metadata.LogPosition.ShouldBeNull();
     }
 
     [Fact]
     public async Task DeliversToAllSubscribersOfTheTypeInRegistrationOrder()
     {
-        var bus = OrdersBus(services => services
+        var bus = await OrdersBus(services => services
             .Subscribe<OrderPlaced>(Orders, (message, ct) => Messages.Catch(new Handled("first", message), ct))
-            .Subscribe<OrderPlaced>(Orders, (message, ct) => Messages.Catch(new Handled("second", message), ct)));
+            .Subscribe<OrderPlaced>(Orders, (message, ct) => Messages.Catch(new Handled("second", message), ct))).ConfigureAwait(false);
 
-        await bus.Publish([new OrderPlaced("order-1")], CancellationToken.None).ConfigureAwait(false);
+        await Publish(bus, new OrderPlaced("order-1")).ConfigureAwait(false);
 
         Messages.ShouldReceiveMessages(
             new Handled("first", new OrderPlaced("order-1")),
@@ -142,11 +163,11 @@ public abstract class MessageBusTests: IDisposable
     [Fact]
     public async Task CommandReachesTheQueueBoundToItsChannelOnce()
     {
-        var bus = OrdersBus(services => services
+        var bus = await OrdersBus(services => services
             .Subscribe<ConfirmOrder>(Orders, Messages.Catch)
-            .Subscribe<OrderPlaced>(Orders, Messages.Catch));
+            .Subscribe<OrderPlaced>(Orders, Messages.Catch)).ConfigureAwait(false);
 
-        await bus.Publish([new ConfirmOrder("order-1"), new OrderPlaced("order-1")], CancellationToken.None).ConfigureAwait(false);
+        await Publish(bus, new ConfirmOrder("order-1"), new OrderPlaced("order-1")).ConfigureAwait(false);
 
         Messages.ShouldReceiveMessages(new ConfirmOrder("order-1"), new OrderPlaced("order-1"));
     }
@@ -154,9 +175,9 @@ public abstract class MessageBusTests: IDisposable
     [Fact]
     public async Task MessageWithNoSubscriberInTheQueueIsSkippedAndTheNextOneIsHandled()
     {
-        var bus = OrdersBus(services => services.Subscribe<OrderPlaced>(Orders, Messages.Catch));
+        var bus = await OrdersBus(services => services.Subscribe<OrderPlaced>(Orders, Messages.Catch)).ConfigureAwait(false);
 
-        await bus.Publish([new ConfirmOrder("order-1"), new OrderPlaced("order-1")], CancellationToken.None).ConfigureAwait(false);
+        await Publish(bus, new ConfirmOrder("order-1"), new OrderPlaced("order-1")).ConfigureAwait(false);
 
         Messages.ShouldReceiveSingleMessage(new OrderPlaced("order-1"));
     }
@@ -165,11 +186,11 @@ public abstract class MessageBusTests: IDisposable
     public async Task DeliversByExactRuntimeTypeNotByAssignability()
     {
         var supertypeSubscriber = new MessageCatcher();
-        var bus = OrdersBus(services => services
+        var bus = await OrdersBus(services => services
             .Subscribe<IOrderMessage>(Orders, supertypeSubscriber.Catch)
-            .Subscribe<OrderCanceled>(Orders, Messages.Catch));
+            .Subscribe<OrderCanceled>(Orders, Messages.Catch)).ConfigureAwait(false);
 
-        await bus.Publish([new OrderPlaced("order-1"), new OrderCanceled("order-1")], CancellationToken.None).ConfigureAwait(false);
+        await Publish(bus, new OrderPlaced("order-1"), new OrderCanceled("order-1")).ConfigureAwait(false);
 
         Messages.ShouldReceiveSingleMessage(new OrderCanceled("order-1"));
         supertypeSubscriber.ShouldNotReceiveAnyMessage();
@@ -181,16 +202,16 @@ public abstract class MessageBusTests: IDisposable
         var ownOrders = $"own-orders-{Id}";
         var billing = $"billing-{Id}";
         var billingMessages = new MessageCatcher();
-        var bus = NewBus(
+        var bus = await NewBus(
             [OrdersRoutes()],
             [new MessageChannel(Orders)],
             [new MessageQueue(ownOrders, Orders, "#"), new MessageQueue(billing, Orders, "#")],
             services => services
                 .Subscribe<OrderPlaced>(ownOrders, Messages.Catch)
                 .Subscribe<OrderPlaced>(billing, billingMessages.Catch)
-        );
+        ).ConfigureAwait(false);
 
-        await bus.Publish([new OrderPlaced("order-1")], CancellationToken.None).ConfigureAwait(false);
+        await Publish(bus, new OrderPlaced("order-1")).ConfigureAwait(false);
 
         Messages.ShouldReceiveSingleMessage(new OrderPlaced("order-1"));
         billingMessages.ShouldReceiveSingleMessage(new OrderPlaced("order-1"));
@@ -201,7 +222,7 @@ public abstract class MessageBusTests: IDisposable
     {
         var responses = $"responses-{Id}";
         var invoices = new MessageCatcher();
-        var bus = NewBus(
+        var bus = await NewBus(
             [new MessageRoutes().Route<OrderPlaced>(message => new RoutingTarget(responses, message.Id))],
             [new MessageChannel(responses)],
             [
@@ -211,12 +232,9 @@ public abstract class MessageBusTests: IDisposable
             services => services
                 .Subscribe<OrderPlaced>($"orders-responses-{Id}", Messages.Catch)
                 .Subscribe<OrderPlaced>($"invoices-responses-{Id}", invoices.Catch)
-        );
-
-        await bus.Publish(
-            [new OrderPlaced("ecommerce.order.1"), new OrderPlaced("ecommerce.invoice.7")],
-            CancellationToken.None
         ).ConfigureAwait(false);
+
+        await Publish(bus, new OrderPlaced("ecommerce.order.1"), new OrderPlaced("ecommerce.invoice.7")).ConfigureAwait(false);
 
         Messages.ShouldReceiveSingleMessage(new OrderPlaced("ecommerce.order.1"));
         invoices.ShouldReceiveSingleMessage(new OrderPlaced("ecommerce.invoice.7"));
@@ -227,7 +245,7 @@ public abstract class MessageBusTests: IDisposable
     {
         var responses = $"responses-{Id}";
         var hash = new MessageCatcher();
-        var bus = NewBus(
+        var bus = await NewBus(
             [new MessageRoutes().Route<OrderPlaced>(message => new RoutingTarget(responses, message.Id))],
             [new MessageChannel(responses)],
             [
@@ -237,12 +255,9 @@ public abstract class MessageBusTests: IDisposable
             services => services
                 .Subscribe<OrderPlaced>($"star-{Id}", Messages.Catch)
                 .Subscribe<OrderPlaced>($"hash-{Id}", hash.Catch)
-        );
-
-        await bus.Publish(
-            [new OrderPlaced("ecommerce"), new OrderPlaced("ecommerce.order"), new OrderPlaced("ecommerce.order.1")],
-            CancellationToken.None
         ).ConfigureAwait(false);
+
+        await Publish(bus, new OrderPlaced("ecommerce"), new OrderPlaced("ecommerce.order"), new OrderPlaced("ecommerce.order.1")).ConfigureAwait(false);
 
         Messages.ShouldReceiveSingleMessage(new OrderPlaced("ecommerce.order"));
         hash.Published.ShouldBe(
@@ -257,7 +272,7 @@ public abstract class MessageBusTests: IDisposable
         var ownOrders = $"own-orders-{Id}";
         var payments = $"payments-{Id}";
         var paymentsMessages = new MessageCatcher();
-        var bus = NewBus(
+        var bus = await NewBus(
             [
                 new MessageRoutes()
                     .RouteTarget<ConfirmOrder>(_ => payments)
@@ -269,9 +284,9 @@ public abstract class MessageBusTests: IDisposable
                 .Subscribe<OrderPlaced>(ownOrders, Messages.Catch)
                 .Subscribe<OrderPlaced>(payments, paymentsMessages.Catch)
                 .Subscribe<ConfirmOrder>(payments, paymentsMessages.Catch)
-        );
+        ).ConfigureAwait(false);
 
-        await bus.Publish([new OrderPlaced("order-1"), new ConfirmOrder("order-1")], CancellationToken.None).ConfigureAwait(false);
+        await Publish(bus, new OrderPlaced("order-1"), new ConfirmOrder("order-1")).ConfigureAwait(false);
 
         Messages.ShouldReceiveSingleMessage(new OrderPlaced("order-1"));
         paymentsMessages.ShouldReceiveSingleMessage(new ConfirmOrder("order-1"));
@@ -280,7 +295,7 @@ public abstract class MessageBusTests: IDisposable
     [Fact]
     public async Task PublishingAMessageWithoutARouteFailsNamingItsType()
     {
-        var bus = NewBus([], [new MessageChannel(Orders)], [OrdersQueue()], _ => { });
+        var bus = await NewBus([], [new MessageChannel(Orders)], [OrdersQueue()], _ => { }).ConfigureAwait(false);
 
         var exception = await Should.ThrowAsync<InvalidOperationException>(() =>
             bus.Publish([new OrderPlaced("order-1")], CancellationToken.None)).ConfigureAwait(false);
@@ -291,7 +306,7 @@ public abstract class MessageBusTests: IDisposable
     [Fact]
     public async Task PublishingToAChannelThatIsNotDeclaredFailsNamingTheChannel()
     {
-        var bus = NewBus([new MessageRoutes().RouteTarget<OrderPlaced>(_ => Orders)], [], [], _ => { });
+        var bus = await NewBus([new MessageRoutes().RouteTarget<OrderPlaced>(_ => Orders)], [], [], _ => { }).ConfigureAwait(false);
 
         var exception = await Should.ThrowAsync<InvalidOperationException>(() =>
             bus.Publish([new OrderPlaced("order-1")], CancellationToken.None)).ConfigureAwait(false);
@@ -305,7 +320,7 @@ public abstract class MessageBusTests: IDisposable
         var ownOrders = $"own-orders-{Id}";
         var commands = $"commands-{Id}";
         var commandMessages = new MessageCatcher();
-        var bus = NewBus(
+        var bus = await NewBus(
             [
                 new MessageRoutes().RouteTarget<OrderPlaced>(_ => Orders),
                 new MessageRoutes().RouteTarget<ConfirmOrder>(_ => commands)
@@ -315,18 +330,18 @@ public abstract class MessageBusTests: IDisposable
             services => services
                 .Subscribe<OrderPlaced>(ownOrders, Messages.Catch)
                 .Subscribe<ConfirmOrder>(commands, commandMessages.Catch)
-        );
+        ).ConfigureAwait(false);
 
-        await bus.Publish([new OrderPlaced("order-1"), new ConfirmOrder("order-1")], CancellationToken.None).ConfigureAwait(false);
+        await Publish(bus, new OrderPlaced("order-1"), new ConfirmOrder("order-1")).ConfigureAwait(false);
 
         Messages.ShouldReceiveSingleMessage(new OrderPlaced("order-1"));
         commandMessages.ShouldReceiveSingleMessage(new ConfirmOrder("order-1"));
     }
 
-    public void Dispose()
+    public virtual async ValueTask DisposeAsync()
     {
         foreach (var provider in providers)
-            provider.Dispose();
+            await provider.DisposeAsync().ConfigureAwait(false);
         FinishedSpans.Dispose();
         GC.SuppressFinalize(this);
     }
@@ -338,6 +353,8 @@ public abstract class MessageBusTests: IDisposable
     public record OrderPlaced(string Id): IOrderMessage;
 
     public record OrderCanceled(string Id): IOrderMessage;
+
+    public record PaymentAuthorized(string ReferenceId, DateTimeOffset AuthorizedAt);
 
     public record Handled(string By, object Message);
 

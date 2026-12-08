@@ -1,4 +1,5 @@
 using System.Globalization;
+using Core.Testing.Messaging;
 using Ogooreck.API;
 using Shouldly;
 using Xunit;
@@ -32,8 +33,7 @@ public class PurchaseTests
     private readonly Time time = new();
     private readonly PaymentMessages.SandboxPaymentGateway paymentGateway = new();
     private readonly ShipmentMessages.SandboxWarehouse warehouse = new();
-    private readonly MessageFaults messageFaults = new();
-    private readonly FaultyMessageBus faultyBus = new();
+    private readonly MessageFaults messageFaults;
     private readonly CancellationToken ct = TestContext.Current.CancellationToken;
 
     private readonly Guid customerId = Guid.NewGuid();
@@ -60,13 +60,14 @@ public class PurchaseTests
     private readonly TestStep[] orderCanceledWhileTheStockIsPending;
     private readonly TestStep[] orderClosedUnpaidWhileTheRetriedPaymentWaits;
 
-    public PurchaseTests(CartsApi carts, OrdersApi orders, PaymentsApi payments, ShipmentsApi shipments)
+    public PurchaseTests(ECommerceApps apps)
     {
-        this.carts = carts;
-        this.orders = orders;
-        this.payments = payments;
-        this.shipments = shipments;
+        carts = apps.Carts;
+        orders = apps.Orders;
+        payments = apps.Payments;
+        shipments = apps.Shipments;
 
+        messageFaults = new MessageFaults(time.Clock);
         totalPrice = shoes.Quantity * UnitPrice;
         cartId = CartMessages.ShoppingCartId.Of(customerId, 1);
         orderId = OrderMessages.OrderId.DerivedFrom(cartId.Value);
@@ -114,7 +115,7 @@ public class PurchaseTests
         });
 
     private TestStep TheStockReservationIsHeldByTheDelay() =>
-        HeldMessages.TheMessageIsDelayed(faultyBus);
+        Action(_ => throw new NotImplementedException());
 
     private TestStep OrderIsPlaced() =>
         RepeatedUntilSuccessful(On(orders, GetOrderStatus(customerId, orderId)));

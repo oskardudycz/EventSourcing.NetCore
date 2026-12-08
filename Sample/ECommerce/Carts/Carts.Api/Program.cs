@@ -6,12 +6,11 @@ using Carts.Api.Shop;
 using Core;
 using Core.Configuration;
 using Core.Kafka;
+using Core.Messaging;
 using Core.OpenTelemetry;
 using ECommerce.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
-
-builder.AddKafkaProducer<string, string>("kafka");
 
 builder
     .AddServiceDefaults(
@@ -37,13 +36,14 @@ builder
         "The customer's shopping cart. When the customer checks out, it publishes ShoppingCartCheckedOut for other modules.",
         events: ["ShoppingCartCheckedOut"]
     )
-    .AddKafkaProducer()
     .AddCoreServices()
     .AddExceptionHandler<ApiExceptionHandler>()
     .AddProblemDetails()
     .AddSingleton(new LongPollingDeadline(builder.Configuration.GetValue<TimeSpan>("Api:LongPolling:Deadline")))
     .AddSingleton(builder.Configuration.GetRequiredConfig<ShopLayout>("Shop"))
     .AddCartsModule(builder.Configuration)
+    .AddKafkaMessageBus(builder.Configuration)
+    .AddMessageBus(builder.Configuration)
     .AddControllersWithViews();
 
 var app = builder.Build();

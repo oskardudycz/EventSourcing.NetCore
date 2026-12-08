@@ -1,4 +1,3 @@
-using Core.Events;
 using Core.Messaging;
 using Shouldly;
 using Xunit;
@@ -14,7 +13,7 @@ public class MessageTypeMapperTests
     [Fact]
     public void ANestedRecordIsNamedByItsDotNetTypeName()
     {
-        var typeMapper = new EventTypeMapper([new MessageMapping().Trust(typeof(MessageTypeMapperTests).Namespace!)]);
+        var typeMapper = new MessageTypeMapper([new MessageMapping().Trust(typeof(MessageTypeMapperTests).Namespace!)]);
 
         typeMapper.ToName(typeof(RoomInspected)).ShouldBe("Core.Tests.Messaging.MessageTypeMapperTests+RoomInspected");
         typeMapper.ToType(typeMapper.ToName(typeof(RoomInspected))).ShouldBe(typeof(RoomInspected));
@@ -23,7 +22,7 @@ public class MessageTypeMapperTests
     [Fact]
     public void AnExplicitNameIsWrittenAndReadBack()
     {
-        var typeMapper = new EventTypeMapper([new MessageMapping().Register<RoomInspected>("rooms.Inspected")]);
+        var typeMapper = new MessageTypeMapper([new MessageMapping().Register<RoomInspected>("rooms.Inspected")]);
 
         typeMapper.ToName(typeof(RoomInspected)).ShouldBe("rooms.Inspected");
         typeMapper.ToType("rooms.Inspected").ShouldBe(typeof(RoomInspected));
@@ -32,7 +31,7 @@ public class MessageTypeMapperTests
     [Fact]
     public void MappingsOfSeveralModulesAreMerged()
     {
-        var typeMapper = new EventTypeMapper([
+        var typeMapper = new MessageTypeMapper([
             new MessageMapping().Register<RoomInspected>("rooms.Inspected"),
             new MessageMapping().Register<RoomCleaned>("rooms.Cleaned")
         ]);
@@ -50,7 +49,7 @@ public class MessageTypeMapperTests
             new MessageMapping().Register<RoomCleaned>("rooms.Inspected")
         ];
 
-        var exception = Should.Throw<InvalidOperationException>(() => new EventTypeMapper(mappings));
+        var exception = Should.Throw<InvalidOperationException>(() => new MessageTypeMapper(mappings));
 
         exception.Message.ShouldContain("rooms.Inspected");
         exception.Message.ShouldContain(typeof(RoomInspected).FullName!);
@@ -60,7 +59,7 @@ public class MessageTypeMapperTests
     [Fact]
     public void ATypeOutsideTheTrustedNamespacesHasNoType()
     {
-        var typeMapper = new EventTypeMapper([new MessageMapping().Trust("Some.Other.Namespace")]);
+        var typeMapper = new MessageTypeMapper([new MessageMapping().Trust("Some.Other.Namespace")]);
 
         typeMapper.ToType(typeof(RoomInspected).FullName!).ShouldBeNull();
     }
@@ -68,8 +67,8 @@ public class MessageTypeMapperTests
     [Fact]
     public void EachAppHasItsOwnTypeNames()
     {
-        var carts = new EventTypeMapper([new MessageMapping().Register<RoomInspected>("carts.RoomInspected")]);
-        var orders = new EventTypeMapper([new MessageMapping().Register<RoomInspected>("orders.RoomInspected")]);
+        var carts = new MessageTypeMapper([new MessageMapping().Register<RoomInspected>("carts.RoomInspected")]);
+        var orders = new MessageTypeMapper([new MessageMapping().Register<RoomInspected>("orders.RoomInspected")]);
 
         carts.ToName(typeof(RoomInspected)).ShouldBe("carts.RoomInspected");
         orders.ToName(typeof(RoomInspected)).ShouldBe("orders.RoomInspected");

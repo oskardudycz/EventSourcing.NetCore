@@ -1,8 +1,6 @@
-using Core.Events;
-
 namespace Shipments.Packages.Events.External;
 
-internal class ProductWasOutOfStock(Guid orderId, DateTime availabilityCheckedAt): IExternalEvent
+internal class ProductWasOutOfStock(Guid orderId, DateTime availabilityCheckedAt)
 {
     public Guid OrderId { get; } = orderId;
 

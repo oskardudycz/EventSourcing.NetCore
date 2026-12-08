@@ -1,5 +1,3 @@
-using Core.Events;
-
 namespace Orders.Payments.FinalizingPayment;
 
 public record PaymentFinalized(
@@ -7,4 +5,4 @@ public record PaymentFinalized(
     Guid PaymentId,
     decimal Amount,
     DateTimeOffset FinalizedAt
-): IExternalEvent;
+);

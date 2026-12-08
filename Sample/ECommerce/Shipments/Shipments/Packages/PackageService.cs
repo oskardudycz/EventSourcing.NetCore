@@ -1,3 +1,4 @@
+using Core.Commands;
 using Core.Events;
 using Microsoft.EntityFrameworkCore;
 using Shipments.Packages.Events.External;
@@ -95,4 +96,10 @@ internal class PackageService(
 
     private Task SaveChanges(CancellationToken cancellationToken = default) =>
         dbContext.SaveChangesAsync(cancellationToken);
+}
+
+internal class HandleSendPackage(IPackageService packageService): ICommandHandler<SendPackage>
+{
+    public Task Handle(SendPackage command, CancellationToken ct) =>
+        packageService.SendPackage(command, ct);
 }

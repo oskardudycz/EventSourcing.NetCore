@@ -5,24 +5,29 @@ using Marten.AspNetCore;
 using Marten.Pagination;
 using Microsoft.AspNetCore.Mvc;
 using Orders.Api.Requests.Carts;
+using Orders.Orders.CancellingOrder;
 using Orders.Orders.CompletingOrder;
 using Orders.Orders.GettingOrderStatus;
 using Orders.Orders.GettingPending;
 using Orders.Orders.InitializingOrder;
+using Orders.Orders.RecordingOrderPayment;
 using Orders.Products;
 
 namespace Orders.Api.Controllers;
 
 [Route("api/[controller]")]
 public class OrdersController(
-    ICommandBus commandBus,
     IQuerySession querySession,
     IIdGenerator idGenerator
 )
     : Controller
 {
     [HttpPost]
-    public async Task<IActionResult> InitOrder([FromBody] InitOrderRequest? request)
+    public async Task<IActionResult> InitOrder(
+        [FromBody] InitOrderRequest? request,
+        [FromServices] ICommandHandler<InitializeOrder> handle,
+        CancellationToken ct
+    )
     {
         var orderId = idGenerator.New();
 
@@ -34,13 +39,18 @@ public class OrdersController(
             request?.TotalPrice
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Created($"/api/Orders/{orderId}", orderId);
     }
 
     [HttpPost("{id}/products")]
-    public async Task<IActionResult> RecordOrderPayment(Guid id, [FromBody] RecordOrderPaymentRequest? request)
+    public async Task<IActionResult> RecordOrderPayment(
+        Guid id,
+        [FromBody] RecordOrderPaymentRequest? request,
+        [FromServices] ICommandHandler<RecordOrderPayment> handle,
+        CancellationToken ct
+    )
     {
         var command = Orders.RecordingOrderPayment.RecordOrderPayment.Create(
             id,
@@ -48,32 +58,41 @@ public class OrdersController(
             request?.PaymentRecordedAt
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Ok();
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> CancelOrder(Guid id, [FromBody] CancelOrderRequest? request)
+    public async Task<IActionResult> CancelOrder(
+        Guid id,
+        [FromBody] CancelOrderRequest? request,
+        [FromServices] ICommandHandler<CancelOrder> handle,
+        CancellationToken ct
+    )
     {
         var command = Orders.CancellingOrder.CancelOrder.Create(
             id,
             request?.CancellationReason
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Ok();
     }
 
     [HttpPut("{id}/confirmation")]
-    public async Task<IActionResult> ConfirmOrder(Guid id)
+    public async Task<IActionResult> ConfirmOrder(
+        Guid id,
+        [FromServices] ICommandHandler<CompleteOrder> handle,
+        CancellationToken ct
+    )
     {
         var command = CompleteOrder.For(
             id
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Ok();
     }

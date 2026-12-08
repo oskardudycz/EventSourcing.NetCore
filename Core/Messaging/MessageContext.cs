@@ -29,6 +29,28 @@ public static class MessageContext
             unit: "s",
             description: "Measures how long a processor takes to handle a message");
 
+    private static readonly AsyncLocal<BatchPosition?> CurrentBatchPosition = new();
+    private static readonly AsyncLocal<bool> TraceContextRemoved = new();
+
+    public static bool SendsTraceContext => !TraceContextRemoved.Value;
+
+    public static IDisposable PublishingAtBatchPosition(int position)
+    {
+        var before = CurrentBatchPosition.Value;
+        if (BaggageOf(HandledMessageId) is { } handledMessageId)
+            CurrentBatchPosition.Value = new BatchPosition(handledMessageId, position);
+
+        return new Scope(() => CurrentBatchPosition.Value = before);
+    }
+
+    public static IDisposable WithoutTraceContext()
+    {
+        var before = TraceContextRemoved.Value;
+        TraceContextRemoved.Value = true;
+
+        return new Scope(() => TraceContextRemoved.Value = before);
+    }
+
     public static MessageValues Inherit()
     {
         var correlationId = BaggageOf(CorrelationId) ?? NewId();
@@ -48,7 +70,7 @@ public static class MessageContext
         var handledMessageId = BaggageOf(HandledMessageId);
 
         return handledMessageId != null
-            ? values with { MessageId = DerivedId(handledMessageId, typeName, position) }
+            ? values with { MessageId = DerivedId(handledMessageId, typeName, PositionInBatch(handledMessageId, position)) }
             : values;
     }
 
@@ -183,7 +205,7 @@ public static class MessageContext
         });
     }
 
-    public static MessageMetadata Received(string messageId, MessageSource source)
+    public static MessageMetadata Received(string messageId)
     {
         var correlationId = BaggageOf(CorrelationId) ?? NewId();
 
@@ -192,8 +214,7 @@ public static class MessageContext
             correlationId,
             BaggageOf(CausationId) ?? correlationId,
             BaggageOf(CustomerId),
-            TelemetryPropagator.GetPropagationContext(),
-            source
+            TelemetryPropagator.GetPropagationContext()
         );
     }
 
@@ -233,6 +254,11 @@ public static class MessageContext
     private static string? BaggageOf(string name) =>
         Baggage.Current.GetBaggage(name);
 
+    private static int PositionInBatch(string handledMessageId, int position) =>
+        CurrentBatchPosition.Value is { } batch && batch.HandledMessageId == handledMessageId
+            ? batch.Position + position
+            : position;
+
     private static string DerivedId(string handledMessageId, string typeName, int position)
     {
         var hash = MD5.HashData(Encoding.UTF8.GetBytes($"{handledMessageId}:{typeName}:{position}"));
@@ -244,6 +270,8 @@ public static class MessageContext
 
     private static string NewId() =>
         Guid.CreateVersion7().ToString();
+
+    private sealed record BatchPosition(string HandledMessageId, int Position);
 
     private sealed class Scope(Action close): IDisposable
     {

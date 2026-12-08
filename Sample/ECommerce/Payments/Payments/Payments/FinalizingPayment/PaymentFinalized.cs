@@ -9,7 +9,7 @@ public record PaymentFinalized(
     Guid PaymentId,
     decimal Amount,
     DateTime FinalizedAt
-): IExternalEvent
+)
 {
     public static PaymentFinalized Create(Guid paymentId, Guid orderId, decimal amount, DateTime finalizedAt)
     {

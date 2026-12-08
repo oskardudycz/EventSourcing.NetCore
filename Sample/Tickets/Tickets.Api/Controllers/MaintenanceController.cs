@@ -6,10 +6,14 @@ using Tickets.Maintenance.Commands;
 namespace Tickets.Api.Controllers;
 
 [Route("api/[controller]")]
-public class MaintenanceController(ICommandBus commandBus): Controller
+public class MaintenanceController: Controller
 {
     [HttpPost("projections/rebuild")]
-    public async Task<IActionResult> Rebuild([FromBody] RebuildProjectionRequest request)
+    public async Task<IActionResult> Rebuild(
+        [FromBody] RebuildProjectionRequest request,
+        [FromServices] ICommandHandler<RebuildProjection> handle,
+        CancellationToken ct
+    )
     {
         if (request == null)
             throw new ArgumentNullException(nameof(request));
@@ -18,7 +22,7 @@ public class MaintenanceController(ICommandBus commandBus): Controller
             request.ProjectionName
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Accepted();
     }

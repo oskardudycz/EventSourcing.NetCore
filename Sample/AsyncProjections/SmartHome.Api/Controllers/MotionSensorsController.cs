@@ -11,7 +11,6 @@ namespace SmartHome.Api.Controllers;
 
 [Route("api/motion-sensors")]
 public class MotionSensorsController(
-    ICommandBus commandBus,
     IQueryBus queryBus,
     IIdGenerator idGenerator)
     : Controller
@@ -21,7 +20,10 @@ public class MotionSensorsController(
         queryBus.Query<GetMotionSensors, IReadOnlyList<MotionSensor>>(GetMotionSensors.Create());
 
     [HttpPost]
-    public async Task<IActionResult> Start()
+    public async Task<IActionResult> Start(
+        [FromServices] ICommandHandler<InstallMotionSensor> handle,
+        CancellationToken ct
+    )
     {
         var measurementId = idGenerator.New();
 
@@ -29,15 +31,18 @@ public class MotionSensorsController(
             measurementId
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Created($"/api/MotionSensors/{measurementId}", measurementId);
     }
 
     [HttpPost("rebuild")]
-    public async Task<IActionResult> Rebuild()
+    public async Task<IActionResult> Rebuild(
+        [FromServices] ICommandHandler<RebuildMotionSensorsViews> handle,
+        CancellationToken ct
+    )
     {
-        await commandBus.Send(new RebuildMotionSensorsViews());
+        await handle.Handle(new RebuildMotionSensorsViews(), ct);
 
         return NoContent();
     }

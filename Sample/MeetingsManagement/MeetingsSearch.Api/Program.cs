@@ -1,3 +1,4 @@
+using Core.Messaging;
 using Core;
 using Core.Kafka;
 using Core.OpenTelemetry;
@@ -15,10 +16,11 @@ builder.Services
         c.SwaggerDoc("v1", new OpenApiInfo { Title = "Meeting Search", Version = "v1" });
         c.OperationFilter<MetadataOperationFilter>();
     })
-    .AddKafkaConsumer()
     .AddCoreServices()
     .AddDefaultExceptionHandler()
     .AddMeetingsSearch(builder.Configuration)
+    .AddKafkaMessageBus(builder.Configuration)
+    .AddMessageBus(builder.Configuration)
     .AddOpenTelemetry("MeetingsSearch", OpenTelemetryOptions.Build(options =>
         options.WithTracing(t =>
             t.AddOtlpExporter()

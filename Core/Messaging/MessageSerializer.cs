@@ -2,11 +2,11 @@ using System.Text.Json;
 
 namespace Core.Messaging;
 
-public class MessageSerializer(EventTypeMapper typeMapper)
+public class MessageSerializer(MessageTypeMapper typeMapper)
 {
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    public EventTypeMapper TypeMapper => typeMapper;
+    public MessageTypeMapper TypeMapper => typeMapper;
 
     public string TypeNameOf(Type messageType) => typeMapper.ToName(messageType);
 

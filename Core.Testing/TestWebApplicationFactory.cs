@@ -1,7 +1,5 @@
 using Core.Events;
-using Core.Events.External;
 using Core.Messaging;
-using Core.Requests;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -11,11 +9,9 @@ using Shouldly;
 
 namespace Core.Testing;
 
-public class TestWebApplicationFactory<TProject>(bool replacesKafka = true): WebApplicationFactory<TProject>
+public class TestWebApplicationFactory<TProject>(string bus = "in-memory"): WebApplicationFactory<TProject>
     where TProject : class
 {
-    private readonly DummyExternalEventProducer externalEventProducer = new();
-    private readonly DummyExternalCommandBus externalCommandBus = new();
     private readonly EventListener eventListener = new();
 
     private readonly string schemaName = $"test{Guid.CreateVersion7().ToString("N").ToLower()}";
@@ -24,25 +20,13 @@ public class TestWebApplicationFactory<TProject>(bool replacesKafka = true): Web
     {
         builder.ConfigureServices(services =>
         {
-            if (replacesKafka)
-                services
-                    .AddSingleton<IExternalEventProducer>(externalEventProducer)
-                    .AddSingleton<IExternalEventConsumer, DummyExternalEventConsumer>();
-
             services
                 .AddSingleton<IEventBus>(sp =>
-                    new EventCatcher(
-                        eventListener,
-                        new EventBusDecoratorWithExternalProducer(sp.GetRequiredService<EventBus>(),
-                            sp.GetRequiredService<IExternalEventProducer>())
-                    )
-                )
-                .AddSingleton(eventListener)
-                .AddSingleton<IExternalCommandBus>(externalCommandBus);
+                    new EventCatcher(eventListener, (IEventBus)sp.GetRequiredService<IMessageBus>()))
+                .AddSingleton(eventListener);
         });
 
-        if (replacesKafka)
-            Environment.SetEnvironmentVariable("ConnectionStrings__kafka", "localhost:9092");
+        Environment.SetEnvironmentVariable("Messaging__Bus", bus);
         Environment.SetEnvironmentVariable("SchemaName", schemaName);
 
         return Policy.Handle<Exception>()
@@ -50,13 +34,10 @@ public class TestWebApplicationFactory<TProject>(bool replacesKafka = true): Web
             .Execute(() => base.CreateHost(builder));
     }
 
-    public void PublishedExternalEventsOfType<TEvent>() where TEvent : IExternalEvent =>
-        externalEventProducer.PublishedEvents.OfType<TEvent>().ShouldNotBeEmpty();
-
     public Task PublishInternalEvent<TEvent>(TEvent @event, CancellationToken ct = default) where TEvent : notnull =>
         PublishInternalEvent(
             new MessageEnvelope<TEvent>(
-                @event, MessageMetadata.Of(MessageContext.Inherit(), new MessageSource.Unrouted())), ct);
+                @event, MessageMetadata.Of(MessageContext.Inherit())), ct);
 
     public async Task PublishInternalEvent<TEvent>(MessageEnvelope<TEvent> eventEnvelope, CancellationToken ct = default)
         where TEvent : notnull

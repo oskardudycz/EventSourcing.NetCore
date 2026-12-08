@@ -31,4 +31,4 @@
     - Kafka
     - Kafka ide for browsing topics. Available at: http://localhost:8080/ui/clusters/local/topics
 
-Alternatively, run the [ECommerce.AppHost](./ECommerce.AppHost/) project. It uses [.NET Aspire](https://learn.microsoft.com/en-us/dotnet/aspire/) to start PostgreSQL with PgAdmin, Kafka, and the Carts, Payments and Orders APIs.
+Alternatively, run the [ECommerce.AppHost](./ECommerce.AppHost/) project. It uses [.NET Aspire](https://learn.microsoft.com/en-us/dotnet/aspire/) to start PostgreSQL with PgAdmin, Kafka, and the Carts, Payments, Shipments and Orders APIs.

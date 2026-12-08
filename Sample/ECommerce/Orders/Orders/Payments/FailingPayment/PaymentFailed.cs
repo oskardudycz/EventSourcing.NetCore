@@ -1,5 +1,3 @@
-using Core.Events;
-
 namespace Orders.Payments.FailingPayment;
 
 public record PaymentFailed(
@@ -7,4 +5,4 @@ public record PaymentFailed(
     Guid PaymentId,
     decimal Amount,
     DateTimeOffset FailedAt
-): IExternalEvent;
+);

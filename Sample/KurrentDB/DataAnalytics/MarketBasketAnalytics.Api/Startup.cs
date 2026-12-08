@@ -1,3 +1,4 @@
+using Core.Messaging;
 using Core;
 using Core.ElasticSearch;
 using Core.KurrentDB;
@@ -23,7 +24,8 @@ public class Startup(IConfiguration configuration)
             .AddKurrentDB(Configuration)
             .AddElasticsearch(Configuration)
             .AddCoreServices()
-            .AddMarketBasketAnalytics(Configuration);
+            .AddMarketBasketAnalytics(Configuration)
+            .AddMessageBus(Configuration);
     }
 
     // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
