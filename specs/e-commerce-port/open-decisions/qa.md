@@ -245,3 +245,21 @@ Marten does not retry a failing subscription handler; it only skips the event as
 **Answer:** Then do it
 
 Decided: (b). Polly retries with `MaxRetryAttempts = int.MaxValue`, exponential back-off and a capped delay; after the 3rd attempt an event that fails for good goes to Marten's dead letters, any other error keeps being retried until the handler succeeds or the app stops.
+
+## Q18 (step 9). Which type names do messages between apps carry?
+
+26.4 had each reading app register the full name the writing app writes for its own copy. Discussed: a naming convention without namespaces, reader-only registration of the writer's full name, and an explicit stable name registered on both sides.
+
+**Oskar:** Why do we need explicit mapping for all the contracts?
+
+**Oskar:** i think that in general we should have convention and register manually if that changed, the rest we should just use convention based registration, thoughts?
+
+**Oskar:** I mean, the general rule is that we try to share the full name, so it works out of the box, but in some case we can show the explicit mapping or true that for external we can have explicit mapping for now
+
+**Oskar:** maybe it'd be worth to have already explicit stable, thoughts? Maybe it should also include the version name as suffix?
+
+**Answer:** the suffix can't be _ it should be more like : or something so it's parse'able
+
+Besides it makes sense for internal to start with class name, for outside explicit. We should also align that eventuall in Jvm, please note it down and continue finishining finally step 9
+
+Decided: a message inside one app keeps its class's full name. A message between apps has an explicit stable name with its version after a colon, `<writing module>.<message in snake case>:v<version>`, for example `meetings.meeting_created:v1` and `shopping_carts.shopping_cart_checked_out:v1`, registered by the writing app and by every reading app. A breaking change gets the next version; readers keep the old name as an old name with a transformer. The JVM is aligned later.
