@@ -1,15 +1,20 @@
 using System.Linq.Expressions;
 using Core.EntityFramework.Extensions;
 using Core.Events;
+using Core.Messaging;
 using Core.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Polly;
 
 namespace Core.EntityFramework.Projections;
 
-public class EntityFrameworkProjection<TDbContext>: IEventBatchHandler
+public class EntityFrameworkProjection<TDbContext>: IMessageProcessor
     where TDbContext : DbContext
 {
+    public string Kind => "projection";
+
+    public string Name => MessageProcessor.NameOf(GetType());
+
     public TDbContext DbContext { protected get; set; } = null!;
     public IAsyncPolicy RetryPolicy { protected get; set; } = Policy.NoOpAsync();
 
@@ -18,10 +23,13 @@ public class EntityFrameworkProjection<TDbContext>: IEventBatchHandler
     protected void Projects<TEvent>() =>
         handledEventTypes.Add(typeof(TEvent));
 
+    public bool CanHandle(Type messageType) =>
+        handledEventTypes.Contains(messageType);
+
     public async Task Handle(IMessageEnvelope[] eventInEnvelopes, CancellationToken ct)
     {
         var events = eventInEnvelopes
-            .Where(@event => handledEventTypes.Contains(@event.Message.GetType()))
+            .Where(@event => CanHandle(@event.Message.GetType()))
             .ToArray();
 
         await ApplyAsync(events, ct);
@@ -145,6 +153,8 @@ public class EntityFrameworkProjection<TView, TId, TDbContext>: EntityFrameworkP
     private void ProcessEvent(IMessageEnvelope eventEnvelope, TId? id, Dictionary<TId, TView> existingViews,
         DbSet<TView> dbSet)
     {
+        using var applying = MessageContext.Applying(Kind, Name, eventEnvelope);
+
         var current = id.HasValue && existingViews.TryGetValue(id.Value, out var existing) ? existing : null;
 
         var result = Apply(current ?? GetDefault(), eventEnvelope);

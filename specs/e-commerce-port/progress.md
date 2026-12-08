@@ -187,3 +187,10 @@ Deviations:
 Checks:
 - Through `ogooreck_test_run`: the root solution in Release with the CI filter passed, 1083 total, 972 passed, 111 skipped, 0 failed; `Marten.Integration.Tests` passed, 50 total, 46 passed, 4 skipped, 0 failed.
 - `dotnet format` on the changed projects: no changes.
+
+## Step 9, part 2: processors
+
+- In: `IMessageProcessor` replaces `IEventBatchHandler` (29.6). The KurrentDB subscription gives each processor only the messages it handles, in a batch span named with the kind's verb, linked to each message's trace context (29.7). The `IEventHandler<T>` handlers run through `EventHandlersProcessor`, kind `processor`, one message at a time as before. The EF, Marten external and Elasticsearch projections are projections: each applied message gets a span under its own trace, linked to the batch span. `Project<TEvent, TView>` keeps its signature, so KurrentDB Carts didn't change.
+- Deviations: the Marten external projection loads each view by id once per batch, not in one query, as its views carry no id the projection can query by; it saves once per batch, so a duplicate-insert warning now skips the whole batch's save instead of one event's. No subscription opens a poll span yet, so the apply spans link only to the batch span. The Elasticsearch projection still passes the envelope, not the message, to `Apply`, as it did before.
+- Checks: root solution (Release, CI filter): 1086 total, 974 passed, 111 skipped, 1 failed: `LongPollingTests.AViewThatDoesNotCatchUpIsGivenUpOnAtTheDeadline`, a timing assertion that passed 20 runs out of 20 alone. Marten.Integration.Tests: 50 total, 46 passed, 4 skipped.
+

@@ -16,6 +16,13 @@ public static class MessageContext
     private const string ProcessorNameAttribute = "eventdriven.processor.name";
     private const string ProcessorType = "processor";
 
+    private static readonly Dictionary<string, string> ProcessorVerbs = new()
+    {
+        ["projection"] = "project",
+        ["forwarder"] = "forward",
+        ["reactor"] = "react"
+    };
+
     private static readonly Histogram<double> ProcessorHandling =
         new Meter(ActivitySourceProvider.DefaultSourceName).CreateHistogram<double>(
             "eventdriven.processor.handle",
@@ -93,6 +100,67 @@ public static class MessageContext
             );
         }
     }
+
+    public static async Task ProcessBatch(
+        string processorType,
+        string processorName,
+        IMessageEnvelope[] messages,
+        Func<Task> handling
+    )
+    {
+        var links = messages
+            .Select(message => message.Metadata.PropagationContext?.ActivityContext ?? default)
+            .Where(created => created != default)
+            .Distinct()
+            .Select(created => new ActivityLink(created))
+            .ToList();
+
+        using var step = ActivitySourceProvider.Instance.StartActivity(
+            $"{VerbOf(processorType)} {processorName}",
+            ActivityKind.Internal,
+            default(ActivityContext),
+            links: links
+        );
+        step?.SetTag(ProcessorTypeAttribute, processorType);
+        step?.SetTag(ProcessorNameAttribute, processorName);
+        var started = Stopwatch.GetTimestamp();
+
+        try
+        {
+            await Observe(step, handling).ConfigureAwait(false);
+        }
+        finally
+        {
+            ProcessorHandling.Record(
+                Stopwatch.GetElapsedTime(started).TotalSeconds,
+                new KeyValuePair<string, object?>(ProcessorTypeAttribute, processorType),
+                new KeyValuePair<string, object?>(ProcessorNameAttribute, processorName)
+            );
+        }
+    }
+
+    public static IDisposable Applying(string processorType, string processorName, IMessageEnvelope message)
+    {
+        var created = message.Metadata.PropagationContext?.ActivityContext ?? default;
+        var batch = Activity.Current?.Context ?? default;
+
+        var step = ActivitySourceProvider.Instance.StartActivity(
+            $"{VerbOf(processorType)} {processorName}",
+            ActivityKind.Internal,
+            created,
+            links: created != default && batch != default ? [new ActivityLink(batch)] : null
+        );
+        step?.SetTag(ProcessorTypeAttribute, processorType);
+        step?.SetTag(ProcessorNameAttribute, processorName);
+        step?.SetTag(MessageIdAttribute, message.Metadata.MessageId);
+        step?.SetTag(CorrelationIdAttribute, message.Metadata.CorrelationId);
+        step?.SetTag(CausationIdAttribute, message.Metadata.CausationId);
+
+        return new Scope(() => step?.Dispose());
+    }
+
+    private static string VerbOf(string processorType) =>
+        ProcessorVerbs.GetValueOrDefault(processorType, "process");
 
     public static IDisposable Continuing(string stepName, MessageMetadata lastEvent)
     {

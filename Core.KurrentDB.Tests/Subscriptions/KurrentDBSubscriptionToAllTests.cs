@@ -1,9 +1,11 @@
+using System.Diagnostics;
 using Core.Events;
 using Core.KurrentDB.Events;
 using Core.KurrentDB.Serialization;
 using Core.KurrentDB.Subscriptions;
 using Core.KurrentDB.Subscriptions.Filtering;
 using Core.Messaging;
+using Core.OpenTelemetry;
 using Core.Testing.Fixtures;
 using Core.Testing.Messaging;
 using KurrentDB.Client;
@@ -17,6 +19,21 @@ namespace Core.KurrentDB.Tests.Subscriptions;
 public class KurrentDBSubscriptionToAllTests(KurrentDBContainerFixture kurrentDB): IAsyncLifetime
 {
     public record ProductAdded(string CartId, string ProductId);
+
+    public record ProductRemoved(string CartId, string ProductId);
+
+    private class CartProjection(MessageCatcher messages): IMessageProcessor
+    {
+        public string Kind => "projection";
+
+        public bool CanHandle(Type messageType) => messageType == typeof(ProductAdded);
+
+        public async Task Handle(IMessageEnvelope[] batch, CancellationToken ct)
+        {
+            foreach (var envelope in batch)
+                await messages.Catch(envelope, ct);
+        }
+    }
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
@@ -72,6 +89,35 @@ public class KurrentDBSubscriptionToAllTests(KurrentDBContainerFixture kurrentDB
         ]);
     }
 
+    [Fact]
+    public async Task AProcessorGetsOnlyTheMessagesItHandles()
+    {
+        await StartApp(services => services.AddScoped<IMessageProcessor>(_ => new CartProjection(messages)));
+
+        await Append($"cart-{cartId}", new ProductRemoved(cartId, "product-1"));
+        await Append($"cart-{cartId}", new ProductAdded(cartId, "product-2"));
+
+        await Received();
+        messages.Published.OfType<IMessageEnvelope>().Select(envelope => envelope.Message)
+            .Where(message => message is ProductAdded { CartId: var id } && id == cartId
+                              || message is ProductRemoved { CartId: var removedId } && removedId == cartId)
+            .ShouldBe([new ProductAdded(cartId, "product-2")]);
+    }
+
+    [Fact]
+    public async Task ABatchSpanLinksToTheTraceOfEachMessage()
+    {
+        await StartApp(services => services.AddScoped<IMessageProcessor>(_ => new CartProjection(messages)));
+
+        using (ActivitySourceProvider.Instance.StartActivity("request"))
+            await Append($"cart-{cartId}", new ProductAdded(cartId, "product-1"));
+
+        var created = (await Received()).Metadata.PropagationContext!.Value.ActivityContext;
+        var batch = await SpanLinkedTo(created, "project CartProjection");
+        batch.Links.Select(link => (link.Context.TraceId, link.Context.SpanId))
+            .ShouldBe([(created.TraceId, created.SpanId)]);
+    }
+
     private async Task StartApp(Action<IServiceCollection> configure)
     {
         var builder = new HostApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
@@ -83,7 +129,7 @@ public class KurrentDBSubscriptionToAllTests(KurrentDBContainerFixture kurrentDB
             {
                 SubscriptionId = $"subscription-{cartId}",
                 FilterOptions = new SubscriptionFilterOptions(
-                    EventFilters.OneOfEventTypes(typeof(ProductAdded).FullName!))
+                    EventFilters.OneOfEventTypes(typeof(ProductAdded).FullName!, typeof(ProductRemoved).FullName!))
             });
         configure(builder.Services);
 
@@ -142,6 +188,23 @@ public class KurrentDBSubscriptionToAllTests(KurrentDBContainerFixture kurrentDB
 
             if (DateTime.UtcNow > deadline)
                 throw new TimeoutException($"No handling span for message {messageId}");
+
+            await Task.Delay(10, Ct);
+        }
+    }
+
+    private async Task<Activity> SpanLinkedTo(ActivityContext created, string name)
+    {
+        var deadline = DateTime.UtcNow + Timeout;
+        while (true)
+        {
+            var span = finishedSpans.All.FirstOrDefault(span =>
+                span.DisplayName == name && span.Links.Any(link => link.Context.SpanId == created.SpanId));
+            if (span != null)
+                return span;
+
+            if (DateTime.UtcNow > deadline)
+                throw new TimeoutException($"No span {name} linked to {created.SpanId}");
 
             await Task.Delay(10, Ct);
         }

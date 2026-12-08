@@ -93,29 +93,29 @@ public static class KurrentDBConfigExtensions
     ) =>
         services.AddKurrentDBSubscriptionToAll(
             subscriptionOptions,
-            sp => [new MessageProcessorBatchHandler(sp.GetRequiredService<IServiceScopeFactory>())]
+            sp => [new EventHandlersProcessor(sp.GetRequiredService<IServiceScopeFactory>()), .. sp.GetServices<IMessageProcessor>()]
         );
 
-    public static IServiceCollection AddKurrentDBSubscriptionToAll<THandler>(
+    public static IServiceCollection AddKurrentDBSubscriptionToAll<TProcessor>(
         this IServiceCollection services,
         string subscriptionId
-    ) where THandler : IEventBatchHandler =>
+    ) where TProcessor : IMessageProcessor =>
         services.AddKurrentDBSubscriptionToAll(
             new KurrentDBSubscriptionToAllOptions { SubscriptionId = subscriptionId },
-            sp => [sp.GetRequiredService<THandler>()]
+            sp => [sp.GetRequiredService<TProcessor>()]
         );
 
 
-    public static IServiceCollection AddKurrentDBSubscriptionToAll<THandler>(
+    public static IServiceCollection AddKurrentDBSubscriptionToAll<TProcessor>(
         this IServiceCollection services,
         KurrentDBSubscriptionToAllOptions subscriptionOptions
-    ) where THandler : IEventBatchHandler =>
-        services.AddKurrentDBSubscriptionToAll(subscriptionOptions, sp => [sp.GetRequiredService<THandler>()]);
+    ) where TProcessor : IMessageProcessor =>
+        services.AddKurrentDBSubscriptionToAll(subscriptionOptions, sp => [sp.GetRequiredService<TProcessor>()]);
 
     public static IServiceCollection AddKurrentDBSubscriptionToAll(
         this IServiceCollection services,
         KurrentDBSubscriptionToAllOptions subscriptionOptions,
-        Func<IServiceProvider, IEventBatchHandler[]> handlers
+        Func<IServiceProvider, IMessageProcessor[]> processors
     )
     {
         services.AddSingleton<KurrentDBSubscriptionsToAllCoordinator>();
@@ -129,7 +129,7 @@ public static class KurrentDBConfigExtensions
                     sp.GetRequiredService<IServiceScopeFactory>(),
                     sp.GetRequiredService<ILogger<KurrentDBSubscriptionToAll>>()
                 )
-                { Options = subscriptionOptions, GetHandlers = handlers };
+                { Options = subscriptionOptions, GetProcessors = processors };
 
                 return subscription;
             });

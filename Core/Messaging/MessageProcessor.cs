@@ -31,7 +31,7 @@ public static class MessageProcessor
 
     private static string NameOf(object handler) => NameOf(handler.GetType());
 
-    private static string NameOf(Type type) =>
+    public static string NameOf(Type type) =>
         type.IsGenericType
             ? $"{type.Name[..type.Name.IndexOf('`')]}<{string.Join(", ", type.GetGenericArguments().Select(NameOf))}>"
             : type.Name;
