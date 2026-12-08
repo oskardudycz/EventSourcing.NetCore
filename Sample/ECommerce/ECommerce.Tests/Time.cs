@@ -8,6 +8,8 @@ public class Time
 {
     private readonly FakeTimeProvider clock = new();
 
+    public TimeProvider Clock => clock;
+
     public DateTimeOffset Now => clock.GetUtcNow();
 
     public TestStep Passes(TimeSpan duration) =>

@@ -1,4 +1,5 @@
 using Core.Commands;
+using Core.Ids;
 using Core.Marten.Repository;
 
 namespace Payments.Payments.RequestingPayment;
@@ -41,4 +42,16 @@ public class HandleRequestPayment(IMartenRepository<Payment> paymentRepository):
             ct
         );
     }
+}
+
+public record PaymentRequest(
+    Guid OrderId,
+    decimal Amount
+);
+
+public class HandlePaymentRequest(IIdGenerator idGenerator, ICommandHandler<RequestPayment> handle):
+    ICommandHandler<PaymentRequest>
+{
+    public Task Handle(PaymentRequest request, CancellationToken ct) =>
+        handle.Handle(RequestPayment.Create(idGenerator.New(), request.OrderId, request.Amount), ct);
 }

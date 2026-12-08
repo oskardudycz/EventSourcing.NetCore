@@ -390,7 +390,7 @@ var mapping = new EventTypeMapping()
 
 See details of `EventTypeMapping` in [MultipleTransformationsWithDifferentEventTypes.cs](./EventsVersioning.Tests/Transformations/MultipleTransformationsWithDifferentEventTypes.cs).
 
-It's the most straightforward wrapper that requires manual mapping for all the event types, but it benefits from being explicit and less error-prone. For the convention-based mapper, there is a risk that refactoring accidentally changes the event type name stored in the event store. Still, a viable option is a mixed solution. See more in [EventTypeMapper in the Core project](../../Core/Events/EventTypeMapper.cs)
+It's the most straightforward wrapper that requires manual mapping for all the event types, but it benefits from being explicit and less error-prone. For the convention-based mapper, there is a risk that refactoring accidentally changes the event type name stored in the event store. Still, a viable option is a mixed solution. See more in [MessageTypeMapper in the Core project](../../Core/Messaging/MessageTypeMapper.cs)
 
 Having those classes, we can define the final deserialisation logic.
 

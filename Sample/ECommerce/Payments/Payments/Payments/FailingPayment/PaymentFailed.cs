@@ -11,7 +11,7 @@ public record PaymentFailed(
     decimal Amount,
     DateTime FailedAt,
     PaymentFailReason FailReason
-): IExternalEvent
+)
 {
     public static PaymentFailed Create(
         Guid paymentId,

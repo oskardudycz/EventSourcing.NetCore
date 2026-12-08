@@ -1,4 +1,3 @@
-using Core.Events;
 using Core.KurrentDB.Subscriptions.Checkpoints;
 using Core.Messaging;
 using Shouldly;
@@ -44,9 +43,9 @@ public class EventTypeFiltersTests
     }
 
     [Fact]
-    public void OneOfEventTypesRegex_WithEventTypeMapper_Should_Match_ProvidedEventTypesWithCustomMap()
+    public void OneOfEventTypesRegex_WithMessageTypeMapper_Should_Match_ProvidedEventTypesWithCustomMap()
     {
-        var eventTypeMapper = new EventTypeMapper([new MessageMapping().Register<ShoppingCartOpened>("ShoppingCartOpened")]);
+        var eventTypeMapper = new MessageTypeMapper([new MessageMapping().Register<ShoppingCartOpened>("ShoppingCartOpened")]);
 
         var regex = OneOfEventTypesRegex(eventTypeMapper, typeof(ShoppingCartOpened));
 
@@ -54,9 +53,9 @@ public class EventTypeFiltersTests
     }
 
     [Fact]
-    public void OneOfEventTypesRegex_WithEventTypeMapper_Should_NotMatch_EventTypesWithDefaultName()
+    public void OneOfEventTypesRegex_WithMessageTypeMapper_Should_NotMatch_EventTypesWithDefaultName()
     {
-        var eventTypeMapper = new EventTypeMapper([new MessageMapping().Register<ShoppingCartOpened>("ShoppingCartOpened")]);
+        var eventTypeMapper = new MessageTypeMapper([new MessageMapping().Register<ShoppingCartOpened>("ShoppingCartOpened")]);
 
         var regex = OneOfEventTypesRegex(eventTypeMapper, typeof(ShoppingCartOpened));
 
@@ -64,9 +63,9 @@ public class EventTypeFiltersTests
     }
 
     [Fact]
-    public void OneOfEventTypesRegex_WithEventTypeMapper_Should_NotMatch_OtherEventTypesWithCustomMap()
+    public void OneOfEventTypesRegex_WithMessageTypeMapper_Should_NotMatch_OtherEventTypesWithCustomMap()
     {
-        var eventTypeMapper = new EventTypeMapper([new MessageMapping().Register<ShoppingCartOpened>("ShoppingCartOpened")]);
+        var eventTypeMapper = new MessageTypeMapper([new MessageMapping().Register<ShoppingCartOpened>("ShoppingCartOpened")]);
 
         var regex = OneOfEventTypesRegex(eventTypeMapper, typeof(ShoppingCartOpened));
 
@@ -76,9 +75,9 @@ public class EventTypeFiltersTests
     }
 
     [Fact]
-    public void OneOfEventTypesRegex_WithEventTypeMapper_Should_Match_ProvidedEventTypes()
+    public void OneOfEventTypesRegex_WithMessageTypeMapper_Should_Match_ProvidedEventTypes()
     {
-        var eventTypeMapper = new EventTypeMapper([]);
+        var eventTypeMapper = new MessageTypeMapper([]);
 
         var regex = OneOfEventTypesRegex(eventTypeMapper, typeof(ShoppingCartOpened));
 
@@ -86,9 +85,9 @@ public class EventTypeFiltersTests
     }
 
     [Fact]
-    public void OneOfEventTypesRegex_WithEventTypeMapper_Should_NotMatch_OtherEventTypes()
+    public void OneOfEventTypesRegex_WithMessageTypeMapper_Should_NotMatch_OtherEventTypes()
     {
-        var eventTypeMapper = new EventTypeMapper([]);
+        var eventTypeMapper = new MessageTypeMapper([]);
 
         var regex = OneOfEventTypesRegex(eventTypeMapper, typeof(ShoppingCartOpened));
 

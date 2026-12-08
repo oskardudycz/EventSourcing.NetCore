@@ -1,5 +1,5 @@
-using System.Diagnostics;
 using Core.Projections;
+using Microsoft.Extensions.Time.Testing;
 using Shouldly;
 using Xunit;
 
@@ -29,15 +29,20 @@ public class LongPollingTests
     }
 
     [Fact]
-    public async Task AViewThatDoesNotCatchUpIsGivenUpOnAtTheDeadline()
+    public async Task AViewThatDoesNotCatchUpIsGivenUpOnceTheDeadlinePasses()
     {
-        var startedAt = Stopwatch.GetTimestamp();
+        var time = new FakeTimeProvider();
+        var startedAt = time.GetTimestamp();
 
-        var found = await LongPolling.RetryIfNotFound(_ => Read(null), TimeSpan.FromMilliseconds(500), ct);
+        var reading = LongPolling.RetryIfNotFound(_ => Read(null), TimeSpan.FromHours(1), ct, time);
+        while (!reading.IsCompleted)
+        {
+            time.Advance(TimeSpan.FromMinutes(1));
+            await Task.Delay(1, ct);
+        }
 
-        var waited = Stopwatch.GetElapsedTime(startedAt);
-        found.ShouldBeNull();
-        waited.ShouldBeInRange(TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(700));
+        (await reading).ShouldBeNull();
+        time.GetElapsedTime(startedAt).ShouldBeGreaterThanOrEqualTo(TimeSpan.FromHours(1));
         reads.ShouldBeGreaterThan(1);
     }
 

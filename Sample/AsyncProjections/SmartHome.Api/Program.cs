@@ -1,5 +1,6 @@
 using Core;
 using Core.Exceptions;
+using Core.Messaging;
 using Core.WebApi.Middlewares.ExceptionHandling;
 using Core.WebApi.OptimisticConcurrency;
 using Core.WebApi.Swagger;
@@ -24,6 +25,7 @@ builder.Services
             _ => null,
         })
     .AddTemperaturesModule(builder.Configuration)
+    .AddMessageBus(builder.Configuration)
     .AddOptimisticConcurrencyMiddleware();
 
 var app = builder.Build();

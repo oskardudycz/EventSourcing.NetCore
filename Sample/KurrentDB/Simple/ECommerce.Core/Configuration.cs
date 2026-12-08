@@ -1,7 +1,7 @@
-using Core.Events;
 using Core.Extensions;
 using Core.KurrentDB;
 using Core.KurrentDB.Subscriptions.Checkpoints.Postgres;
+using Core.Messaging;
 using Core.OpenTelemetry;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,7 +17,7 @@ public static class Configuration
         services
             .AllowResolvingKeyedServicesAsDictionary()
             .AddSingleton<IActivityScope, ActivityScope>()
-            .AddEventBus()
+            .AddMessageBus(configuration)
             .AddKurrentDB(configuration)
             .AddPostgresCheckpointing();
 }

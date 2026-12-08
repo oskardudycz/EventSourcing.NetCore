@@ -1,3 +1,5 @@
+using Core.Messaging;
+
 namespace Core;
 
 public static class Config
@@ -8,15 +10,12 @@ public static class Config
             .AllowResolvingKeyedServicesAsDictionary()
             .AddSingleton(TimeProvider.System)
             .AddSingleton(ActivityScope.Instance)
-            .AddEventBus()
-            .AddInMemoryCommandBus()
             .AddQueryBus();
 
         services.AddHttpClient();
-        services.TryAddScoped<IExternalCommandBus, ExternalCommandBus>();
 
         services.TryAddScoped<IIdGenerator, NulloIdGenerator>();
-        services.TryAddSingleton(sp => new EventTypeMapper(sp.GetServices<Core.Messaging.MessageMapping>()));
+        services.TryAddSingleton(sp => new MessageTypeMapper(sp.GetServices<MessageMapping>()));
 
         return services;
     }

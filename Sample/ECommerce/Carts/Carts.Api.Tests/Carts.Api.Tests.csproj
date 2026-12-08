@@ -20,7 +20,6 @@
         <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" PrivateAssets="all" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
-        <PackageReference Include="Ogooreck.Kafka" />
         <PackageReference Include="Ogooreck.Marten" />
         <PackageReference Include="xunit.runner.visualstudio">
           <PrivateAssets>all</PrivateAssets>

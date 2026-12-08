@@ -18,6 +18,7 @@
 
     <ItemGroup>
         <PackageReference Include="Shouldly" />
+        <PackageReference Include="Ogooreck.Kafka" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" />
         <PackageReference Include="GitHubActionsTestLogger">
             <PrivateAssets>all</PrivateAssets>

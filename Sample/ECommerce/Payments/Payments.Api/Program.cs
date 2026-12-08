@@ -3,6 +3,7 @@ using Core;
 using Core.Configuration;
 using Core.Exceptions;
 using Core.Kafka;
+using Core.Messaging;
 using Core.OpenTelemetry;
 using Core.WebApi.Middlewares.ExceptionHandling;
 using Core.WebApi.OptimisticConcurrency;
@@ -13,8 +14,6 @@ using Payments;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.AddKafkaProducer<string, string>("kafka");
-
 builder.Services
     .AddNpgsqlDataSource(builder.Configuration.GetRequiredConnectionString("payments"))
     .AddOpenApi()
@@ -23,7 +22,6 @@ builder.Services
         "Payments through a payment provider. The customer authorizes a payment on the provider's page. The shop charges the customer later, or cancels the payment. It answers on payments-responses.",
         events: ["PaymentAuthorized", "PaymentCaptured", "PaymentFailed"]
     )
-    .AddKafkaProducer()
     .AddCoreServices()
     .AddDefaultExceptionHandler(
         (exception, _) => exception switch
@@ -33,6 +31,8 @@ builder.Services
             _ => null
         })
     .AddPaymentsModule(builder.Configuration)
+    .AddKafkaMessageBus(builder.Configuration)
+    .AddMessageBus(builder.Configuration)
     .AddOptimisticConcurrencyMiddleware()
     .AddOpenTelemetry("Payments", OpenTelemetryOptions.Build(options =>
         options

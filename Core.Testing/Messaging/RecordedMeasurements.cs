@@ -24,6 +24,12 @@ public sealed class RecordedMeasurements: IDisposable
                 value,
                 tags.ToArray().ToDictionary(tag => tag.Key, tag => tag.Value)
             )));
+        listener.SetMeasurementEventCallback<long>((instrument, value, tags, _) =>
+            recorded.Enqueue(new RecordedMeasurement(
+                instrument.Name,
+                value,
+                tags.ToArray().ToDictionary(tag => tag.Key, tag => tag.Value)
+            )));
         listener.Start();
     }
 

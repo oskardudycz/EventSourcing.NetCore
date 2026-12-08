@@ -44,7 +44,7 @@ It uses:
 - [example query handlers](./ECommerce/ShoppingCarts/GettingCarts/GetCarts.cs#L20) for reading data together with [registration helpers](../../../Core.EntityFramework/Projections/EntityFrameworkProjectionBuilder.cs#L88) for EntityFramework querying.
 - Used service [KurrentDBSubscriptionToAll](../../../Core.KurrentDB/Subscriptions/KurrentDBSubscriptionToAll.cs) to handle subscribing to all. It handles checkpointing and simple retries when the connection is dropped. Added also general [BackgroundWorker](../../../Core/BackgroundWorkers/BackgroundWorker.cs) to wrap the general `IHostedService` handling
 - Used checkpointing to Postgres with [PostgresSubscriptionCheckpointRepository](../../../Core.KurrentDB/Subscriptions/Checkpoints/Postgres/PostgresSubscriptionCheckpointRepository.cs),
-- Used custom [EventBus](../../../Core/Events/EventBus.cs) implementation to not take an additional dependency on external frameworks like MediatR. It's not needed as no advanced pipelining is used here.
+- Used the in-memory [message bus](../../../Core/Messaging/InMemoryMessageBus.cs) with routes opted out, so commands and events reach their handlers by type, without an additional dependency on external frameworks like MediatR. It's not needed as no advanced pipelining is used here.
 
 ## Tests
 API integration tests for:

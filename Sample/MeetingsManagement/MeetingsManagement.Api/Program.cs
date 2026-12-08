@@ -1,3 +1,4 @@
+using Core.Messaging;
 using Core;
 using Core.Exceptions;
 using Core.Kafka;
@@ -18,9 +19,10 @@ builder.Services
         c.SwaggerDoc("v1", new OpenApiInfo { Title = "Meeting Management", Version = "v1" });
         c.OperationFilter<MetadataOperationFilter>();
     })
-    .AddKafkaProducerAndConsumer()
     .AddCoreServices()
     .AddMeetingsManagement(builder.Configuration)
+    .AddKafkaMessageBus(builder.Configuration)
+    .AddMessageBus(builder.Configuration)
     .AddDefaultExceptionHandler(
         (exception, _) => exception switch
         {

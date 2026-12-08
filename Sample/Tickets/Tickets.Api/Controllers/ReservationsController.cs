@@ -18,7 +18,6 @@ namespace Tickets.Api.Controllers;
 
 [Route("api/[controller]")]
 public class ReservationsController(
-    ICommandBus commandBus,
     IQueryBus queryBus,
     IIdGenerator idGenerator)
     : Controller
@@ -54,7 +53,11 @@ public class ReservationsController(
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateTentative([FromBody] CreateTentativeReservationRequest request)
+    public async Task<IActionResult> CreateTentative(
+        [FromBody] CreateTentativeReservationRequest request,
+        [FromServices] ICommandHandler<CreateTentativeReservation> handle,
+        CancellationToken ct
+    )
     {
         if (request == null)
             throw new ArgumentNullException(nameof(request));
@@ -66,14 +69,19 @@ public class ReservationsController(
             request.SeatId
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Created($"/api/Reservations/{reservationId}", reservationId);
     }
 
 
     [HttpPost("{id}/seat")]
-    public async Task<IActionResult> ChangeSeat(Guid id, [FromBody] ChangeSeatRequest request)
+    public async Task<IActionResult> ChangeSeat(
+        Guid id,
+        [FromBody] ChangeSeatRequest request,
+        [FromServices] ICommandHandler<ChangeReservationSeat> handle,
+        CancellationToken ct
+    )
     {
         if (request == null)
             throw new ArgumentNullException(nameof(request));
@@ -83,19 +91,23 @@ public class ReservationsController(
             request.SeatId
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Ok();
     }
 
     [HttpPut("{id}/confirmation")]
-    public async Task<IActionResult> Confirm(Guid id)
+    public async Task<IActionResult> Confirm(
+        Guid id,
+        [FromServices] ICommandHandler<ConfirmReservation> handle,
+        CancellationToken ct
+    )
     {
         var command = ConfirmReservation.Create(
             id
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Ok();
     }
@@ -103,13 +115,17 @@ public class ReservationsController(
 
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Cancel(Guid id)
+    public async Task<IActionResult> Cancel(
+        Guid id,
+        [FromServices] ICommandHandler<CancelReservation> handle,
+        CancellationToken ct
+    )
     {
         var command = CancelReservation.Create(
             id
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Ok();
     }

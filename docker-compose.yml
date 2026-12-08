@@ -129,6 +129,25 @@ services:
             - elasticsearch
 
     #######################################################
+    #  RabbitMQ
+    #######################################################
+    rabbitmq:
+        profiles: [ rabbitmq, all, all-no-ui, ci ]
+        image: rabbitmq:4.4.0-management
+        ports:
+            - "${RABBITMQ_PORT:-5672}:5672"
+            - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+        volumes:
+            - rabbitmq-data:/var/lib/rabbitmq
+        healthcheck:
+            test: rabbitmq-diagnostics -q ping
+            interval: 5s
+            timeout: 10s
+            retries: 100
+        networks:
+            - rabbitmq
+
+    #######################################################
     #  Kafka
     #######################################################
     kafka:
@@ -244,6 +263,8 @@ networks:
         driver: bridge
     kafka:
         driver: bridge
+    rabbitmq:
+        driver: bridge
 
 volumes:
     postgres-data:
@@ -251,3 +272,4 @@ volumes:
     kurrentdb-data:
     kurrentdb-logs:
     elasticsearch-data:
+    rabbitmq-data:

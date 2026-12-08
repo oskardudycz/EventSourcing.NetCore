@@ -17,5 +17,6 @@ public static class Config
             })
             .UseNpgsqlDataSource()
             .Services
-            .AddPayments();
+            .AddPayments()
+            .AddPaymentsMessaging();
 }

@@ -12,6 +12,8 @@
     <Project Path="Core.Kafka.Tests/Core.Kafka.Tests.csproj" />
     <Project Path="Core.Kafka/Core.Kafka.csproj" />
     <Project Path="Core.Marten/Core.Marten.csproj" />
+    <Project Path="Core.RabbitMQ.Tests/Core.RabbitMQ.Tests.csproj" />
+    <Project Path="Core.RabbitMQ/Core.RabbitMQ.csproj" />
     <Project Path="Core.Scheduling/Core.Scheduling.csproj" />
     <Project Path="Core.Serialization/Core.Serialization.csproj" />
     <Project Path="Core.Testing/Core.Testing.csproj" />

@@ -47,6 +47,13 @@ public class ConfirmShoppingCartTests(ApiFixture fixture): ApiTest(fixture)
 
     [Fact]
     [Trait("Category", "Acceptance")]
+    public Task ConfirmingACartWithAStaleVersion_IsRejected() =>
+        API.Given(CartWithProduct(clientId, product))
+            .When(ConfirmShoppingCart(0))
+            .Then([ExpectResponse(PreconditionFailed)], TestContext.Current.CancellationToken);
+
+    [Fact]
+    [Trait("Category", "Acceptance")]
     public Task ReadingAConfirmedCart_ShowsItConfirmed() =>
         API.Given(CartWithProduct(clientId, product), ConfirmShoppingCart(1))
             .When(Eventually(GetShoppingCart(2)))

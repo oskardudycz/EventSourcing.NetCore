@@ -1,6 +1,3 @@
-using Core.Commands;
-using Core.Requests;
-
 namespace Orders.Payments.RequestingPayment;
 
 public record RequestPayment(
@@ -18,11 +15,4 @@ public record RequestPayment(
 
         return new RequestPayment(orderId, amount);
     }
-}
-
-public class HandleRequestPayment(ExternalServicesConfig externalServicesConfig, IExternalCommandBus externalCommandBus)
-    : ICommandHandler<RequestPayment>
-{
-    public Task Handle(RequestPayment command, CancellationToken ct) =>
-        externalCommandBus.Post(externalServicesConfig.PaymentsUrl!, "api/payments", command, ct);
 }

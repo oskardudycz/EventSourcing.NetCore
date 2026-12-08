@@ -9,7 +9,6 @@
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
         <PackageReference Include="Npgsql.DependencyInjection" />
         <PackageReference Include="Npgsql.OpenTelemetry" />
-        <PackageReference Include="Aspire.Confluent.Kafka" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
           <PrivateAssets>all</PrivateAssets>
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

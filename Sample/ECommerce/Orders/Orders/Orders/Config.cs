@@ -10,12 +10,8 @@ using Orders.Orders.GettingOrderStatus;
 using Orders.Orders.GettingPending;
 using Orders.Orders.InitializingOrder;
 using Orders.Orders.RecordingOrderPayment;
-using Orders.Payments.FinalizingPayment;
-using Orders.Shipments.OutOfStockProduct;
-using Orders.Shipments.SendingPackage;
 using static Core.Events.TimeHasPassed;
 using static Orders.Orders.OrderEvent;
-using ShoppingCartCheckedOut = Orders.Messaging.ShoppingCartCheckedOut;
 
 namespace Orders.Orders;
 
@@ -25,7 +21,8 @@ internal static class OrdersConfig
         services
             .AddMartenRepository<Order>()
             .AddCommandHandlers()
-            .AddEventHandlers();
+            .AddEventHandlers()
+            .AddOrdersMessaging();
 
     private static IServiceCollection AddCommandHandlers(this IServiceCollection services) =>
         services.AddCommandHandler<InitializeOrder, HandleInitializeOrder>()
@@ -34,11 +31,7 @@ internal static class OrdersConfig
             .AddCommandHandler<CancelOrder, HandleCancelOrder>();
 
     private static IServiceCollection AddEventHandlers(this IServiceCollection services) =>
-        services.AddEventHandler<ShoppingCartCheckedOut, OrderSaga>()
-            .AddEventHandler<OrderInitiated, OrderSaga>()
-            .AddEventHandler<PaymentFinalized, OrderSaga>()
-            .AddEventHandler<PackageWasSent, OrderSaga>()
-            .AddEventHandler<ProductWasOutOfStock, OrderSaga>()
+        services.AddEventHandler<OrderInitiated, OrderSaga>()
             .AddEventHandler<OrderCancelled, OrderSaga>()
             .AddEventHandler<OrderPaymentRecorded, OrderSaga>()
             .AddEventHandler<MinuteHasPassed, HandleCancelOrder>();

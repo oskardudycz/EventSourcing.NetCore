@@ -14,7 +14,8 @@ public static class Config
         services
             .AddEntityFramework(config)
             .AddPackages()
-            .AddProducts();
+            .AddProducts()
+            .AddShipmentsMessaging();
 
     private static IServiceCollection AddEntityFramework(this IServiceCollection services, IConfiguration config) =>
         services.AddDbContext<ShipmentsDbContext>(

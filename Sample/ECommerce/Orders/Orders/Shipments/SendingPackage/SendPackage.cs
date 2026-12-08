@@ -1,5 +1,3 @@
-using Core.Commands;
-using Core.Requests;
 using Orders.Products;
 
 namespace Orders.Shipments.SendingPackage;
@@ -22,16 +20,4 @@ public record SendPackage(
 
         return new SendPackage(orderId, productItems);
     }
-}
-
-public class HandleSendPackage(ExternalServicesConfig externalServicesConfig, IExternalCommandBus externalCommandBus)
-    :
-        ICommandHandler<SendPackage>
-{
-    public async Task Handle(SendPackage command, CancellationToken ct) =>
-        await externalCommandBus.Post(
-            externalServicesConfig.ShipmentsUrl!,
-            "shipments",
-            command,
-            ct);
 }

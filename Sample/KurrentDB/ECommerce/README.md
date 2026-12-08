@@ -58,7 +58,7 @@ It uses:
     - [API integration tests](./Carts/Carts.Api.Tests/ShoppingCarts/Opening/OpenShoppingCartTests.cs)
 
 ## Other
-- Uses [EventTypeMapper](../../../Core/Events/EventTypeMapper.cs) class to allow both convention-based mapping (by the .NET type name) and custom to handle event versioning,
+- Uses [MessageTypeMapper](../../../Core/Messaging/MessageTypeMapper.cs) class to allow both convention-based mapping (by the .NET type name) and custom to handle event versioning,
 - Uses [StreamNameMapper](../../../Core/Events/StreamNameMapper.cs) class for convention-based id (and optional tenant) mapping based on the stream type and module,
 - IoC [registration helpers for KurrentDB configuration](../../../Core.KurrentDB/Config.cs),
 

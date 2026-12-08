@@ -59,6 +59,6 @@ public static class Config
                 ShoppingCart.Evolve
             ))
             .AddSingleton<ShoppingCartFacade>()
-            .AddSingleton<MessageBus>()
+            .AddShoppingCartsMessaging()
             .AddSingleton<ShoppingCartExternalEventForwarder>();
 }

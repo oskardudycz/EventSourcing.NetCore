@@ -1,5 +1,4 @@
 using System.Text;
-using Core.Events;
 using Core.Messaging;
 using Shouldly;
 using Xunit;
@@ -12,7 +11,7 @@ public class MessageSerializerTests
 
     public record RoomInspectedV1(string Room);
 
-    private readonly MessageSerializer serializer = new(new EventTypeMapper([
+    private readonly MessageSerializer serializer = new(new MessageTypeMapper([
         new MessageMapping()
             .Trust(typeof(MessageSerializerTests).Namespace!)
             .Register<RoomInspected>("rooms.RoomInspected")

@@ -1,5 +1,6 @@
 using Core;
 using Core.Exceptions;
+using Core.Messaging;
 using Core.OpenTelemetry;
 using Core.Serialization.SystemTextJson;
 using Core.WebApi.Middlewares.ExceptionHandling;
@@ -28,6 +29,7 @@ builder.Services
             _ => null
         })
     .AddTicketsModule(builder.Configuration)
+    .AddMessageBus(builder.Configuration)
     .AddOptimisticConcurrencyMiddleware()
     .AddOpenTelemetry("Tickets", OpenTelemetryOptions.Build(options =>
         options.WithTracing(t =>

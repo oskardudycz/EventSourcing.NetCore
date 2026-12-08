@@ -11,7 +11,6 @@ namespace SmartHome.Api.Controllers;
 
 [Route("api/temperature-measurements")]
 public class TemperatureMeasurementsController(
-    ICommandBus commandBus,
     IQueryBus queryBus,
     IIdGenerator idGenerator)
     : Controller
@@ -23,7 +22,10 @@ public class TemperatureMeasurementsController(
         );
 
     [HttpPost]
-    public async Task<IActionResult> Start()
+    public async Task<IActionResult> Start(
+        [FromServices] ICommandHandler<StartTemperatureMeasurement> handle,
+        CancellationToken ct
+    )
     {
         var measurementId = idGenerator.New();
 
@@ -31,21 +33,26 @@ public class TemperatureMeasurementsController(
             measurementId
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Created($"/api/TemperatureMeasurements/{measurementId}", measurementId);
     }
 
 
     [HttpPost("{id}/temperatures")]
-    public async Task<IActionResult> Record(Guid id, [FromBody] decimal temperature)
+    public async Task<IActionResult> Record(
+        Guid id,
+        [FromBody] decimal temperature,
+        [FromServices] ICommandHandler<RecordTemperature> handle,
+        CancellationToken ct
+    )
     {
         var command = RecordTemperature.Create(
             id,
             temperature
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Ok();
     }

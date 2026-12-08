@@ -2,6 +2,7 @@ using Carts;
 using Core;
 using Core.Exceptions;
 using Core.KurrentDB;
+using Core.Messaging;
 using Core.OpenTelemetry;
 using Core.WebApi.Middlewares.ExceptionHandling;
 using Core.WebApi.OptimisticConcurrency;
@@ -28,6 +29,7 @@ builder.Services
         })
     .AddKurrentDBSubscriptionToAll("DDDKurrentDB")
     .AddCartsModule(builder.Configuration)
+    .AddMessageBus(builder.Configuration)
     .AddOptimisticConcurrencyMiddleware()
     .AddOpenTelemetry("Carts", OpenTelemetryOptions.Build(options =>
         options.WithTracing(t =>

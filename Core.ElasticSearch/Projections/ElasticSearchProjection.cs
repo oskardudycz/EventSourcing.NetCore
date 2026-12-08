@@ -36,7 +36,7 @@ public class ElasticSearchProjection<TView>(
 
             await elasticClient.IndexAsync(
                 entity,
-                i => i.Index(indexName).Id(id).VersionType(VersionType.External).Version((long)envelope.Metadata.Stream().StreamPosition),
+                i => i.Index(indexName).Id(id).VersionType(VersionType.External).Version((long)envelope.Metadata.StreamPosition!.Value),
                 ct
             ).ConfigureAwait(false);
         }

@@ -13,6 +13,7 @@
         <ProjectReference Include="..\Carts\Carts.Api\Carts.Api.csproj"/>
         <ProjectReference Include="..\Orders\Orders.Api\Orders.Api.csproj"/>
         <ProjectReference Include="..\Payments\Payments.Api\Payments.Api.csproj"/>
+        <ProjectReference Include="..\Shipments\Shipments.Api\Shipments.Api.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

@@ -1,20 +1,12 @@
-using Core.Events;
-using Core.Messaging;
 using Core.Testing;
+using Core.Testing.Messaging;
 using Ogooreck.API;
 
 namespace MeetingsSearch.IntegrationTests.Meetings;
 
 public sealed class MeetingsSearchApi(): ApiSpecification<Program>(
     _ => new TestWebApplicationFactory<Program>(),
-    spec => spec.PublishingWith<IEventBus>(async (bus, request, ct) =>
-    {
-        foreach (var message in request.Messages)
-        {
-            await bus.Publish(MessageEnvelope.From(message,
-                MessageMetadata.Of(MessageContext.Inherit(), new MessageSource.Unrouted())), ct);
-        }
-    }))
+    spec => spec.Use(InMemoryBusPlugin.PublishingTo(MeetingsSearch.Meetings.Config.MeetingsQueue)))
 {
     public const string MeetingsUrl = "/api/Meetings";
 }

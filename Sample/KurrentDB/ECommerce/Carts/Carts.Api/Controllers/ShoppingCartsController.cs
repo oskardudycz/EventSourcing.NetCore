@@ -22,13 +22,16 @@ namespace Carts.Api.Controllers;
 
 [Route("api/[controller]")]
 public class ShoppingCartsController(
-    ICommandBus commandBus,
     IQueryBus queryBus,
     IIdGenerator idGenerator)
     : Controller
 {
     [HttpPost]
-    public async Task<IActionResult> OpenCart([FromBody] OpenShoppingCartRequest? request)
+    public async Task<IActionResult> OpenCart(
+        [FromBody] OpenShoppingCartRequest? request,
+        [FromServices] ICommandHandler<OpenShoppingCart> handle,
+        CancellationToken ct
+    )
     {
         var cartId = idGenerator.New();
 
@@ -37,7 +40,7 @@ public class ShoppingCartsController(
             request?.ClientId
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Created($"/api/ShoppingCarts/{cartId}", cartId);
     }
@@ -45,7 +48,9 @@ public class ShoppingCartsController(
     [HttpPost("{id}/products")]
     public async Task<IActionResult> AddProduct(
         Guid id,
-        [FromBody] AddProductRequest? request
+        [FromBody] AddProductRequest? request,
+        [FromServices] ICommandHandler<ShoppingCarts.AddingProduct.AddProduct> handle,
+        CancellationToken ct
     )
     {
         var command = ShoppingCarts.AddingProduct.AddProduct.Create(
@@ -56,7 +61,7 @@ public class ShoppingCartsController(
             )
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Ok();
     }
@@ -66,7 +71,9 @@ public class ShoppingCartsController(
         Guid id,
         [FromRoute] Guid? productId,
         [FromQuery] int? quantity,
-        [FromQuery] decimal? unitPrice
+        [FromQuery] decimal? unitPrice,
+        [FromServices] ICommandHandler<ShoppingCarts.RemovingProduct.RemoveProduct> handle,
+        CancellationToken ct
     )
     {
         var command = ShoppingCarts.RemovingProduct.RemoveProduct.Create(
@@ -80,31 +87,39 @@ public class ShoppingCartsController(
             )
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return NoContent();
     }
 
     [HttpPut("{id}/confirmation")]
-    public async Task<IActionResult> ConfirmCart(Guid id)
+    public async Task<IActionResult> ConfirmCart(
+        Guid id,
+        [FromServices] ICommandHandler<ConfirmShoppingCart> handle,
+        CancellationToken ct
+    )
     {
         var command = ConfirmShoppingCart.Create(
             id
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Ok();
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> CancelCart(Guid id)
+    public async Task<IActionResult> CancelCart(
+        Guid id,
+        [FromServices] ICommandHandler<CancelShoppingCart> handle,
+        CancellationToken ct
+    )
     {
         var command = CancelShoppingCart.Create(
             id
         );
 
-        await commandBus.Send(command);
+        await handle.Handle(command, ct);
 
         return Ok();
     }

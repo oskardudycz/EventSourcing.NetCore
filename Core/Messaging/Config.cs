@@ -5,9 +5,12 @@ public static class Config
     private const string BusSetting = "Messaging:Bus";
     private static readonly string[] AllowedBuses = ["in-memory", "kafka", "rabbitmq"];
 
-    public static IServiceCollection AddMessageTransport<TBus>(this IServiceCollection services, string name)
-        where TBus : class, IMessageBus, IEventBus, ICommandBus =>
-        services.AddSingleton(new MessageTransport(name, typeof(TBus)));
+    public static IServiceCollection AddMessageTransport<TBus>(
+        this IServiceCollection services,
+        string name,
+        Action<IServiceCollection>? register = null
+    ) where TBus : class, IMessageBus, IEventBus, ICommandBus =>
+        services.AddSingleton(new MessageTransport(name, typeof(TBus), register));
 
     public static IServiceCollection AddMessageBus(this IServiceCollection services, IConfiguration configuration)
     {
@@ -26,6 +29,10 @@ public static class Config
               ?? throw new InvalidOperationException(
                   $"{BusSetting} '{name}' needs its transport, which the app did not register");
 
+        transport.Register?.Invoke(services);
+        if (name == "in-memory")
+            services.TryAddSingleton(InMemoryMessageBusOptions.From(configuration));
+
         return services
             .AddSingleton(transport.BusType)
             .AddSingleton(sp => (IMessageBus)sp.GetRequiredService(transport.BusType))
@@ -33,24 +40,37 @@ public static class Config
             .AddSingleton(sp => (ICommandBus)sp.GetRequiredService(transport.BusType));
     }
 
-    public static IServiceCollection Subscribe<TMessage, THandler>(this IServiceCollection services, string queue)
+    public static IServiceCollection Subscribe<TMessage, THandler>(this IServiceCollection services)
+        where TMessage : notnull
+        where THandler : class =>
+        services.Subscribe<TMessage, THandler>(null);
+
+    public static IServiceCollection Subscribe<TMessage>(
+        this IServiceCollection services,
+        Func<TMessage, CancellationToken, Task> handle
+    ) where TMessage : notnull =>
+        services.Subscribe(null, handle);
+
+    public static IServiceCollection Subscribe<TMessage, THandler>(this IServiceCollection services, string? queue)
         where TMessage : notnull
         where THandler : class
     {
         services.TryAddTransient<THandler>();
 
         return services.AddSingleton(
-            new MessageSubscription(queue, typeof(TMessage), HandlerOf<TMessage, THandler>())
+            new MessageSubscription(queue, typeof(TMessage), MessageProcessor.NameOf(typeof(THandler)),
+                HandlerOf<TMessage, THandler>())
         );
     }
 
     public static IServiceCollection Subscribe<TMessage>(
         this IServiceCollection services,
-        string queue,
+        string? queue,
         Func<TMessage, CancellationToken, Task> handle
     ) where TMessage : notnull =>
         services.AddSingleton(
-            new MessageSubscription(queue, typeof(TMessage), (_, envelope, ct) => handle((TMessage)envelope.Message, ct))
+            MessageSubscription.Of<TMessage>(queue, MessageProcessor.NameOf(typeof(Core.Events.EventHandler<TMessage>)),
+                (_, message, ct) => handle(message, ct))
         );
 
     private static Func<IServiceProvider, IMessageEnvelope, CancellationToken, Task> HandlerOf<TMessage, THandler>()

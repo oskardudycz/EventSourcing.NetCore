@@ -45,7 +45,7 @@ public class KurrentDBSubscriptionToAllTests(KurrentDBContainerFixture kurrentDB
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task ASavedEventReachesAHandlerWithItsStreamSource()
+    public async Task ASavedEventReachesAHandlerWithItsStreamAndPositions()
     {
         await StartApp(services => services.AddEventHandler<MessageEnvelope<ProductAdded>>(messages.Catch));
 
@@ -54,9 +54,9 @@ public class KurrentDBSubscriptionToAllTests(KurrentDBContainerFixture kurrentDB
 
         var envelope = await Received();
         envelope.Message.ShouldBe(new ProductAdded(cartId, "product-1"));
-        var source = envelope.Metadata.Stream();
-        source.StreamId.ShouldBe(streamId);
-        source.StreamPosition.ShouldBe(0UL);
+        envelope.Metadata.StreamId.ShouldBe(streamId);
+        envelope.Metadata.StreamPosition.ShouldBe(0UL);
+        envelope.Metadata.LogPosition.ShouldNotBeNull();
     }
 
     [Fact]

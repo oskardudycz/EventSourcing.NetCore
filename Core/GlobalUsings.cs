@@ -13,7 +13,6 @@ global using Core.Ids;
 global using Core.OpenTelemetry;
 global using Core.Projections;
 global using Core.Queries;
-global using Core.Requests;
 global using Core.Structures;
 global using Microsoft.Extensions.Configuration;
 global using Microsoft.Extensions.DependencyInjection;

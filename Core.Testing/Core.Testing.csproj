@@ -20,12 +20,14 @@
         <PackageReference Include="Shouldly" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
         <PackageReference Include="Ogooreck" />
         <PackageReference Include="Testcontainers.Elasticsearch" />
         <PackageReference Include="Testcontainers.Kafka" />
         <PackageReference Include="Testcontainers.KurrentDb" />
         <!-- For PostgreSQL checkpointing tests -->
         <PackageReference Include="Testcontainers.PostgreSql" />
+        <PackageReference Include="Testcontainers.RabbitMq" />
         <PackageReference Include="Npgsql"/>
     </ItemGroup>
 

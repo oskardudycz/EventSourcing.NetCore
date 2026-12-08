@@ -2,6 +2,7 @@ using Bielu.AspNetCore.AsyncApi.Extensions;
 using Core;
 using Core.Exceptions;
 using Core.Kafka;
+using Core.Messaging;
 using Core.OpenTelemetry;
 using Core.WebApi.Middlewares.ExceptionHandling;
 using ECommerce.ServiceDefaults;
@@ -18,7 +19,6 @@ builder.Services
         "The warehouse. It sets aside products, sends packages through a fulfillment service, puts products back on sale, and answers on shipments-responses.",
         events: ["StockReserved", "PackageWasSent", "ShipmentFailed"]
     )
-    .AddKafkaProducer()
     .AddCoreServices()
     .AddDefaultExceptionHandler(
         (exception, _) => exception switch
@@ -29,6 +29,8 @@ builder.Services
             _ => null
         })
     .AddShipmentsModule(builder.Configuration)
+    .AddKafkaMessageBus(builder.Configuration)
+    .AddMessageBus(builder.Configuration)
     .AddOpenTelemetry("Shipments", OpenTelemetryOptions.Build(options =>
         options.WithTracing(t =>
             t.AddOtlpExporter()
