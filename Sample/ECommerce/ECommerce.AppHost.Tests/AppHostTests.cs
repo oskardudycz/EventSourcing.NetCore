@@ -15,7 +15,7 @@ public abstract class AppHostTests(ECommerceAppHost appHost)
 
     private IEnumerable<IResource> Resources =>
         appHost.App.Services.GetRequiredService<DistributedApplicationModel>().Resources
-            .Where(resource => resource is not ParameterResource);
+            .Where(resource => resource is IComputeResource and not IResourceWithParent);
 
     [Fact]
     public async Task StartingTheAppHostBringsEveryResourceToHealthy()
@@ -65,10 +65,8 @@ public abstract class AppHostTests(ECommerceAppHost appHost)
     }
 }
 
-[Trait("Category", "SkipCI")]
 [Collection(AppHostOnKafkaCollection.Name)]
 public class AppHostOnKafkaTests(AppHostOnKafka appHost): AppHostTests(appHost);
 
-[Trait("Category", "SkipCI")]
 [Collection(AppHostOnRabbitMQCollection.Name)]
 public class AppHostOnRabbitMQTests(AppHostOnRabbitMQ appHost): AppHostTests(appHost);

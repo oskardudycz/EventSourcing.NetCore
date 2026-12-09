@@ -4,7 +4,7 @@ using Xunit.Sdk;
 using Xunit.v3;
 
 [assembly: Parallelization(Mode = ParallelMode.None)]
-[assembly: Trait("Category", "SkipCI")]
+[assembly: Trait("Category", "E2E")]
 [assembly: AssemblyFixture(typeof(ECommerce.Tests.ECommerceApps))]
 
 namespace ECommerce.Tests;

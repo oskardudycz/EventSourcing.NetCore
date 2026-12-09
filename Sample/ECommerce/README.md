@@ -651,7 +651,7 @@ The order page waits for the order, and if it still isn't there, it says "Your o
 
 The shop runs on real infrastructure: each application keeps its events and views in PostgreSQL through Marten, and Kafka or RabbitMQ carries the messages between them. There are two ways to start it, both described in [the HOWTO](./HOWTO.md#1-start-the-application):
 
-- the [ECommerce.AppHost](./ECommerce.AppHost/Program.cs) starts everything with Aspire: PostgreSQL with PgAdmin, Kafka, RabbitMQ, Grafana, EventCatalog, the four applications and the gateway. Its dashboard links to the shop, the sandbox pages, each application's Scalar page, Grafana and EventCatalog;
+- the [ECommerce.AppHost](./ECommerce.AppHost/Program.cs) starts everything with Aspire: PostgreSQL with PgAdmin, Kafka, RabbitMQ, Grafana, EventCatalog, the four applications and the gateway. Its dashboard shows their traces, metrics and logs, and links to the shop, the sandbox pages, each application's Scalar page, Grafana and EventCatalog;
 - without Aspire, Docker Compose starts PostgreSQL and Kafka from [docker/docker-compose.yml](./docker/docker-compose.yml), and you start each application and the gateway with `dotnet run`.
 
 Each application reads these settings, with their defaults in its `appsettings.json`:
@@ -891,7 +891,7 @@ A rule that fires at once watches something that needs a person every time it ha
 
 **When something looks wrong.**
 
-- *Grafana shows nothing.* Check that the Grafana resource runs in the Aspire dashboard, and that the applications have `Grafana:OtlpEndpoint`.
+- *Grafana shows nothing.* Check that the Grafana resource runs in the Aspire dashboard, or the Docker Compose `otel` profile, and that the applications have `Grafana:OtlpEndpoint`.
 - *A purchase forms two traces.* That is expected: **Pay now** is a new HTTP request, with its own trace and its own correlation id. To find both, search by the order's stream: `{ span.eventdriven.stream.name = "Order-<order id>" }`.
 - *A panel shows no data after one purchase.* Prometheus needs two samples of a series to show an increase. The timers, such as the HTTP requests, start at 1, so their first request doesn't show. The next one does.
 - *A message ends up in a dead-letter destination.* The **Dead letters** panel on **Purchases** names the queue and the message type, and the message's trace in Tempo has the exception of each attempt.

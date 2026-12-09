@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <OutputType>Exe</OutputType>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Aspire.Hosting.Testing" />
+        <PackageReference Include="Ogooreck" />
+        <PackageReference Include="Shouldly" />
+        <PackageReference Include="Microsoft.Playwright" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" />
+        <PackageReference Include="GitHubActionsTestLogger">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; compile; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="xunit.v3" />
+        <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" PrivateAssets="all" />
+        <PackageReference Include="xunit.runner.visualstudio">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\ECommerce.Tests\Purchase\PurchaseRequests.cs" Link="PurchaseRequests.cs" />
+        <Compile Include="..\ECommerce.Tests\AppHost\SandboxRequests.cs" Link="SandboxRequests.cs" />
+        <Compile Include="..\ECommerce.Tests\Grafana\GrafanaApi.cs" Link="GrafanaApi.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\ECommerce.AppHost\ECommerce.AppHost.csproj" />
+        <ProjectReference Include="..\Carts\Carts\Carts.csproj" />
+        <ProjectReference Include="..\Orders\Orders\Orders.csproj" />
+        <ProjectReference Include="..\Payments\Payments\Payments.csproj" />
+        <ProjectReference Include="..\Shipments\Shipments\Shipments.csproj" />
+    </ItemGroup>
+
+</Project>

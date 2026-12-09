@@ -125,10 +125,8 @@ public abstract class PurchaseOnAppHostTests
             .Then([ExpectResponse(OK, Body(new { progress = "Canceled" }))], ct);
 }
 
-[Trait("Category", "SkipCI")]
 [Collection(AppHostOnKafkaCollection.Name)]
 public class PurchaseOnAppHostWithKafkaTests(AppHostOnKafka appHost): PurchaseOnAppHostTests(appHost);
 
-[Trait("Category", "SkipCI")]
 [Collection(AppHostOnRabbitMQCollection.Name)]
 public class PurchaseOnAppHostWithRabbitMQTests(AppHostOnRabbitMQ appHost): PurchaseOnAppHostTests(appHost);

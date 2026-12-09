@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="Carts/Carts.Api/Carts.Api.csproj" />
   <Project Path="ECommerce.AppHost/ECommerce.AppHost.csproj" />
+  <Project Path="ECommerce.AppHost.Tests/ECommerce.AppHost.Tests.csproj" />
   <Project Path="ECommerce.EventCatalog/ECommerce.EventCatalog.csproj" />
   <Project Path="ECommerce.Gateway/ECommerce.Gateway.csproj" />
   <Project Path="ECommerce.ServiceDefaults/ECommerce.ServiceDefaults.csproj" />

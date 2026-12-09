@@ -4,7 +4,7 @@
             "commandName": "Project",
             "launchBrowser": true,
             "applicationUrl": "http://localhost:5500",
-            "launchUrl": "http://localhost:5500/scalar/",
+            "launchUrl": "scalar/",
             "environmentVariables": {
                 "ASPNETCORE_ENVIRONMENT": "Development"
             }

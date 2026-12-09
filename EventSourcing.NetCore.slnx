@@ -80,6 +80,7 @@
   <Folder Name="/Sample/ECommerce/">
     <File Path="Sample/ECommerce/README.md" />
     <Project Path="Sample/ECommerce/ECommerce.AppHost/ECommerce.AppHost.csproj" />
+    <Project Path="Sample/ECommerce/ECommerce.AppHost.Tests/ECommerce.AppHost.Tests.csproj" />
     <Project Path="Sample/ECommerce/ECommerce.EventCatalog/ECommerce.EventCatalog.csproj" />
     <Project Path="Sample/ECommerce/ECommerce.Gateway/ECommerce.Gateway.csproj" />
     <Project Path="Sample/ECommerce/ECommerce.ServiceDefaults/ECommerce.ServiceDefaults.csproj" />
