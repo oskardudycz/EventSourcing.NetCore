@@ -1,4 +1,5 @@
 using Core.Messaging;
+using Core.OpenTelemetry;
 using Core.PostgreSQL.OffsetBased;
 using Core.PostgreSQL.PublishAndDelete;
 using Microsoft.Extensions.DependencyInjection;
@@ -71,6 +72,8 @@ public static class Config
         bool withProcessors
     )
     {
+        TelemetryPropagator.UseDefaultCompositeTextMapPropagator();
+
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(sp => new MessageTypeMapper(sp.GetServices<MessageMapping>()));
         services.TryAddSingleton(sp => new MessageSerializer(sp.GetRequiredService<MessageTypeMapper>()));
