@@ -17,7 +17,7 @@ WORKDIR /app
 COPY . ./
 
 # Restore nuget packages and publish the project with Release configuration
-RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
+RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages,sharing=locked \
     project=$(find Sample/ECommerce -name "${project_name}.csproj") \
     && test -n "$project" \
     && dotnet publish "$project" --configuration Release --arch "$TARGETARCH" --output /app/out

@@ -66,7 +66,7 @@ public static class Config
 
         var workshop = endpoints.MapGroup("/workshop").ExcludeFromDescription();
 
-        workshop.MapGet("/state", (WorkshopScenario running, FaultTimings timings, MessageFaults faults,
+        workshop.MapGet("/state", (WorkshopScenario running, FaultTimings timings, SubscriptionFaults faults,
                 IServiceProvider services, Guid? customerId) =>
             WorkshopState.Of(running, services.GetService<IConsumersPerQueue>(),
                 customerId is { } customer && faults.IsOn(Scenarios.SlowOrderStatuses(customer.ToString(),
@@ -89,7 +89,7 @@ public static class Config
         });
 
         workshop.MapPost("/slow-view/{customerId:guid}", (WorkshopScenario running, FaultTimings timings,
-            MessageFaults faults, Guid customerId, bool on) =>
+            SubscriptionFaults faults, Guid customerId, bool on) =>
         {
             if (!running.OffersTheSlowView)
                 return Results.NotFound("The running scenario offers no slow view");

@@ -47,6 +47,7 @@ Tutorial, practical samples and other resources about Event Sourcing in .NET. Se
     - [7.1 Introduction to Event Sourcing](#71-introduction-to-event-sourcing)
     - [7.2 Build your own Event Store](#72-build-your-own-event-store)
     - [7.3 Event-Driven Architecture](#73-event-driven-architecture)
+    - [7.4 Light and Dark Side of Event-Driven Architecture self-paced kit](#74-light-and-dark-side-of-event-driven-architecture-self-paced-kit)
   - [8. Articles](#8-articles)
   - [9. Event Store - Marten](#9-event-store---marten)
   - [10. CQRS (Command Query Responsibility Separation)](#10-cqrs-command-query-responsibility-separation)
@@ -838,6 +839,22 @@ The workshop builds Event-Driven Architecture knowledge step by step on a single
 4. [Idempotency](./Workshops/EventDrivenArchitecture/04-Idempotency).
 5. [Optimistic concurrency](./Workshops/EventDrivenArchitecture/05-OptimisticConcurrency).
 6. [Consistency](./Workshops/EventDrivenArchitecture/06-Consistency).
+
+### 7.4 [Light and Dark Side of Event-Driven Architecture self-paced kit](./Sample/ECommerce/workshop/)
+
+The kit runs the [e-commerce sample](./Sample/ECommerce/) and makes it go wrong on purpose, the same way on every machine: lost trace context, duplicates, a broker outage, dead letters, a stuck subscription. A shopper keeps buying, so the dashboards and alerts have traffic. You find out what happened with the browser tools (Grafana, Kafbat UI, the RabbitMQ management UI, pgweb, EventCatalog, Scalar) and with an AI agent that reads the same data through read-only MCP servers. It runs with Docker Compose or with .NET Aspire. See the [kit's README](./Sample/ECommerce/workshop/) for setup.
+
+1. [Tools](./Sample/ECommerce/workshop/e01_tools/).
+2. [Integration](./Sample/ECommerce/workshop/e02_integration/).
+3. [Observability](./Sample/ECommerce/workshop/e03_observability/).
+4. [Idempotency](./Sample/ECommerce/workshop/e04_idempotency/).
+5. [Delivery guarantees](./Sample/ECommerce/workshop/e05_delivery-guarantees/).
+6. [Concurrency and consistency](./Sample/ECommerce/workshop/e06_concurrency-and-consistency/).
+7. [Ordering](./Sample/ECommerce/workshop/e07_ordering/).
+8. [Compensation and deadlines](./Sample/ECommerce/workshop/e08_compensation-and-deadlines/).
+9. Events versioning, in a later version of the kit.
+10. [Incidents](./Sample/ECommerce/workshop/e10_incidents/).
+11. [Test-driven instrumentation](./Sample/ECommerce/workshop/e11_test-driven-instrumentation/).
 
 ## 8. Articles
 Read also more on the **Event Sourcing** and **CQRS** topics in my [blog](https://event-driven.io/?utm_source=event_sourcing_net) posts:

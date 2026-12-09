@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Core.Messaging;
 using Shouldly;
 using Xunit;
@@ -36,6 +37,33 @@ public abstract class BrokerMessageFaultsTests: MessageFaultsTests
         withoutTraceContext.Keys.ShouldContain(MessageContext.CorrelationId);
         withoutTraceContext.Keys.ShouldContain(MessageContext.CausationId);
         withoutTraceContext["messageId"].ShouldNotBe(normal["messageId"]);
+    }
+
+    [Fact]
+    public async Task RemovingTheTraceContextKeepsTheSendSpanInThePublishersTrace()
+    {
+        using var spans = new FinishedSpans();
+        using var publisher = new ActivitySource(nameof(RemovingTheTraceContextKeepsTheSendSpanInThePublishersTrace));
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source == publisher,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded
+        };
+        ActivitySource.AddActivityListener(listener);
+        Faults.SwitchOn(new RemoveTraceContext(MessageMatch.Of(typeof(OrderPlaced), Customer)));
+
+        ActivityTraceId publishersTrace = default;
+        await Step(async ct =>
+        {
+            using var publishing = publisher.StartActivity("publishing")!;
+            publishersTrace = publishing.TraceId;
+            using var customer = MessageContext.ForCustomer(Customer);
+            await Bus.Publish([new OrderPlaced("order-1")], ct).ConfigureAwait(false);
+        }).ConfigureAwait(false);
+        await HeadersPublishedTo(Orders, 1).ConfigureAwait(false);
+
+        spans.All.Where(span => span.Kind == ActivityKind.Producer).ShouldHaveSingleItem()
+            .TraceId.ShouldBe(publishersTrace);
     }
 
     [Fact]

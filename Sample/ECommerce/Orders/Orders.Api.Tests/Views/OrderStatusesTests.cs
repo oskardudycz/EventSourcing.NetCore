@@ -1,8 +1,13 @@
+using ECommerce.Workshop;
+using Marten.Exceptions;
+using Npgsql;
 using Orders.CustomerOrders;
 using Orders.OrderStatuses;
 using Shouldly;
 using Xunit;
+using static ECommerce.Workshop.DatabaseFaults.Fault;
 using static Orders.CustomerOrders.OrderAction;
+using static Orders.OrderStatuses.OrderStatusDocument;
 
 namespace Orders.Api.Tests.Views;
 
@@ -127,8 +132,45 @@ public class OrderStatusesTests(TestPostgres postgres): IAsyncDisposable
         (await Status()).Actions.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task APackageWhoseTrackingNumberTheViewCannotHold_IsSetAsideWhileTheLaterEventsReachTheStatus()
+    {
+        await Order.Placed();
+        await Order.Authorized(Order.PaymentId);
+        await Order.StockReserved();
+        await Order.Confirmed();
+        await Order.Sent(new string('1', 313));
+        await Order.Captured();
+        await Order.Completed();
+
+        var status = await Status();
+        status.Progress.ShouldBe(Progress.Completed);
+        status.TrackingNumber.ShouldBeNull();
+        (await store.DeadLetters("order-statuses", Messaging.OrderFacade.MapToStreamId(Order.OrderId), ct)).ShouldHaveSingleItem()
+            .ExceptionType.ShouldBe(nameof(MartenCommandException));
+    }
+
+    [Fact]
+    public async Task ACapturedPaymentWhoseCommitTheDatabaseRefusesOnce_ReachesTheStatusWithoutADeadLetter()
+    {
+        await Order.Placed();
+        await Order.Authorized(Order.PaymentId);
+        await Status();
+        await using var database = NpgsqlDataSource.Create(postgres.ConnectionString);
+        var faults = new DatabaseFaults(database, store.Store.Options.Schema.For<OrderStatusDocument>());
+        faults.SwitchOnForCustomer(Order.CustomerId.ToString(), CommitOfTheCapturedPaymentInTheOrderStatusFailsOnce);
+
+        await Order.Captured();
+
+        (await Status()).Payment.ShouldBe(PaymentStage.Captured);
+        (await store.DeadLetters("order-statuses", Messaging.OrderFacade.MapToStreamId(Order.OrderId), ct)).ShouldBeEmpty();
+    }
+
     public ValueTask DisposeAsync() => store.DisposeAsync();
 
-    private async Task<OrderStatusDocument> Status() =>
-        (await OrderStatuses.Get(Order.OrderId, ct)).ShouldNotBeNull();
+    private async Task<OrderStatusDocument> Status()
+    {
+        await store.WaitForViews(ct);
+        return (await OrderStatuses.Get(Order.OrderId, ct)).ShouldNotBeNull();
+    }
 }

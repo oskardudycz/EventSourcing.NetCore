@@ -1,6 +1,6 @@
 # Incident 02: the solution
 
-Words from the kit's list used here: [at-least-once delivery](../../README.md#at-least-once-delivery), [idempotent handling](../../README.md#idempotent-handling).
+Words from the kit's list used here: [store subscription and checkpoint](../../README.md#store-subscription-and-checkpoint), [at-least-once delivery](../../README.md#at-least-once-delivery), [idempotent handling](../../README.md#idempotent-handling).
 
 The customer is Noah. His case is the same as Chloe's in [exercise 4](../../e04_idempotency/SOLUTION.md#2-duplicates-nobody-noticed).
 
@@ -10,10 +10,10 @@ The payments module sent Noah's `PaymentAuthorized` twice, so `payments-response
 
 ## How you can see it
 
-- **Tempo:** in the trace of Noah's **Pay now**, one `forward PaymentExternalEventForwarder` span with two `payments-responses send` spans under it: the message was sent twice. Then two spans named `handle PaymentAuthorized` under `orders-payments-responses process`, with the same `messaging.message.id`: the same message came twice. The other `handle PaymentAuthorized` spans of Noah's purchase are the payments module handling its own stored event, with a different id. Under the second copy, `RecordOrderPaymentAuthorization` has `eventdriven.stream.version.before` equal to `.after`: it stored nothing.
-- **Kafbat UI:** two records of Noah's `PaymentAuthorized` on `payments-responses`, with the same `messageId`, and again on `orders-payments-responses`. On `orders-internal`, two records of `RecordOrderPaymentAuthorization` with one `messageId` too: a command's id is derived from the message that caused it, so the copy keeps the id. Noah's message is the only one on `payments-responses` that came twice.
+- **Tempo:** in the trace of Noah's **Pay now**, one `process PaymentExternalEventForwarder` span with two `send payments-responses` spans under it: the message was sent twice. Then two spans named `handle PaymentAuthorized`, one under each `send` span, with the same `messaging.message.id`: the same message came twice. The other `handle PaymentAuthorized` span of Noah's purchase is the payments module's store subscription, `MartenEventPublisher`, handling its own stored event, with a different id. Under the second copy, `RecordOrderPaymentAuthorization` has `eventdriven.stream.version.before` equal to `.after`: it stored nothing.
+- **Kafbat UI:** two records of Noah's `PaymentAuthorized` on `payments-responses`, with the same `messageId`, both read by the consumer group `orders-payments-responses`. On `orders-internal`, two records of `RecordOrderPaymentAuthorization` with one `messageId` too: a command's id is derived from the message that caused it, so the copy keeps the id. Noah's message is the only one on `payments-responses` that came twice.
 - **pgweb:** Noah's order stream has `OrderPaymentAuthorized` once. His payment stream has `PaymentCaptured` once. `PaymentCaptured` is the charge: the provider took the money it held at the authorization. So there was one charge.
-- **Sandbox payment provider:** Noah's payment has one `checkout-session` and one `capture`, both for 48.26. That's the provider's own record of the charge.
+- **Sandbox payment provider:** Noah's payment has one `checkout-session` and one `capture` call, both for his order's total. That's the provider's own record of the charge.
 
 ## Does anything need to change?
 
@@ -29,4 +29,4 @@ Check its answers against these facts:
 
 - The charge is `PaymentCaptured`, and Noah's payment stream has one.
 - Two deliveries of `PaymentAuthorized` don't mean two charges: the second one recorded nothing in the order stream.
-- The copy that came twice is `PaymentAuthorized`, on `payments-responses` and `orders-payments-responses`. An answer that says nothing was delivered twice looked only at the commands, such as `CapturePayment` on `payments-requests`.
+- The copy that came twice is `PaymentAuthorized`, on `payments-responses`, read by `orders-payments-responses`. An answer that says nothing was delivered twice looked only at the commands, such as `CapturePayment` on `payments-requests`.

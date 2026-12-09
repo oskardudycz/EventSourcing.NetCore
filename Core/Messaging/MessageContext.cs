@@ -12,6 +12,7 @@ public static class MessageContext
     private const string MessageIdAttribute = "messaging.message.id";
     private const string CorrelationIdAttribute = "messaging.message.correlation_id";
     private const string CausationIdAttribute = "messaging.message.causation_id";
+    private const string DestinationNameAttribute = "messaging.destination.name";
     private const string ProcessorTypeAttribute = "eventdriven.processor.type";
     private const string ProcessorNameAttribute = "eventdriven.processor.name";
     private const string ProcessorType = "processor";
@@ -26,7 +27,7 @@ public static class MessageContext
     private static readonly Histogram<double> ProcessorHandling =
         new Meter(ActivitySourceProvider.DefaultSourceName).CreateHistogram<double>(
             "eventdriven.processor.handle",
-            unit: "s",
+            unit: "ms",
             description: "Measures how long a processor takes to handle a message");
 
     private static readonly AsyncLocal<BatchPosition?> CurrentBatchPosition = new();
@@ -49,6 +50,14 @@ public static class MessageContext
         TraceContextRemoved.Value = true;
 
         return new Scope(() => TraceContextRemoved.Value = before);
+    }
+
+    public static IDisposable OutsideOfTheTrace()
+    {
+        var before = Activity.Current;
+        Activity.Current = null;
+
+        return new Scope(() => Activity.Current = before);
     }
 
     public static MessageValues Inherit()
@@ -86,14 +95,20 @@ public static class MessageContext
     public static IDisposable ForCustomer(string customerId) =>
         WithBaggage((CustomerId, customerId));
 
-    public static async Task Handle(string stepName, MessageMetadata metadata, Func<Task> handling)
+    public static async Task Handle(
+        string stepName,
+        MessageMetadata metadata,
+        Func<Task> handling,
+        string? queue = null
+    )
     {
+        using var customer = WithBaggage((CustomerId, metadata.CustomerId));
         using var step = StartStep(stepName, metadata);
         step?.SetTag(MessageIdAttribute, metadata.MessageId);
         step?.SetTag(CorrelationIdAttribute, metadata.CorrelationId);
         step?.SetTag(CausationIdAttribute, metadata.CausationId);
+        step?.SetTag(DestinationNameAttribute, queue);
 
-        using var customer = WithBaggage((CustomerId, metadata.CustomerId));
         using var handled = Handling(metadata.MessageId, metadata.CorrelationId);
 
         await Observe(step, handling).ConfigureAwait(false);
@@ -116,7 +131,7 @@ public static class MessageContext
         finally
         {
             ProcessorHandling.Record(
-                Stopwatch.GetElapsedTime(started).TotalSeconds,
+                Stopwatch.GetElapsedTime(started).TotalMilliseconds,
                 new KeyValuePair<string, object?>(ProcessorTypeAttribute, ProcessorType),
                 new KeyValuePair<string, object?>(ProcessorNameAttribute, processorName)
             );
@@ -154,7 +169,7 @@ public static class MessageContext
         finally
         {
             ProcessorHandling.Record(
-                Stopwatch.GetElapsedTime(started).TotalSeconds,
+                Stopwatch.GetElapsedTime(started).TotalMilliseconds,
                 new KeyValuePair<string, object?>(ProcessorTypeAttribute, processorType),
                 new KeyValuePair<string, object?>(ProcessorNameAttribute, processorName)
             );
@@ -187,7 +202,13 @@ public static class MessageContext
     public static IDisposable Continuing(string stepName, MessageMetadata lastEvent)
     {
         var handledMessageId = BaggageOf(HandledMessageId);
-        var step = StartStep(stepName, lastEvent);
+        var ambient = Activity.Current?.Context;
+        var step = ActivitySourceProvider.Instance.StartActivity(
+            stepName,
+            ActivityKind.Internal,
+            lastEvent.PropagationContext?.ActivityContext ?? default,
+            links: ambient is { } work ? [new ActivityLink(work)] : null
+        );
         step?.SetTag(CorrelationIdAttribute, lastEvent.CorrelationId);
         if (handledMessageId != null)
             step?.SetTag(MessageIdAttribute, handledMessageId);

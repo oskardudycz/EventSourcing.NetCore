@@ -26,7 +26,7 @@ public sealed class KafkaMessageBus(
     IEnumerable<MessageChannel> channels,
     IEnumerable<MessageHandler> handlers,
     ILogger<KafkaMessageBus> logger
-): IMessageBus, IEventBus, ICommandBus, IHostedService, IDisposable
+): IMessageBus, IEventBus, ICommandBus, IConsumersPerQueue, IHostedService, IDisposable
 {
     public const string MessageId = "messageId";
     public const string TypeId = "__TypeId__";
@@ -35,6 +35,7 @@ public sealed class KafkaMessageBus(
     public const string ExceptionMessage = "kafka_dlt-exception-message";
     public const string DeadLettered = DeadLetterCount.Name;
 
+    private static readonly TimeSpan RebalanceTimeout = TimeSpan.FromSeconds(30);
     private static readonly TraceContextPropagator TraceContext = new();
     private static readonly string[] TraceContextHeaders = ["traceparent", "tracestate"];
 
@@ -46,9 +47,45 @@ public sealed class KafkaMessageBus(
     private readonly CancellationTokenSource stopping = new();
     private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Task starting = Task.CompletedTask;
-    private List<Task> consumers = [];
+    private readonly SemaphoreSlim switchingConsumers = new(1, 1);
+    private List<Lane> lanes = [];
+    private List<Lane> secondLanes = [];
 
     public Task WaitUntilStarted(CancellationToken ct) => started.Task.WaitAsync(ct);
+
+    public int ConsumersPerQueue { get; private set; } = 1;
+
+    public async Task SwitchConsumersPerQueue(int count, CancellationToken ct)
+    {
+        if (count is < 1 or > 2)
+            throw new ArgumentOutOfRangeException(nameof(count), count, "The bus runs one or two consumers per queue");
+
+        await switchingConsumers.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (count == 2)
+            {
+                if (secondLanes.All(lane => lane.Parked))
+                {
+                    secondLanes = groups.All.Zip(serviceProvider.GetServices<IConsumer<string, byte[]>>())
+                        .Select(pair => new Lane(pair.First, pair.Second))
+                        .ToList();
+                    foreach (var lane in secondLanes)
+                        Start(lane);
+                }
+            }
+            else
+                foreach (var lane in secondLanes.Where(lane => !lane.Parked))
+                    await Park(lane).ConfigureAwait(false);
+
+            ConsumersPerQueue = count;
+            await EachConsumerHasPartitions(ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            switchingConsumers.Release();
+        }
+    }
 
     public async Task Publish(IReadOnlyList<object> messages, CancellationToken ct)
     {
@@ -87,10 +124,52 @@ public sealed class KafkaMessageBus(
     {
         await stopping.CancelAsync().ConfigureAwait(false);
         await starting.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        await Task.WhenAll(consumers).WaitAsync(cancellationToken).ConfigureAwait(false);
+        await Task.WhenAll(lanes.Concat(secondLanes).Select(lane => lane.Loop)).WaitAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 
-    public void Dispose() => stopping.Dispose();
+    public void Dispose()
+    {
+        stopping.Dispose();
+        switchingConsumers.Dispose();
+    }
+
+    private sealed class Lane(KafkaConsumerGroup group, IConsumer<string, byte[]> consumer)
+    {
+        public KafkaConsumerGroup Group { get; } = group;
+        public IConsumer<string, byte[]> Consumer { get; } = consumer;
+        public CancellationTokenSource? Running { get; set; }
+        public Task Loop { get; set; } = Task.CompletedTask;
+        public bool Parked => Running is null;
+    }
+
+    private void Start(Lane lane)
+    {
+        var running = CancellationTokenSource.CreateLinkedTokenSource(stopping.Token);
+        lane.Running = running;
+        lane.Loop = Task.Run(() => Consume(lane.Group, lane.Consumer, running.Token), CancellationToken.None);
+    }
+
+    private async Task Park(Lane lane)
+    {
+        var running = lane.Running!;
+        await running.CancelAsync().ConfigureAwait(false);
+        await lane.Loop.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+        running.Dispose();
+        lane.Running = null;
+    }
+
+    private async Task EachConsumerHasPartitions(CancellationToken ct)
+    {
+        var deadline = DateTimeOffset.UtcNow + RebalanceTimeout;
+        while (lanes.Concat(secondLanes).Any(lane => !lane.Parked && lane.Consumer.Assignment.Count == 0))
+        {
+            if (DateTimeOffset.UtcNow > deadline)
+                throw new TimeoutException(
+                    $"Kafka message bus did not get partitions for {ConsumersPerQueue} consumers per queue within {RebalanceTimeout}");
+            await Task.Delay(TimeSpan.FromMilliseconds(50), ct).ConfigureAwait(false);
+        }
+    }
 
     private async Task Connect(List<IConsumer<string, byte[]>> groupConsumers, CancellationToken ct)
     {
@@ -113,10 +192,9 @@ public sealed class KafkaMessageBus(
             }
         }
 
-        consumers = groups.All
-            .Select((group, index) => Task.Run(() => Consume(group, groupConsumers[index], stopping.Token),
-                CancellationToken.None))
-            .ToList();
+        lanes = groups.All.Select((group, index) => new Lane(group, groupConsumers[index])).ToList();
+        foreach (var lane in lanes)
+            Start(lane);
         started.TrySetResult();
     }
 
@@ -195,7 +273,7 @@ public sealed class KafkaMessageBus(
             await RetryOf(typeName!, message).ExecuteAsync(async token =>
             {
                 attempts++;
-                await HandleOnce(message, metadata, messageHandlers, token).ConfigureAwait(false);
+                await HandleOnce(group.Name, message, metadata, messageHandlers, token).ConfigureAwait(false);
             }, ct).ConfigureAwait(false);
         }
         catch (Exception failure) when (!ct.IsCancellationRequested)
@@ -205,6 +283,7 @@ public sealed class KafkaMessageBus(
     }
 
     private Task HandleOnce(
+        string queue,
         object message,
         MessageMetadata metadata,
         IReadOnlyList<MessageHandler> messageHandlers,
@@ -217,7 +296,7 @@ public sealed class KafkaMessageBus(
 
             foreach (var handler in messageHandlers)
                 await handler.Handle(scope.ServiceProvider, envelope, ct).ConfigureAwait(false);
-        });
+        }, queue);
 
     private ResiliencePipeline RetryOf(string typeName, object message)
     {

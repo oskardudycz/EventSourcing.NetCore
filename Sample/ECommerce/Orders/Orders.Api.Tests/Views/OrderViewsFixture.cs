@@ -25,7 +25,8 @@ public class OrderViewsFixture(OrdersStore store)
 
     public Task Confirmed() => Apply(new OrderConfirmed(OrderId, PaymentId, ShipmentId, Now));
 
-    public Task Sent() => Apply(new OrderPackageSent(OrderId, "UPS", "1Z999AA10123456784", Now));
+    public Task Sent(string trackingNumber = "1Z999AA10123456784") =>
+        Apply(new OrderPackageSent(OrderId, "UPS", trackingNumber, Now));
 
     public Task Captured() => Apply(new OrderPaymentCaptured(OrderId, PaymentId, 100, Now));
 

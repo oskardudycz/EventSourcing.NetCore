@@ -10,12 +10,15 @@ public sealed class FaultyMessageBus(IMessageBus bus, MessageFaults faults)
     private readonly ConcurrentDictionary<Task, bool> sending = new();
     private TaskCompletionSource changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int held;
+    private int refused;
 
     public MessageFaults Faults => faults;
 
     public int DelayedMessages => pending.Count;
 
     public int HeldHandlers => Volatile.Read(ref held);
+
+    public int RefusedPublishes => Volatile.Read(ref refused);
 
     public Task Publish(IReadOnlyList<object> messages, CancellationToken ct) =>
         Publish(messages, Baggage.Current.GetBaggage(MessageContext.CustomerId), ct);
@@ -31,8 +34,12 @@ public sealed class FaultyMessageBus(IMessageBus bus, MessageFaults faults)
         }
 
         if (hitting.SelectMany(faultsOfMessage => faultsOfMessage).Any(fault => fault is FailEveryPublish))
+        {
+            Interlocked.Increment(ref refused);
+            Changed();
             throw new IOException("The message broker is unreachable",
                 new SocketException((int)SocketError.ConnectionRefused));
+        }
 
         for (var position = 0; position < messages.Count; position++)
         {
@@ -52,6 +59,9 @@ public sealed class FaultyMessageBus(IMessageBus bus, MessageFaults faults)
 
     public Task WhenHeldHandlers(int count, CancellationToken ct) =>
         When(() => HeldHandlers == count, ct);
+
+    public Task WhenRefusedPublishes(int count, CancellationToken ct) =>
+        When(() => RefusedPublishes >= count, ct);
 
     public Task WhenDelayedMessages(int count, CancellationToken ct) =>
         When(() => DelayedMessages == count, ct);
@@ -88,23 +98,12 @@ public sealed class FaultyMessageBus(IMessageBus bus, MessageFaults faults)
     private async Task Send(object message, int position, IReadOnlyList<Fault> hitting, CancellationToken ct)
     {
         using var batch = MessageContext.PublishingAtBatchPosition(position);
-        var removesTraceContext = hitting.OfType<RemoveTraceContext>().Any();
-        var trace = Activity.Current;
-        using var withoutTraceContext = removesTraceContext ? MessageContext.WithoutTraceContext() : null;
-        if (removesTraceContext)
-            Activity.Current = null;
+        using var withoutTraceContext =
+            hitting.OfType<RemoveTraceContext>().Any() ? MessageContext.WithoutTraceContext() : null;
 
-        try
-        {
+        await bus.Publish([message], ct).ConfigureAwait(false);
+        if (hitting.OfType<DeliverTwice>().Any())
             await bus.Publish([message], ct).ConfigureAwait(false);
-            if (hitting.OfType<DeliverTwice>().Any())
-                await bus.Publish([message], ct).ConfigureAwait(false);
-        }
-        finally
-        {
-            if (removesTraceContext)
-                Activity.Current = trace;
-        }
     }
 
     private void Later(object message, int position, IReadOnlyList<Fault> hitting, TimeSpan by)

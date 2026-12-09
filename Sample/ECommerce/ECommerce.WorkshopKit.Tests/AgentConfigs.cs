@@ -39,7 +39,9 @@ public static class AgentConfigs
 
         return agent switch
         {
-            Agent.ClaudeCode => JsonNode.Parse(text)!["mcpServers"]!.AsObject().ToDictionary(
+            Agent.ClaudeCode => JsonNode.Parse(text)!["mcpServers"]!.AsObject()
+                .Where(server => server.Value!["url"] is not null)
+                .ToDictionary(
                 server => server.Key,
                 server => new Server(
                     server.Key,
@@ -50,14 +52,54 @@ public static class AgentConfigs
                         var unknown => throw new InvalidOperationException($"Unknown transport {unknown} of {server.Key}")
                     },
                     new Uri(server.Value["url"]!.GetValue<string>()))),
-            Agent.Codex => ((TomlTable)TomlSerializer.Deserialize<TomlTable>(text)!["mcp_servers"]!).ToDictionary(
+            Agent.Codex => ((TomlTable)TomlSerializer.Deserialize<TomlTable>(text)!["mcp_servers"]!)
+                .Where(server => ((TomlTable)server.Value).ContainsKey("url"))
+                .ToDictionary(
                 server => server.Key,
                 server => new Server(server.Key, Transport.StreamableHttp, new Uri((string)((TomlTable)server.Value)["url"]))),
-            _ => JsonNode.Parse(text)!["mcp"]!["servers"]!.AsObject().ToDictionary(
+            _ => JsonNode.Parse(text)!["mcp"]!["servers"]!.AsObject()
+                .Where(server => server.Value!["url"] is not null)
+                .ToDictionary(
                 server => server.Key,
                 server => new Server(server.Key, Transport.StreamableHttp, new Uri(server.Value!["url"]!.GetValue<string>())))
         };
     }
+
+    public static string CommandOf(Agent agent, string server)
+    {
+        var text = File.ReadAllText(KitFolder.PathOf(ConfigFileOf(agent)));
+
+        return agent switch
+        {
+            Agent.ClaudeCode => CommandLine(
+                JsonNode.Parse(text)!["mcpServers"]![server]!["command"]!.GetValue<string>(),
+                JsonNode.Parse(text)!["mcpServers"]![server]!["args"]!.AsArray().Select(arg => arg!.GetValue<string>())),
+            Agent.Codex => CommandLine(
+                (string)ServerTable(text, server)["command"],
+                ((TomlArray)ServerTable(text, server)["args"]).Select(arg => (string)arg!)),
+            _ => CommandLine(
+                JsonNode.Parse(text)!["mcp"]!["servers"]![server]!["command"]!.AsArray().Select(arg => arg!.GetValue<string>()))
+        };
+    }
+
+    public static bool Denies(Agent agent, string server, string tool) =>
+        agent switch
+        {
+            Agent.ClaudeCode => JsonNode.Parse(File.ReadAllText(KitFolder.PathOf(".claude/settings.json")))!
+                ["permissions"]!["deny"]!.AsArray().Any(rule => rule!.GetValue<string>() == $"mcp__{server}__{tool}"),
+            Agent.Codex => ServerTable(File.ReadAllText(KitFolder.PathOf(ConfigFileOf(agent))), server)
+                .TryGetValue("disabled_tools", out var disabled) && ((TomlArray)disabled).Contains(tool),
+            _ => JsonNode.Parse(File.ReadAllText(KitFolder.PathOf(ConfigFileOf(agent))))!["permissions"]!.AsArray()
+                .Any(rule => rule!["action"]!.GetValue<string>() == $"{server}_{tool}" &&
+                             rule["effect"]!.GetValue<string>() == "deny")
+        };
+
+    private static TomlTable ServerTable(string text, string server) =>
+        (TomlTable)((TomlTable)TomlSerializer.Deserialize<TomlTable>(text)!["mcp_servers"]!)[server];
+
+    private static string CommandLine(string command, IEnumerable<string> args) => CommandLine([command, .. args]);
+
+    private static string CommandLine(IEnumerable<string> parts) => string.Join(' ', parts);
 
     public static async Task<McpClient> Connect(Server server, WorkshopPorts ports, CancellationToken ct)
     {

@@ -98,6 +98,7 @@ app.UseExceptionHandler()
         endpoints.MapControllers();
         endpoints.MapWorkshop();
         endpoints.MapCustomerOrderEndpoints();
+        endpoints.MapMessagePublishing("orders");
         endpoints.MapOpenApi();
         endpoints.MapAsyncApi();
         endpoints.MapECommerceApiReference(openApiDocument: "orders", asyncApiDocument: "orders");

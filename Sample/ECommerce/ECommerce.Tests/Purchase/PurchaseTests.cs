@@ -29,7 +29,7 @@ public abstract class PurchaseTests: IAsyncDisposable
     private static readonly TimeSpan PastEveryDeadline = TimeSpan.FromDays(30);
 
     protected readonly ShopApps shop;
-    private readonly CartsApi carts;
+    protected readonly CartsApi carts;
     protected readonly OrdersApi orders;
     protected readonly PaymentsApi payments;
     protected readonly ShipmentsApi shipments;
@@ -47,12 +47,12 @@ public abstract class PurchaseTests: IAsyncDisposable
     protected readonly PaymentMessages.PaymentId paymentId;
     private readonly PaymentMessages.PaymentId retriedPaymentId;
     protected readonly ShipmentMessages.ShipmentId shipmentId;
-    private readonly OrderMessages.ProductItem[] orderedShipmentItems;
+    protected readonly OrderMessages.ProductItem[] orderedShipmentItems;
     private readonly ShipmentMessages.ProductItem[] shipmentItems;
     private readonly MessageFaults.Delay stockReservationDelay;
 
     protected readonly DateTimeOffset now;
-    private readonly TestStep[] cartWithShoes;
+    protected readonly TestStep[] cartWithShoes;
     private readonly TestStep[] checkedOutCart;
     private readonly TestStep[] orderWithOpenCheckout;
     protected readonly TestStep[] paidOrder;
@@ -662,14 +662,14 @@ public abstract class PurchaseTests: IAsyncDisposable
     private TestStep ProviderConfirms(PaymentMessages.PaymentId paymentId) =>
         Publish(new PaymentMessages.ConfirmPaymentAuthorization(paymentId.Value, now + AuthorizationValidity, null));
 
-    private CartMessages.ShoppingCartCheckedOut CartCheckedOut() =>
+    protected CartMessages.ShoppingCartCheckedOut CartCheckedOut() =>
         new(cartId.Value, customerId, [new CartMessages.PricedProductItem(shoes, UnitPrice)], totalPrice, now);
 
     private OrderMessages.OrderEvent.OrderPlaced OrderPlaced() =>
         new(orderId, cartId.Value, customerId,
             [new OrderItems.PricedProductItem(shoes.ProductId, shoes.Quantity, UnitPrice)], totalPrice, now);
 
-    private OrderMessages.PlaceOrder PlaceOrder() =>
+    protected OrderMessages.PlaceOrder PlaceOrder() =>
         new(orderId.Value, cartId.Value, customerId,
             [new OrderItems.PricedProductItem(shoes.ProductId, shoes.Quantity, UnitPrice)], totalPrice, null);
 }

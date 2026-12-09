@@ -103,7 +103,8 @@ public sealed class Visit(
             else
                 RetryLater(now);
         }
-        catch (HttpRequestException unreachable)
+        catch (Exception unreachable) when (unreachable is HttpRequestException or TaskCanceledException
+                                           && !ct.IsCancellationRequested)
         {
             logger.LogInformation("{Customer} couldn't reach the shop: {Reason}", name, unreachable.Message);
             RetryLater(now);

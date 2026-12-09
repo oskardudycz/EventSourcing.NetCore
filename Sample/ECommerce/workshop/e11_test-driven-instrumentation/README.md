@@ -20,15 +20,13 @@ Background reading: [Making your system observability predictable](https://event
 
 ## Start
 
-You need a JDK (22 or newer) and Docker. Start Grafana from the sample's Compose file, so the tests send their telemetry to it:
+You need the .NET 10 SDK and Docker. Start Grafana from the sample's Compose file:
 
 ```shell
-docker compose --profile otel up -d
+docker compose -f docker/docker-compose.yml --profile otel up -d
 ```
 
-Without a JDK, work with someone in your group who has one.
-
-Gradle doesn't run a test again when nothing changed since it last passed. If you ran one before Grafana was up, add `--rerun` to the command to run it again.
+The tests send their telemetry to it when `OTEL_EXPORTER_OTLP_ENDPOINT` points at it, as in the commands below. Without the .NET SDK, work with someone in your group who has it.
 
 ## Tasks
 
@@ -36,19 +34,19 @@ Gradle doesn't run a test again when nothing changed since it last passed. If yo
 
 This task is about what a test of one purchase checks.
 
-1. Read `theProvidersConfirmationConfirmsTheOrderAndRequestsFulfillmentInThePayNowTrace` in `src/test/java/io/eventdriven/ecommerce/PurchaseTests.java`. What does each line after `then(` check?
+1. Read `TheProvidersConfirmationConfirmsTheOrderAndRequestsFulfillmentInThePayNowTrace` in `ECommerce.Tests/Purchase/PurchaseTests.cs`. What does each check in `Then([...])` check?
 2. Run it on Kafka:
 
    ```shell
-   ./gradlew test --tests 'io.eventdriven.ecommerce.PurchaseOnKafkaTests.theProvidersConfirmationConfirmsTheOrderAndRequestsFulfillmentInThePayNowTrace'
+   OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317 dotnet test --project ECommerce.Tests/ECommerce.Tests.csproj --filter 'FullyQualifiedName~PurchaseOnKafkaTests.TheProvidersConfirmationConfirmsTheOrderAndRequestsFulfillmentInThePayNowTrace'
    ```
 
-3. Find its trace in [Tempo][tempo], in the Grafana from Docker Compose. Compare it with what `expectTrace` describes.
+3. Find its trace in [Tempo][tempo], in the Grafana from Docker Compose. Compare it with what `ExpectTrace` describes.
 
 <details>
 <summary>Hint</summary>
 
-Search Tempo for the span names that `expectTrace` lists, from the time the test ran.
+Search Tempo for the span names that `ExpectTrace` lists, from the time the test ran.
 
 </details>
 
@@ -76,10 +74,10 @@ Look at what each check reads: the tree of spans it expects, the traces the test
 
 This task is about testing the telemetry of a purchase made the way a customer makes it.
 
-1. Run the browser test, which shops in Chromium and then looks for the purchase in Grafana:
+1. Run the browser test, which shops in Chromium and then looks for the purchase in Grafana. It starts a Grafana of its own in Docker. Install Chromium first, as the sample's README describes in [Where the tests run](../../README.md#where-the-tests-run):
 
    ```shell
-   ./gradlew e2eTest --tests '*ShopTelemetryInBrowserTests'
+   dotnet test --project ECommerce.Tests/ECommerce.Tests.csproj --filter 'FullyQualifiedName~ShopTelemetryInBrowserTests.APurchaseReachesGrafanaAsOneTraceAsMetricsAndAsLogs'
    ```
 
 2. What does it find in Grafana, and how does it know it is this test's purchase?
@@ -87,7 +85,7 @@ This task is about testing the telemetry of a purchase made the way a customer m
 <details>
 <summary>Hint</summary>
 
-Read the test's `then` part, and the screenshots it saves in `build/screenshots`.
+Read what the test checks after the package is sent, and the screenshots it saves in the `screenshots` folder next to the test assembly, `ECommerce.Tests/bin/Debug/net10.0/screenshots`.
 
 </details>
 

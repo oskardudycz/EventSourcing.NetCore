@@ -20,6 +20,7 @@ public class ApiReferenceInBrowserTests: IClassFixture<Chromium>, IAsyncLifetime
     [InlineData("Scalar for carts: the web API and messages", "The customer's current shopping cart and its checkout")]
     [InlineData("Scalar for orders: the web API and messages", "The customer's orders: their status, canceling")]
     [InlineData("Scalar for payments: the web API and messages", "Checkout sessions at the payment provider")]
+    [InlineData("Scalar for shipments: the web API and messages", "Messages sent to the warehouse as if a module sent them")]
     public async Task ADeveloperOpensTheWebApiOfAnAppFromTheShopHeader(string link, string description)
     {
         await marty.LogsIn();
@@ -37,6 +38,8 @@ public class ApiReferenceInBrowserTests: IClassFixture<Chromium>, IAsyncLifetime
         "OrderSaga reacts to the checkout, the payment and the shipment")]
     [InlineData("Scalar for payments: the web API and messages", "payments",
         "The customer authorizes a payment on the provider's page")]
+    [InlineData("Scalar for shipments: the web API and messages", "shipments",
+        "It sets aside products, sends packages through a fulfillment service")]
     public async Task ADeveloperOpensTheMessagesOfAnAppFromTheShopHeader(string link, string document, string description)
     {
         await marty.LogsIn();
@@ -48,17 +51,6 @@ public class ApiReferenceInBrowserTests: IClassFixture<Chromium>, IAsyncLifetime
             .ClickAsync();
 
         await shop.ExpectPageShowing(description);
-        shop.ExpectNoFailedResponses();
-    }
-
-    [Fact]
-    public async Task ADeveloperOpensTheMessagesOfShipmentsFromTheShopHeader()
-    {
-        await marty.LogsIn();
-
-        await OpensFromTheHeader("Scalar for shipments: the messages");
-
-        await shop.ExpectPageShowing("It sets aside products, sends packages through a fulfillment service");
         shop.ExpectNoFailedResponses();
     }
 

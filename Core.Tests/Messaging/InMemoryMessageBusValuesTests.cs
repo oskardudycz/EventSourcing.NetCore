@@ -1,7 +1,11 @@
+using System.Diagnostics;
 using Core.Events;
 using Core.Messaging;
+using Core.OpenTelemetry;
+using Core.Testing.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry;
+using OpenTelemetry.Context.Propagation;
 using Shouldly;
 using Xunit;
 
@@ -117,6 +121,26 @@ public class InMemoryMessageBusValuesTests: IDisposable
             await messageBus.Publish([new First("a")], CancellationToken.None);
 
         customerIds.ShouldBe(["customer-1"]);
+    }
+
+    [Fact]
+    public void AContinuingStepIsBelowTheLastEventAndLinksTheWorkItRunsIn()
+    {
+        using var spans = new FinishedSpans();
+        var lastEventSpan = new ActivityContext(
+            ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded);
+        var lastEvent = new MessageMetadata("m-1", "c-1", "c-1", null, new PropagationContext(lastEventSpan, default));
+
+        using (var ambient = ActivitySourceProvider.Instance.StartActivity("timer"))
+        {
+            using (MessageContext.Continuing("continue", lastEvent))
+            {
+            }
+
+            var step = spans.All.Single(span => span.ParentSpanId == lastEventSpan.SpanId);
+            step.TraceId.ShouldBe(lastEventSpan.TraceId);
+            step.Links.Select(link => link.Context).ShouldBe([ambient!.Context]);
+        }
     }
 
     private Task Observe()

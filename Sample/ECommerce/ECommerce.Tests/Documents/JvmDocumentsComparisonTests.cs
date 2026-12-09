@@ -37,7 +37,7 @@ public class JvmDocumentsComparisonTests(ECommerceApps apps)
             .When(Get("/openapi/shopping_carts.json"))
             .Then([
                 ExpectResponse(OK, Body<JsonNode>(document =>
-                    OpenApiShouldMatch(document, JvmDocuments.Read("openapi-shopping_carts.json"))))
+                    OpenApiShouldMatch(WithoutPublishingMessages(document), JvmDocuments.Read("openapi-shopping_carts.json"))))
             ], TestContext.Current.CancellationToken);
 
     [Fact]
@@ -55,7 +55,7 @@ public class JvmDocumentsComparisonTests(ECommerceApps apps)
             .When(Get("/openapi/orders.json"))
             .Then([
                 ExpectResponse(OK, Body<JsonNode>(document =>
-                    OpenApiShouldMatch(document, WithTheDotNetOrdersDifferences(JvmDocuments.Read("openapi-orders.json")))))
+                    OpenApiShouldMatch(WithoutPublishingMessages(document), WithTheDotNetOrdersDifferences(JvmDocuments.Read("openapi-orders.json")))))
             ], TestContext.Current.CancellationToken);
 
     [Fact]
@@ -67,10 +67,15 @@ public class JvmDocumentsComparisonTests(ECommerceApps apps)
                     AsyncApiShouldMatch(document, JvmDocuments.Read("asyncapi-orders.json"))))
             ], TestContext.Current.CancellationToken);
 
+    private static JsonNode WithoutPublishingMessages(JsonNode document)
+    {
+        document["paths"]!.AsObject().Remove("/messages");
+        return document;
+    }
+
     private static JsonNode WithTheDotNetOrdersDifferences(JsonNode jvmDocument)
     {
         var paths = jvmDocument["paths"]!;
-        paths["/customers/{customerId}/orders/{orderId}"]!["get"]!["responses"]!.AsObject().Remove("503");
 
         var checkoutSession = paths["/customers/{customerId}/orders/{orderId}/payments/{paymentId}/checkout-session"]!
             ["post"]!["responses"]!.AsObject();

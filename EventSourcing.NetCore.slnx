@@ -83,6 +83,7 @@
     <Project Path="Sample/ECommerce/ECommerce.EventCatalog/ECommerce.EventCatalog.csproj" />
     <Project Path="Sample/ECommerce/ECommerce.Gateway/ECommerce.Gateway.csproj" />
     <Project Path="Sample/ECommerce/ECommerce.ServiceDefaults/ECommerce.ServiceDefaults.csproj" />
+    <Project Path="Sample/ECommerce/ECommerce.Shopper/ECommerce.Shopper.csproj" />
     <Project Path="Sample/ECommerce/ECommerce.Tests/ECommerce.Tests.csproj" />
     <Project Path="Sample/ECommerce/ECommerce.Workshop/ECommerce.Workshop.csproj" />
     <Project Path="Sample/ECommerce/ECommerce.WorkshopKit.Tests/ECommerce.WorkshopKit.Tests.csproj" />

@@ -23,7 +23,7 @@ public class MartenEventPublisher(
 {
     private const int FailedAfterAttempts = 3;
 
-    private readonly ResiliencePipeline retry = new ResiliencePipelineBuilder()
+    private ResiliencePipeline Retry => field ??= new ResiliencePipelineBuilder()
         .AddRetry(new RetryStrategyOptions
         {
             ShouldHandle = args => ValueTask.FromResult(
@@ -38,11 +38,17 @@ public class MartenEventPublisher(
             UseJitter = true,
             OnRetry = args =>
             {
+                logger.LogError(
+                    args.Outcome.Exception,
+                    "Subscription '{Subscription}' failed; it continues from its checkpoint in {Delay} ms",
+                    Name,
+                    (long)args.RetryDelay.TotalMilliseconds
+                );
                 if (args.AttemptNumber + 1 == FailedAfterAttempts)
                     logger.LogError(
                         args.Outcome.Exception,
                         "Subscription '{Subscription}' is failed after {Attempts} attempts; it keeps retrying the event",
-                        nameof(MartenEventPublisher),
+                        Name,
                         FailedAfterAttempts
                     );
                 return default;
@@ -59,27 +65,44 @@ public class MartenEventPublisher(
     {
         foreach (var @event in eventRange.Events)
         {
+            var attempts = 0;
+            var failed = false;
             try
             {
-                await retry.ExecuteAsync(ct => new ValueTask(Handle(@event, ct)), token).ConfigureAwait(false);
+                await Retry.ExecuteAsync(ct =>
+                {
+                    if (++attempts > FailedAfterAttempts && !failed)
+                    {
+                        failed = true;
+                        EventStoreObservations.SubscriptionFailed(Name);
+                    }
+
+                    return new ValueTask(Handle(@event, ct));
+                }, token).ConfigureAwait(false);
             }
             catch (Exception failure) when (FailsForGood(failure))
             {
+                DeadLetterCount.Add(@event.EventTypeName, Name);
                 logger.LogError(
                     failure,
                     "Subscription '{Subscription}' dead-lettered the event at {Sequence} after {Attempts} attempts; it goes on with the next one",
-                    nameof(MartenEventPublisher),
+                    Name,
                     @event.Sequence,
                     FailedAfterAttempts
                 );
                 await subscriptionController.RecordDeadLetterEventAsync(@event, failure).ConfigureAwait(false);
+            }
+            finally
+            {
+                if (failed)
+                    EventStoreObservations.SubscriptionRecovered(Name);
             }
         }
 
         return NullChangeListener.Instance;
     }
 
-    protected virtual async Task Handle(IEvent @event, CancellationToken ct)
+    private async Task Handle(IEvent @event, CancellationToken ct)
     {
         var eventType = @event.Data.GetType();
         var metadata = new MessageMetadata(
@@ -93,14 +116,28 @@ public class MartenEventPublisher(
             (ulong)@event.Sequence
         );
 
-        await MessageContext.Handle($"handle {eventType.Name}", metadata, async () =>
+        try
         {
-            await using var scope = serviceProvider.CreateAsyncScope();
+            await MessageContext.Handle($"handle {eventType.Name}", metadata, async () =>
+            {
+                await using var scope = serviceProvider.CreateAsyncScope();
 
-            await MessageProcessor.Handle(scope.ServiceProvider, MessageEnvelope.From(@event.Data, metadata), ct)
-                .ConfigureAwait(false);
-        }).ConfigureAwait(false);
+                await Process(scope.ServiceProvider, @event, metadata, ct).ConfigureAwait(false);
+            }).ConfigureAwait(false);
+        }
+        finally
+        {
+            EventStoreObservations.Delivered(Name, @event.Timestamp);
+        }
     }
+
+    protected virtual Task Process(
+        IServiceProvider services,
+        IEvent @event,
+        MessageMetadata metadata,
+        CancellationToken ct
+    ) =>
+        MessageProcessor.Handle(services, MessageEnvelope.From(@event.Data, metadata), ct);
 
     private static bool FailsForGood(Exception failure)
     {

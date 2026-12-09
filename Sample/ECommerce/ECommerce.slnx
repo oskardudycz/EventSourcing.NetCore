@@ -4,6 +4,7 @@
   <Project Path="ECommerce.EventCatalog/ECommerce.EventCatalog.csproj" />
   <Project Path="ECommerce.Gateway/ECommerce.Gateway.csproj" />
   <Project Path="ECommerce.ServiceDefaults/ECommerce.ServiceDefaults.csproj" />
+  <Project Path="ECommerce.Shopper/ECommerce.Shopper.csproj" />
   <Project Path="ECommerce.Tests/ECommerce.Tests.csproj" />
   <Project Path="ECommerce.Workshop/ECommerce.Workshop.csproj" />
   <Project Path="ECommerce.WorkshopKit.Tests/ECommerce.WorkshopKit.Tests.csproj" />

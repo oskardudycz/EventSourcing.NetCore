@@ -9,6 +9,7 @@ namespace ECommerce.Tests.AppHost;
 public abstract class ECommerceAppHost: IAsyncLifetime
 {
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(5);
+    private static readonly string[] Apps = ["carts", "orders", "payments", "shipments", "gateway"];
 
     private readonly string bus;
     private readonly OtlpReceiver otlp = OtlpReceiver.Start();
@@ -17,10 +18,10 @@ public abstract class ECommerceAppHost: IAsyncLifetime
     protected ECommerceAppHost(string bus)
     {
         this.bus = bus;
-        Carts = Api("api-shopping-carts");
-        Orders = Api("api-orders");
-        Payments = Api("paymentsapi");
-        Shipments = Api("api-shipments");
+        Carts = Api("carts");
+        Orders = Api("orders");
+        Payments = Api("payments");
+        Shipments = Api("shipments");
         Gateway = Api("gateway");
     }
 
@@ -54,8 +55,8 @@ public abstract class ECommerceAppHost: IAsyncLifetime
         app = await builder.BuildAsync(ct);
         await app.StartAsync(ct).WaitAsync(StartTimeout, ct);
 
-        foreach (var project in builder.Resources.OfType<ProjectResource>())
-            await app.ResourceNotifications.WaitForResourceHealthyAsync(project.Name, ct).WaitAsync(StartTimeout, ct);
+        foreach (var api in Apps)
+            await app.ResourceNotifications.WaitForResourceHealthyAsync(api, ct).WaitAsync(StartTimeout, ct);
     }
 
     public async ValueTask DisposeAsync()

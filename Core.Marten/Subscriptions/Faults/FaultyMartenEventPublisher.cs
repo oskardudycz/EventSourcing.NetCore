@@ -1,5 +1,6 @@
 using JasperFx.Events;
 using Microsoft.Extensions.Logging;
+using MessageMetadata = Core.Events.MessageMetadata;
 
 namespace Core.Marten.Subscriptions.Faults;
 
@@ -18,6 +19,11 @@ public class FaultyMartenEventPublisher: MartenEventPublisher
         Name = nameof(MartenEventPublisher);
     }
 
-    protected override Task Handle(IEvent @event, CancellationToken ct) =>
-        faults.Around(Name, @event, () => base.Handle(@event, ct));
+    protected override Task Process(
+        IServiceProvider services,
+        IEvent @event,
+        MessageMetadata metadata,
+        CancellationToken ct
+    ) =>
+        faults.Around(Name, @event, () => base.Process(services, @event, metadata, ct));
 }

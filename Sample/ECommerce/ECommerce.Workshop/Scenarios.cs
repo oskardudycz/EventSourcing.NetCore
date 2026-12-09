@@ -131,9 +131,9 @@ public static class Scenarios
         [
             new ScenarioFault(
                 "pia-order-status-write-slow",
-                "Orders handles Pia's payment answers late",
+                "Writing Pia's order statuses is slow",
                 AlwaysOn,
-                new OnTheBus(SlowOrderStatuses(IdOf(Pia), timings.SlowWrite)))
+                new InTheStore(SlowOrderStatuses(IdOf(Pia), timings.SlowWrite)))
         ]),
         new("incident-05", [Quinn], [FirstCaptureRefused("quinn-first-capture-refused", Quinn)]),
         new("incident-06", [Lea],
@@ -157,8 +157,8 @@ public static class Scenarios
                    $"Workshop:Scenario '{name}' is not one of the allowed values: {string.Join(", ", all.Select(scenario => scenario.Name))}");
     }
 
-    public static MessageFaults.SlowHandling SlowOrderStatuses(string customerId, TimeSpan by) =>
-        new(MessageFaults.MessageMatch.Of(typeof(Orders.Messaging.PaymentAuthorized), customerId), by);
+    public static SubscriptionFaults.SlowWrite SlowOrderStatuses(string customerId, TimeSpan by) =>
+        new(SubscriptionFaults.EventMatch.Of("order-statuses", typeof(Orders.Messaging.OrderEvent), customerId), by);
 
     private static ScenarioFault StockReservedDelayed(string id, NamedCustomer customer, FaultTimings timings) =>
         new(id,

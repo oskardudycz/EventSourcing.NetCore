@@ -22,6 +22,9 @@ public class OrderFacade(
 
     public static OrderId IdOf(string orderTail) => new(Urns.Of("ecommerce", "order", orderTail));
 
+    public async Task<bool> IsPlaced(OrderId orderId, CancellationToken ct) =>
+        (await commandHandler.Get(orderId, ct)).OrderId != null;
+
     public Task Handle(PlaceOrder command, CancellationToken ct) =>
         commandHandler.Handle(new OrderId(command.OrderId), command with { Now = timeProvider.GetUtcNow() },
             OrderDecider.Place, ct);

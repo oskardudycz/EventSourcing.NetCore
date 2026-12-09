@@ -1,12 +1,14 @@
+using Core.Projections;
 using Core.WebApi.Http;
 using JasperFx;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Orders.Api.CustomerOrders;
 using Orders.Api.Payments;
 
 namespace Orders.Api;
 
-public class ApiExceptionHandler(IProblemDetailsService problemDetails): IExceptionHandler
+public class ApiExceptionHandler(IProblemDetailsService problemDetails, LongPollingDeadline longPolling): IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken ct)
     {
@@ -15,6 +17,7 @@ public class ApiExceptionHandler(IProblemDetailsService problemDetails): IExcept
             ConcurrencyException => StatusCodes.Status412PreconditionFailed,
             PreconditionRequiredException => StatusCodes.Status428PreconditionRequired,
             KeyNotFoundException => StatusCodes.Status404NotFound,
+            ViewNotCaughtUpException => StatusCodes.Status503ServiceUnavailable,
             InvalidOperationException => StatusCodes.Status409Conflict,
             ArgumentException => StatusCodes.Status400BadRequest,
             GatewayException => StatusCodes.Status502BadGateway,
@@ -25,6 +28,8 @@ public class ApiExceptionHandler(IProblemDetailsService problemDetails): IExcept
             return false;
 
         context.Response.StatusCode = status.Value;
+        if (exception is ViewNotCaughtUpException)
+            context.Response.Headers.RetryAfter = Math.Max(1, (long)longPolling.Deadline.TotalSeconds).ToString();
 
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext
         {

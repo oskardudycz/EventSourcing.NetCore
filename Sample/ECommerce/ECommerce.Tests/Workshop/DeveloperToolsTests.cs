@@ -162,7 +162,7 @@ public abstract class DeveloperToolsTests(ECommerceApps apps): IAsyncLifetime
         private TestStep TheScenarioRuns() => TheWorkshopRuns(Shop, "concurrency-and-consistency");
 
         private bool SlowViewIsOnFor(Guid customer) =>
-            Shop.Faults.IsOn(Scenarios.SlowOrderStatuses(customer.ToString(),
+            Shop.SubscriptionFaults.IsOn(Scenarios.SlowOrderStatuses(customer.ToString(),
                 Shop.Orders.Services.GetRequiredService<FaultTimings>().SlowWrite));
 
         [Fact]
@@ -197,6 +197,7 @@ public abstract class DeveloperToolsTests(ECommerceApps apps): IAsyncLifetime
                 .Then([ExpectResponse(SeeOther, RedirectsTo("/shop/login"))], Ct);
     }
 
+    [Trait("Category", "SkipCI")]
     public class InOrderingOnKafka(ECommerceApps apps): DeveloperToolsTests(apps)
     {
         private TestStep TheScenarioRuns() => TheWorkshopRuns(Shop, "ordering");

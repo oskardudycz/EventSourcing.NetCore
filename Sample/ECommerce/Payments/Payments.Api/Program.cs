@@ -65,6 +65,7 @@ app.UseExceptionHandler()
         endpoints.MapCheckoutSessionEndpoints();
         endpoints.MapControllers();
         endpoints.MapWorkshop();
+        endpoints.MapMessagePublishing("payments");
         endpoints.MapOpenApi();
         endpoints.MapAsyncApi();
         endpoints.MapECommerceApiReference(openApiDocument: "payments", asyncApiDocument: "payments");

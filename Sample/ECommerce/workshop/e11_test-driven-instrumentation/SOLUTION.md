@@ -8,20 +8,19 @@ Words from the kit's list used here: [trace context](../README.md#trace-context)
 
 The test starts from an order with an open checkout. When the provider confirms the payment, it checks:
 
-- the messages published, in order;
-- the trace, as a tree of spans from the customer's `checkout-session` request down to `handle RequestFulfillment` (`expectTrace`). The provider's confirmation comes from outside the shop, so it continues the trace of the payment's last event, the one that request started;
-- that every span of the trace has the same correlation id, and sits below the span that handled the message that caused it (`expectCorrelatedTrace`);
-- the events stored;
-- a business metric;
+- the messages published, all of them (`ExpectPublished`);
+- the trace, as a tree of spans: `handle RequestFulfillment` below `handle ConfirmPaymentAuthorization` (`ExpectTrace`). The provider's confirmation comes from outside the shop, so it continues the trace of the payment's last event, the one the customer's `checkout-session` request started;
+- that every span of the trace has the same correlation id, and that the span that handled each message sits below the span that handled the message that caused it (`ExpectCorrelatedTrace`);
+- a business metric: one more order at the `paid` stage of `ecommerce.order.lead.time` (`ExpectMetric`);
 - what the warehouse was asked to do.
 
-The test passes, and its trace shows in [Tempo][tempo] with the same tree. While the Grafana from Docker Compose runs, every test sends its telemetry there, so you can read a test run the same way as the running shop.
+The test passes, and its trace shows in [Tempo][tempo] with the same tree. With `OTEL_EXPORTER_OTLP_ENDPOINT` pointing at the Grafana from Docker Compose, Ogooreck sends the test's telemetry there, so you can read a test run the same way as the running shop.
 
 **Why**
 
 A test can read a trace the same way you did in exercise 3, and fail when a span is missing or in the wrong place.
 
-In the code: `expectTrace` is in [ApiE2ESpecification.java:455](../../src/test/java/io/eventdriven/testing/api/ApiE2ESpecification.java#L455), and `expectCorrelatedTrace` in [ApiE2ESpecification.java:474](../../src/test/java/io/eventdriven/testing/api/ApiE2ESpecification.java#L474).
+In the code: the test is [PurchaseTests.cs:276-294](../../ECommerce.Tests/Purchase/PurchaseTests.cs#L276-L294). `ExpectTrace` and `ExpectCorrelatedTrace` come from Ogooreck, the testing library the sample uses; the sample's README describes them in [Seeing what happens: traces, metrics and logs](../../README.md#seeing-what-happens-traces-metrics-and-logs).
 
 ## 2. Break the trace in a test
 
@@ -37,7 +36,7 @@ In the code: `expectTrace` is in [ApiE2ESpecification.java:455](../../src/test/j
 
 They catch different mistakes. If a message loses the trace context but keeps the ids, only the trace check fails, as here and in Ben's case. If an event store loses the ids when it stores an event, no span shows it, and only the id check fails, because it reads the events back from the store.
 
-In the code: the id check reads the stored events in [ApiE2ESpecification.java:358-365](../../src/test/java/io/eventdriven/testing/api/ApiE2ESpecification.java#L358-L365). The sample's README explains both checks in [Seeing what happens: traces, metrics and logs](../../README.md#seeing-what-happens-traces-metrics-and-logs), under "Two more checks look at the correlation and causation ids".
+In the code: the purchase test checks the trace with `ExpectCorrelatedTrace` in [PurchaseTests.cs:184](../../ECommerce.Tests/Purchase/PurchaseTests.cs#L184). The sample's README explains the ids in [Seeing what happens: traces, metrics and logs](../../README.md#seeing-what-happens-traces-metrics-and-logs), under "Correlation and causation ids".
 
 Read more: [Making your system observability predictable](https://event-driven.io/en/making-your-system-observability/), section "Test-Driven Instrumentation", the [Observability guide](https://event-driven.io/en/guides/observability-auditability-and-tracing/) and the [Testing guide](https://event-driven.io/en/guides/testing/). Telemetry is something the system produces, so it can be tested like anything else it produces.
 
@@ -45,7 +44,7 @@ Read more: [Making your system observability predictable](https://event-driven.i
 
 **What you find**
 
-`ShopTelemetryInBrowserTests` buys in Chromium, on Kafka, KurrentDB and PostgreSQL. Then it finds the purchase in Grafana: as one trace, as metrics and as logs. It saves screenshots of the dashboards. It knows which purchase is its own by the order's stream name on the spans, `eventdriven.stream.name`, and by the customer's id in the logs.
+`ShopTelemetryInBrowserTests` buys in Chromium, and the warehouse keeper sends the package. Then it finds the purchase in the Grafana it started: as one trace, from the checkout request through `handle ShoppingCartCheckedOut` and `handle PlaceOrder` to `command.handle`, as metrics and as logs. It saves screenshots of the dashboards and the alert rules. It knows which purchase is its own by the order's stream name on the spans, `eventdriven.stream.name`, and by the customer's id in the logs, in [ShopTelemetryInBrowserTests.cs:101-140](../../ECommerce.Tests/Shop/ShopTelemetryInBrowserTests.cs#L101-L140).
 
 ## The ticket
 

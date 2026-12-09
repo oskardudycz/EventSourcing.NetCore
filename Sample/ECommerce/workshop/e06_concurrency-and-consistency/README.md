@@ -25,13 +25,13 @@ Background reading: [Optimistic concurrency for pessimistic times](https://event
 Start the workshop with the scenario `concurrency-and-consistency`. It has no named customers: you are the customer.
 
 ```shell
-WORKSHOP_SCENARIO=concurrency-and-consistency docker compose --profile workshop up
+WORKSHOP_SCENARIO=concurrency-and-consistency docker compose -f docker/docker-compose.yml --profile workshop up
 ```
 
-Or, with a JDK, run the shop and the shopper from your local code, next to the same services:
+Or, with the .NET SDK, run the shop and the shopper from your local code with Aspire, next to the same services:
 
 ```shell
-./gradlew workshop -Pscenario=concurrency-and-consistency
+dotnet run --project ECommerce.AppHost --launch-profile workshop -- --Parameters:workshop-scenario=concurrency-and-consistency
 ```
 
 ## Tasks
@@ -51,7 +51,7 @@ This task shows what happens when two tabs change one cart.
 <details>
 <summary>Hint</summary>
 
-Read your cart's stream before and after, with the [saved query](../README.md#stored-events-views-and-checkpoints-pgweb) "Events of one stream, with their metadata" in [pgweb](http://localhost:8081) and `'ShoppingCart-<customer id>-1'`. `stream_position` starts at 0. Then look at what the checkout form sent along with the request.
+Read your cart's stream before and after, with the [saved query](../README.md#stored-events-views-and-checkpoints-pgweb) "Events of one stream, with their metadata" in [pgweb](http://localhost:8081) and `'urn:ecommerce:cart:<customer id>-1'`. `version` starts at 1. Then look at what the checkout form sent along with the request.
 
 </details>
 
@@ -59,10 +59,10 @@ Read your cart's stream before and after, with the [saved query](../README.md#st
 
 This task shows how a client of the web API learns which version it read, and what an old one gets.
 
-In Swagger UI (<http://localhost:8080/swagger-ui/index.html>):
+In the carts module's Scalar API reference (<http://localhost:8080/carts/scalar>):
 
 1. Read your current cart, and note the response headers.
-2. Add a product. Which `ETag` does the add answer? Read the cart right after it: does the read answer the same? In Swagger UI a read comes a second later at best, so also add and read in one go from a terminal, with your customer id and a product id from step 1:
+2. Add a product. Which `ETag` does the add answer? Read the cart right after it: does the read answer the same? In Scalar a read comes a second later at best, so also add and read in one go from a terminal, with your customer id and a product id from step 1:
 
    ```shell
    curl -si -X POST localhost:8080/customers/<customer id>/shopping-carts/current/product-items -H 'Content-Type: application/json' -d '{"productId": "<product id>", "quantity": 1}' | grep -i etag; curl -si localhost:8080/customers/<customer id>/shopping-carts/current | grep -i etag
@@ -74,7 +74,7 @@ In Swagger UI (<http://localhost:8080/swagger-ui/index.html>):
 <details>
 <summary>Hint</summary>
 
-Compare the header value with the cart stream's last `stream_position`, from the [saved query](../README.md#stored-events-views-and-checkpoints-pgweb) "Events of one stream, with their metadata" in [pgweb](http://localhost:8081). The cart is read from a view, which the cart's events update.
+Compare the header value with the cart stream's last `version`, from the [saved query](../README.md#stored-events-views-and-checkpoints-pgweb) "Events of one stream, with their metadata" in [pgweb](http://localhost:8081). The cart is read from a view, which the cart's events update.
 
 </details>
 
@@ -83,7 +83,7 @@ Compare the header value with the cart stream's last `stream_position`, from the
 This task shows what a client sees while a view is behind, and where it waits.
 
 1. On the Developer tools page (<http://localhost:8080/developer-tools>), turn on the slow order statuses. It slows by 10 seconds the order statuses of the customer you're logged in as.
-2. Check out a cart, and as soon as the order is placed, call `OrderStatus` (`GET /customers/{customerId}/orders/{orderId}`) in Swagger UI. The order id is in your order page's address, after `/orders/`. Call it again a few times. What does it answer, with which headers, and how long does each call take?
+2. Check out a cart, and as soon as the order is placed, call `OrderStatus` (`GET /customers/{customerId}/orders/{orderId}`) in the orders module's [Scalar API reference](http://localhost:8080/orders/scalar). The order id is in your order page's address, after `/orders/`. Call it again a few times. What does it answer, with which headers, and how long does each call take?
 3. When it answers the order, call it again with its `ETag` in `If-None-Match`. What does it answer? Call it also for an order that doesn't exist: your order id with `-99` at the end instead of `-1`. What does that answer, and after how long?
 4. Look at your order page in the shop while the view is slow. What does it say, and does it change on its own?
 5. Watch **Subscription lag** on the [Purchases](http://localhost:3000/d/purchases) dashboard. Which subscriptions are slowed besides the order statuses? What in your purchase waits because of it?

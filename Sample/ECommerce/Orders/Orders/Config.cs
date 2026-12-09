@@ -28,6 +28,7 @@ public static class Config
                 options.Events.StreamIdentity = StreamIdentity.AsString;
             })
             .UseNpgsqlDataSource()
+            .AddOrderStatusesSubscription()
             .Services
             .AddOrders(config);
 
@@ -36,15 +37,21 @@ public static class Config
         options.Schema.For<CustomerOrderDocument>().Identity(order => order.Id)
             .Metadata(metadata => metadata.Revision.MapTo(order => order.Version));
         options.Schema.For<OrderStatusDocument>().Identity(status => status.Id)
-            .Metadata(metadata => metadata.Revision.MapTo(status => status.Version));
+            .Duplicate(status => status.TrackingNumber, pgType: "varchar(255)");
         options.Schema.For<PendingOrder>().Identity(order => order.Id);
         options.Schema.For<OrderAwaitingPayment>().Identity(order => order.Id);
 
         options.Projections.Add<CustomerOrderProjection>(ProjectionLifecycle.Inline);
-        options.Projections.Add<OrderStatusProjection>(ProjectionLifecycle.Inline);
         options.Projections.Add<PendingOrderProjection>(ProjectionLifecycle.Inline);
         options.Projections.Add<OrderAwaitingPaymentProjection>(ProjectionLifecycle.Inline);
     }
+
+    internal static MartenServiceCollectionExtensions.MartenConfigurationExpression AddOrderStatusesSubscription(
+        this MartenServiceCollectionExtensions.MartenConfigurationExpression marten) =>
+        marten.AddSubscriptionWithServices<OrderStatusesSubscription>(
+            ServiceLifetime.Singleton,
+            options => options.Name = "order-statuses"
+        );
 
     private static IServiceCollection AddOrders(this IServiceCollection services, IConfiguration config)
     {

@@ -313,7 +313,8 @@ public sealed class ScenarioTests: IAsyncDisposable
         public Task Publish(IReadOnlyList<object> messages, CancellationToken ct)
         {
             lock (published)
-                published.AddRange(messages.Select(message => (message, Activity.Current)));
+                published.AddRange(messages.Select(message =>
+                    (message, MessageContext.SendsTraceContext ? Activity.Current : null)));
             return Task.CompletedTask;
         }
     }

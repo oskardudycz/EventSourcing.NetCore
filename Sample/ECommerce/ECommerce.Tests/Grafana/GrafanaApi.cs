@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
@@ -74,6 +75,40 @@ public sealed class GrafanaApi(TestGrafana grafana)
 
             sum.ShouldBePositive($"Value of {query}");
         }, ct);
+
+    public async Task ScreenshotOf(IPage page, string dashboardUid, string file)
+    {
+        await page.SetViewportSizeAsync(1400, 1700);
+        await OpenDashboard(page, dashboardUid);
+        await page.ScreenshotAsync(new PageScreenshotOptions { Path = file });
+    }
+
+    public async Task ScreenshotOfRow(IPage page, string dashboardUid, string rowTitle, string aPanel, string file)
+    {
+        await page.SetViewportSizeAsync(1400, 900);
+        await OpenDashboard(page, dashboardUid);
+        await page.GetByText(rowTitle, new PageGetByTextOptions { Exact = true }).First
+            .EvaluateAsync("row => row.scrollIntoView({block: 'start'})");
+        await page.GetByText(aPanel).First.WaitForAsync();
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.ScreenshotAsync(new PageScreenshotOptions { Path = file });
+    }
+
+    public async Task ScreenshotOfAlertRules(IPage page, string folder, string aRule, string file)
+    {
+        await page.SetViewportSizeAsync(1400, 980);
+        await page.GotoAsync(new Uri(grafana.Url, $"/alerting/list?view=list&search=namespace:{folder}").ToString());
+        await page.GetByText(aRule).First.WaitForAsync();
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.ScreenshotAsync(new PageScreenshotOptions { Path = file });
+    }
+
+    private async Task OpenDashboard(IPage page, string dashboardUid)
+    {
+        await page.GotoAsync(new Uri(grafana.Url, $"/d/{dashboardUid}?orgId=1&from=now-15m&to=now&kiosk").ToString());
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.Locator("canvas").First.WaitForAsync();
+    }
 
     private async Task<IReadOnlyList<string>> TraceIds(string traceQl, CancellationToken ct)
     {

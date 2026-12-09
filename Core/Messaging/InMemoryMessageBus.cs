@@ -35,6 +35,7 @@ public class InMemoryMessageBus(
         if (messageHandlers.Count == 0)
             return;
 
+        using var outsideOfTheTrace = MessageContext.SendsTraceContext ? null : MessageContext.OutsideOfTheTrace();
         using var publishing = MessageContext.Publishing(values);
         var metadata = MessageContext.Received(values.MessageId);
 

@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using Core.Messaging.Faults;
 using Core.OpenTelemetry;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,9 +9,13 @@ using Xunit;
 using static Core.Marten.Subscriptions.Faults.SubscriptionFaults;
 using static ECommerce.Tests.Purchase.PaymentRequests;
 using static ECommerce.Tests.Purchase.ShipmentRequests;
+using static ECommerce.Tests.Purchase.ShoppingCartRequests;
 using static Ogooreck.API.ApiSpecification;
+using CartMessages = Carts.Messaging;
 using OrderFacade = Orders.Messaging.OrderFacade;
+using OrderMessages = Orders.Messaging;
 using OrderPaymentCaptured = Orders.Messaging.OrderEvent.OrderPaymentCaptured;
+using ShipmentMessages = Shipments.Messaging;
 
 namespace ECommerce.Tests.Purchase;
 
@@ -43,6 +48,32 @@ public abstract class DurablePurchaseTests(ShopApps shop): PurchaseTests(shop)
         OrdersGauge("ecommerce.orders.in.progress").ShouldHaveSingleItem().ShouldBeGreaterThan(0);
         OrdersGauge("ecommerce.orders.awaiting.payment").ShouldHaveSingleItem().ShouldBeGreaterThan(0);
     }
+
+    [Fact]
+    public Task ACheckoutWhileTheBrokerIsUnreachable_PlacesTheOrderOnceTheBrokerIsBack() =>
+        carts.Given(Scenario(cartWithShoes, TheBrokerIsUnreachableUntilItRefusesTheCheckout()))
+            .When(CheckOut(customerId, WeakETag(1)))
+            .Then([
+                ExpectPublished(
+                    CartCheckedOut(),
+                    PlaceOrder(),
+                    new OrderMessages.AuthorizePayment(paymentId.Value, orderId.Value, totalPrice, null, null),
+                    new OrderMessages.ReserveStock(orderId.Value, orderedShipmentItems, null, null),
+                    new ShipmentMessages.StockReserved(shipmentId.Value, orderId.Value, now),
+                    new OrderMessages.RecordOrderStockReservation(orderId.Value, shipmentId.Value, now))
+            ], ct);
+
+    private TestStep TheBrokerIsUnreachableUntilItRefusesTheCheckout() =>
+        Action(step =>
+        {
+            var outage = new MessageFaults.FailEveryPublish(
+                MessageFaults.MessageMatch.Of(typeof(CartMessages.ShoppingCartCheckedOut), customerId.ToString()),
+                TimeSpan.FromMinutes(2));
+            shop.Faults.SwitchOn(outage);
+            _ = carts.Services.GetRequiredService<FaultyMessageBus>().WhenRefusedPublishes(1, ct)
+                .ContinueWith(_ => shop.Faults.SwitchOff(outage), TaskScheduler.Default);
+            return Task.CompletedTask;
+        });
 
     private TestStep EverySubscriptionFailsOnceAfterHandlingTheCapture() =>
         Action(_ =>

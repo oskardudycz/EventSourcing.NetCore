@@ -457,7 +457,7 @@ When a consumer fails on a message, the tool either tries it again or moves past
 
 ## Trace context
 
-Each step sends a new `traceparent`. The app must carry it into every message and event it writes, as a `traceparent` header, usually from `Activity.Current.Id`. Ogooreck counts only the messages and events that carry the When step's trace id, which keeps parallel tests on a shared broker apart. When `ExpectPublished` finds nothing although the app published, check that the message carries `traceparent`.
+Each step sends a new `traceparent`. The app must carry it into every message and event it writes, as a `traceparent` header, usually from `Activity.Current.Id`. Ogooreck counts the messages and events that carry the When step's trace id, which keeps parallel tests on a shared broker apart. When `ExpectPublished` finds nothing although the app published, check that the message carries `traceparent`. Work without a request, such as a timeout handler that continues the trace of the stream's last event, counts for the step that triggered it when the handler's span links to the current activity: `StartActivity(name, ActivityKind.Internal, lastEventContext, links: [new ActivityLink(Activity.Current!.Context)])`.
 
 ## Traces and metrics
 
