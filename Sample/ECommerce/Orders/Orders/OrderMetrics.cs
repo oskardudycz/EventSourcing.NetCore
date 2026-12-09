@@ -6,17 +6,18 @@ using static Orders.Messaging.OrderEvent;
 
 namespace Orders;
 
-public class OrderMetrics
+public class OrderMetrics: IDisposable
 {
     private const string Stage = "ecommerce.order.stage";
 
+    private readonly Meter meter;
     private readonly Histogram<double> revenue;
     private readonly Histogram<double> leadTime;
 
     public OrderMetrics(IMeterFactory meterFactory, PendingOrders pendingOrders,
         OrdersAwaitingPayment ordersAwaitingPayment)
     {
-        var meter = meterFactory.Create(ActivitySourceProvider.DefaultSourceName);
+        meter = meterFactory.Create(ActivitySourceProvider.DefaultSourceName);
 
         revenue = meter.CreateHistogram<double>(
             "ecommerce.order.revenue", unit: "dollars", description: "The amounts charged for completed orders");
@@ -63,4 +64,6 @@ public class OrderMetrics
             .Select(placed => at - placed.PlacedAt)
             .DefaultIfEmpty(TimeSpan.Zero)
             .First();
+
+    public void Dispose() => meter.Dispose();
 }
