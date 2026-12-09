@@ -1,7 +1,12 @@
+using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Bielu.AspNetCore.AsyncApi.Attributes;
 using Bielu.AspNetCore.AsyncApi.Extensions;
+using Bielu.AspNetCore.AsyncApi.Services;
 using Core.Messaging;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -15,6 +20,9 @@ public record ResponseHeader(int StatusCode, string Name, string Description);
 
 public static class ApiDocumentation
 {
+    private const string SourceRepository = "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/";
+    private const string SampleDirectory = "Sample/ECommerce/";
+
     public static IServiceCollection AddECommerceOpenApi(
         this IServiceCollection services,
         string documentName,
@@ -80,8 +88,20 @@ public static class ApiDocumentation
         Dictionary<string, string>? channelDescriptions = null
     ) =>
         services.AddAsyncApi(documentName, options =>
-            options.AddSerializedDocumentTransformer((json, _, _) =>
-                ValueTask.FromResult(WithECommerceConventions(json, description, events, channelDescriptions ?? []))));
+        {
+            options.CreateSchemaReferenceId = typeInfo =>
+                typeInfo.Type.IsGenericType || AsyncApiOptions.CreateDefaultSchemaReferenceId(typeInfo) is null
+                    ? AsyncApiOptions.CreateDefaultSchemaReferenceId(typeInfo)
+                    : SchemaReferenceIdOf(typeInfo.Type);
+            options.AddSerializedDocumentTransformer((json, context, _) =>
+                ValueTask.FromResult(WithECommerceConventions(
+                    json,
+                    description,
+                    events,
+                    channelDescriptions ?? [],
+                    MessageTypesOf(documentName),
+                    context.ApplicationServices.GetRequiredService<MessageTypeMapper>())));
+        });
 
     public static IEndpointConventionBuilder MapECommerceApiReference(
         this IEndpointRouteBuilder app,
@@ -91,16 +111,18 @@ public static class ApiDocumentation
         app.MapScalarApiReference(options =>
         {
             if (openApiDocument != null)
-                options.AddDocument(openApiDocument, openApiDocument, $"openapi/{openApiDocument}.json");
+                options.AddDocument(openApiDocument, $"{openApiDocument}: web API", $"openapi/{openApiDocument}.json");
             if (asyncApiDocument != null)
-                options.AddAsyncApiDocument(asyncApiDocument, asyncApiDocument, $"asyncapi/{asyncApiDocument}.json");
+                options.AddAsyncApiDocument(asyncApiDocument, $"{asyncApiDocument}: messages", $"asyncapi/{asyncApiDocument}.json");
         });
 
     private static string WithECommerceConventions(
         string json,
         string description,
         string[] events,
-        Dictionary<string, string> channelDescriptions
+        Dictionary<string, string> channelDescriptions,
+        Dictionary<string, Type> messageTypes,
+        MessageTypeMapper typeMapper
     )
     {
         var document = JsonNode.Parse(json)!.AsObject();
@@ -135,7 +157,88 @@ public static class ApiDocumentation
         foreach (var (_, schema) in document["components"]?["schemas"]?.AsObject() ?? [])
             TypeStringEnums(schema);
 
+        NameMessagesAsOnTheBus(document, messageTypes, typeMapper);
+
         return document.ToJsonString();
+    }
+
+    private static Dictionary<string, Type> MessageTypesOf(string documentName) =>
+        AppDomain.CurrentDomain.GetAssemblies()
+            .Where(assembly => assembly.GetReferencedAssemblies()
+                .Any(reference => reference.Name == typeof(AsyncApiAttribute).Assembly.GetName().Name))
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(type => type.GetCustomAttribute<AsyncApiAttribute>()?.DocumentName == documentName)
+            .SelectMany(type => type.GetMethods())
+            .SelectMany(method => method.GetCustomAttributes<MessageAttribute>())
+            .Select(message => message.PayloadType)
+            .OfType<Type>()
+            .Distinct()
+            .ToDictionary(type => JsonNamingPolicy.CamelCase.ConvertName(SchemaReferenceIdOf(type)));
+
+    private static string SchemaReferenceIdOf(Type type) => type.FullName!.Replace('+', '.');
+
+    private static void NameMessagesAsOnTheBus(
+        JsonObject document,
+        Dictionary<string, Type> messageTypes,
+        MessageTypeMapper typeMapper
+    )
+    {
+        var messages = document["components"]?["messages"]?.AsObject() ?? [];
+        var busNames = messages.ToDictionary(message => message.Key, message => typeMapper.ToName(messageTypes[message.Key]));
+        var names = busNames.ToDictionary(name => name.Key, name => name.Value.Replace(':', '.'));
+
+        foreach (var (key, message) in messages.ToList())
+        {
+            var type = messageTypes[key];
+            messages.Remove(key);
+            message!["name"] = busNames[key];
+            if (SourceUrlOf(type) is { } url)
+                message!["externalDocs"] = new JsonObject { ["description"] = type.FullName, ["url"] = url };
+            messages[names[key]] = message;
+        }
+
+        foreach (var (_, channel) in document["channels"]?.AsObject() ?? [])
+        {
+            if (channel?["messages"] is not JsonObject channelMessages)
+                continue;
+
+            channel["messages"] = new JsonObject(channelMessages.Select(message =>
+                KeyValuePair.Create<string, JsonNode?>(
+                    names[message.Key],
+                    new JsonObject { ["$ref"] = $"#/components/messages/{names[message.Key]}" })));
+        }
+
+        foreach (var (_, operation) in document["operations"]?.AsObject() ?? [])
+        {
+            foreach (var reference in operation?["messages"]?.AsArray() ?? [])
+            {
+                var target = reference!["$ref"]!.GetValue<string>();
+                var channelPath = target[..(target.LastIndexOf('/') + 1)];
+                reference["$ref"] = channelPath + names[target[channelPath.Length..]];
+            }
+        }
+    }
+
+    private static string? SourceUrlOf(Type type)
+    {
+        var pdb = Path.ChangeExtension(type.Assembly.Location, ".pdb");
+        if (!File.Exists(pdb))
+            return null;
+
+        using var provider = MetadataReaderProvider.FromPortablePdbStream(File.OpenRead(pdb));
+        var reader = provider.GetMetadataReader();
+
+        var file = type
+            .GetMembers(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic |
+                        BindingFlags.Instance | BindingFlags.Static)
+            .OfType<MethodBase>()
+            .SelectMany(method => reader
+                .GetMethodDebugInformation(MetadataTokens.MethodDefinitionHandle(method.MetadataToken))
+                .GetSequencePoints())
+            .Select(point => reader.GetString(reader.GetDocument(point.Document).Name).Replace('\\', '/'))
+            .FirstOrDefault(path => path.Contains(SampleDirectory, StringComparison.Ordinal));
+
+        return file == null ? null : SourceRepository + file[file.IndexOf(SampleDirectory, StringComparison.Ordinal)..];
     }
 
     private static void TypeStringEnums(JsonNode? schema)

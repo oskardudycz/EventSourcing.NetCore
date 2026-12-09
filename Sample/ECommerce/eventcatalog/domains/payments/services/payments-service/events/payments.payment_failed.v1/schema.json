@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "required": [
+    "referenceId",
+    "paymentId",
+    "failedAt"
+  ],
+  "properties": {
+    "referenceId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-28>"
+    },
+    "paymentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-29>"
+    },
+    "failedAt": {
+      "type": "string",
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-30>"
+    }
+  },
+  "x-parser-schema-id": "payments.Messaging.PaymentFailed"
+}

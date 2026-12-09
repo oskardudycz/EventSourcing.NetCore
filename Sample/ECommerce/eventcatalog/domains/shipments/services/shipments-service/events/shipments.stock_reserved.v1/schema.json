@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "required": [
+    "shipmentId",
+    "referenceId",
+    "reservedAt"
+  ],
+  "properties": {
+    "shipmentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-20>"
+    },
+    "referenceId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-21>"
+    },
+    "reservedAt": {
+      "type": "string",
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-22>"
+    }
+  },
+  "x-parser-schema-id": "shipments.Messaging.StockReserved"
+}

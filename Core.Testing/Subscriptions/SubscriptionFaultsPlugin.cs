@@ -1,3 +1,4 @@
+using Core.Marten.Subscriptions.Faults;
 using Ogooreck.API;
 
 namespace Core.Testing.Subscriptions;

@@ -7,7 +7,7 @@ namespace Carts.Messaging;
 public static class ShoppingCartsMessaging
 {
     public const string External = "shopping_carts-external";
-    public const string ShoppingCartCheckedOutTypeName = "shopping_carts.shopping_cart_checked_out:v1";
+    public const string ShoppingCartCheckedOutTypeName = "shopping_carts:shopping_cart_checked_out:v1";
 
     public static IServiceCollection AddShoppingCartsMessaging(this IServiceCollection services) =>
         services

@@ -15,14 +15,22 @@ sends:
     version: 1.0.0
     to:
       - id: shopping_carts-external
+  - id: shoppingCartCheckedOut
+    version: 1.0.0
+    to:
+      - id: shopping_carts-external
+  - id: shopping_carts.shopping_cart_checked_out.v1
+    version: 1.0.0
+    to:
+      - id: shopping_carts-external
 receives:
+  - id: Cart
+    version: 1.0.0
   - id: AddProductItemToShoppingCart
     version: 1.0.0
   - id: RemoveProductItemFromShoppingCart
     version: 1.0.0
   - id: CheckOutShoppingCart
-    version: 1.0.0
-  - id: Cart
     version: 1.0.0
 schemaPath: asyncapi-shopping_carts.json
 specifications:

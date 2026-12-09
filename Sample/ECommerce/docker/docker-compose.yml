@@ -1,11 +1,38 @@
 name: eventsourcing
 
+x-ecommerce-app: &ecommerce-app
+    Messaging__Bus: ${MESSAGING_BUS:-kafka}
+    Workshop__Scenario: ${WORKSHOP_SCENARIO:-}
+    ConnectionStrings__kafka: kafka:29092
+    ConnectionStrings__rabbitmq: amqp://guest:guest@rabbitmq:5672
+    Grafana__OtlpEndpoint: http://otel-lgtm:4318
+    ASPNETCORE_ENVIRONMENT: Workshop
+
+x-ecommerce-database: &ecommerce-database
+    'Host=postgres;Port=5432;Database=postgres;Username=postgres;Password=postgres'
+
+x-ecommerce-app-dependencies: &ecommerce-app-dependencies
+    postgres:
+        condition: service_healthy
+    kafka:
+        condition: service_healthy
+    rabbitmq:
+        condition: service_healthy
+    otel-lgtm:
+        condition: service_started
+
+x-ecommerce-app-networks: &ecommerce-app-networks
+    - default
+    - postgres
+    - kafka
+    - rabbitmq
+
 services:
     #######################################################
     #  PostgreSQL
     #######################################################
     postgres:
-        profiles: [ postgres, postgres-all, all, all-no-ui, ci, sample ]
+        profiles: [ postgres, postgres-all, all, all-no-ui, ci, sample, workshop, workshop-services ]
         image: postgres:18.7-alpine
         environment:
             - POSTGRES_DB=postgres
@@ -39,18 +66,34 @@ services:
         networks:
             - postgres
 
+    pgweb:
+        profiles: [ workshop, workshop-services ]
+        image: sosedoff/pgweb:0.17.0
+        command: >-
+            pgweb --bind=0.0.0.0 --listen=8081 --readonly
+            --url=postgres://postgres:postgres@postgres:5432/postgres?sslmode=disable
+            --queries-dir=/queries
+        ports:
+            - '${PGWEB_PORT:-8081}:8081'
+        volumes:
+            - ./pgweb/queries:/queries:ro
+        depends_on:
+            postgres:
+                condition: service_healthy
+        networks:
+            - postgres
+
     #######################################################
     #  Kafka
     #######################################################
     kafka:
-        profiles: [ kafka, kafka-all, all, all-no-ui, ci ]
+        profiles: [ kafka, kafka-all, all, all-no-ui, ci, workshop, workshop-services ]
         image: confluentinc/confluent-local:8.4.1
         hostname: kafka
         networks:
             - kafka
         ports:
             - "${KAFKA_PORT:-9092}:9092"
-            - "9091:9091"
         healthcheck:
             test: kafka-broker-api-versions --bootstrap-server localhost:9092 > /dev/null 2>&1 || exit 1
             interval: 5s
@@ -59,15 +102,12 @@ services:
         environment:
             KAFKA_NODE_ID: 1
             KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT'
-            KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+            KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:${KAFKA_PORT:-9092}
             KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
             KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
             KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
             KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-            ADVERTISED_HOST_NAME: kafka
-            KAFKA_ADVERTISED_HOSTNAME: 127.0.0.1
-            KAFKA_JMX_PORT: 9101
-            KAFKA_JMX_HOSTNAME: localhost
+            KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
             KAFKA_PROCESS_ROLES: 'broker,controller'
             KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:29093'
             KAFKA_LISTENERS: 'PLAINTEXT://kafka:29092,CONTROLLER://kafka:29093,PLAINTEXT_HOST://0.0.0.0:9092'
@@ -108,12 +148,244 @@ services:
         depends_on:
             - kafka
 
+    kafbat-ui:
+        profiles: [ workshop, workshop-services ]
+        image: ghcr.io/kafbat/kafka-ui:v1.5.1
+        environment:
+            KAFKA_CLUSTERS_0_NAME: e-commerce
+            KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+            KAFKA_CLUSTERS_0_READONLY: 'true'
+            MCP_ENABLED: 'true'
+        ports:
+            - '${KAFBAT_UI_PORT:-8090}:8080'
+        depends_on:
+            kafka:
+                condition: service_healthy
+        networks:
+            - kafka
+
+    #######################################################
+    #  RabbitMQ
+    #######################################################
+    rabbitmq:
+        profiles: [ rabbitmq, rabbitmq-all, all, all-no-ui, ci, workshop, workshop-services ]
+        image: rabbitmq:4.4.0-management
+        ports:
+            - '${RABBITMQ_PORT:-5672}:5672'
+            - '${RABBITMQ_MANAGEMENT_PORT:-15672}:15672'
+        volumes:
+            - rabbitmq-data:/var/lib/rabbitmq
+        healthcheck:
+            test: gosu rabbitmq rabbitmq-diagnostics -q ping
+            interval: 5s
+            timeout: 10s
+            retries: 100
+        networks:
+            - rabbitmq
+
+    #######################################################
+    #  Grafana: OpenTelemetry Collector, Prometheus, Tempo and Loki
+    #######################################################
+    otel-lgtm:
+        profiles: [ otel, otel-all, all, sample, workshop, workshop-services ]
+        image: grafana/otel-lgtm:0.41.0
+        environment:
+            - GF_PLUGINS_PREINSTALL_AUTO_UPDATE=false
+            - PROMETHEUS_EXTRA_ARGS=--enable-feature=created-timestamp-zero-ingestion
+        volumes:
+            - ./observability/tempo-config.yaml:/otel-lgtm/tempo-config.yaml:ro
+            - ./observability/dashboards:/otel-lgtm/dashboards:ro
+            - ./observability/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/e-commerce.yaml:ro
+            - ./observability/alerting/ecommerce.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/e-commerce.yaml:ro
+        ports:
+            - "${GRAFANA_PORT:-3000}:3000"
+            - "${OTEL_GRPC_PORT:-4317}:4317"
+            - "${OTEL_HTTP_PORT:-4318}:4318"
+
+    #######################################################
+    #  EventCatalog
+    #######################################################
+    eventcatalog:
+        profiles: [ workshop, workshop-services ]
+        image: ghcr.io/oskardudycz/eventsourcing.netcore/e-commerce-eventcatalog:${ECOMMERCE_IMAGE_TAG:-latest}
+        build:
+            context: ../eventcatalog
+            dockerfile: ../ECommerce.AppHost/Containers/EventCatalog/Dockerfile
+        ports:
+            - '${EVENTCATALOG_PORT:-3001}:80'
+
+    #######################################################
+    #  Read-only MCP servers for agents
+    #######################################################
+    grafana-mcp:
+        profiles: [ workshop, workshop-services ]
+        image: grafana/mcp-grafana:2.4.0
+        command:
+            - -t
+            - streamable-http
+            - --address=0.0.0.0:8000
+            - --allowed-hosts=localhost:${GRAFANA_MCP_PORT:-8091},127.0.0.1:${GRAFANA_MCP_PORT:-8091}
+            - --disable-write
+        environment:
+            GRAFANA_URL: http://otel-lgtm:3000
+        ports:
+            - '${GRAFANA_MCP_PORT:-8091}:8000'
+        depends_on:
+            - otel-lgtm
+
+    postgres-agent-role:
+        profiles: [ workshop, workshop-services ]
+        image: postgres:18.7-alpine
+        command: psql postgres://postgres:postgres@postgres:5432/postgres --quiet -v ON_ERROR_STOP=1 -f /agent-role.sql
+        volumes:
+            - ./mcp/postgres/agent-role.sql:/agent-role.sql:ro
+        depends_on:
+            postgres:
+                condition: service_healthy
+        networks:
+            - postgres
+
+    postgres-mcp:
+        profiles: [ workshop, workshop-services ]
+        image: crystaldba/postgres-mcp:0.3.0
+        command: [ "--access-mode=restricted", "--transport=sse", "--sse-host=0.0.0.0", "--sse-port=8000" ]
+        environment:
+            DATABASE_URI: postgresql://agent:agent@postgres:5432/postgres
+        ports:
+            - '${POSTGRES_MCP_PORT:-8092}:8000'
+        depends_on:
+            postgres-agent-role:
+                condition: service_completed_successfully
+        networks:
+            - postgres
+
+    postgres-mcp-bridge:
+        profiles: [ workshop, workshop-services ]
+        image: supercorp/supergateway:4.2.4
+        command: [ "--sse", "http://postgres-mcp:8000/sse", "--outputTransport", "streamableHttp", "--stateful", "--port", "8000" ]
+        ports:
+            - '${POSTGRES_MCP_BRIDGE_PORT:-8093}:8000'
+        depends_on:
+            - postgres-mcp
+        networks:
+            - postgres
+
+    kafbat-mcp-bridge:
+        profiles: [ workshop, workshop-services ]
+        image: supercorp/supergateway:4.2.4
+        command: [ "--sse", "http://kafbat-ui:8080/mcp/sse", "--outputTransport", "streamableHttp", "--stateful", "--port", "8000" ]
+        ports:
+            - '${KAFBAT_MCP_BRIDGE_PORT:-8094}:8000'
+        depends_on:
+            - kafbat-ui
+        networks:
+            - kafka
+
+    rabbitmq-mcp:
+        profiles: [ workshop, workshop-services ]
+        image: supercorp/supergateway:4.2.4-uvx
+        command: [ "--stdio", "uvx --exclude-newer 2026-11-28 amq-mcp-server-rabbitmq==4.0.0", "--outputTransport", "streamableHttp", "--stateful", "--port", "8000" ]
+        ports:
+            - '${RABBITMQ_MCP_PORT:-8095}:8000'
+        depends_on:
+            rabbitmq:
+                condition: service_healthy
+        networks:
+            - rabbitmq
+
+    #######################################################
+    #  E-commerce
+    #######################################################
+    carts:
+        profiles: [ workshop ]
+        image: ghcr.io/oskardudycz/eventsourcing.netcore/e-commerce-carts:${ECOMMERCE_IMAGE_TAG:-latest}
+        build:
+            context: ../../..
+            dockerfile: Sample/ECommerce/Dockerfile
+            args:
+                project_name: Carts.Api
+        environment:
+            <<: *ecommerce-app
+            ConnectionStrings__carts: *ecommerce-database
+        depends_on: *ecommerce-app-dependencies
+        networks: *ecommerce-app-networks
+
+    orders:
+        profiles: [ workshop ]
+        image: ghcr.io/oskardudycz/eventsourcing.netcore/e-commerce-orders:${ECOMMERCE_IMAGE_TAG:-latest}
+        build:
+            context: ../../..
+            dockerfile: Sample/ECommerce/Dockerfile
+            args:
+                project_name: Orders.Api
+        environment:
+            <<: *ecommerce-app
+            ConnectionStrings__orders: *ecommerce-database
+            Payments__BaseAddress: http://payments:8080
+        depends_on: *ecommerce-app-dependencies
+        networks: *ecommerce-app-networks
+
+    payments:
+        profiles: [ workshop ]
+        image: ghcr.io/oskardudycz/eventsourcing.netcore/e-commerce-payments:${ECOMMERCE_IMAGE_TAG:-latest}
+        build:
+            context: ../../..
+            dockerfile: Sample/ECommerce/Dockerfile
+            args:
+                project_name: Payments.Api
+        environment:
+            <<: *ecommerce-app
+            ConnectionStrings__payments: *ecommerce-database
+        depends_on: *ecommerce-app-dependencies
+        networks: *ecommerce-app-networks
+
+    shipments:
+        profiles: [ workshop ]
+        image: ghcr.io/oskardudycz/eventsourcing.netcore/e-commerce-shipments:${ECOMMERCE_IMAGE_TAG:-latest}
+        build:
+            context: ../../..
+            dockerfile: Sample/ECommerce/Dockerfile
+            args:
+                project_name: Shipments.Api
+        environment:
+            <<: *ecommerce-app
+            ConnectionStrings__shipments: *ecommerce-database
+        depends_on: *ecommerce-app-dependencies
+        networks: *ecommerce-app-networks
+
+    gateway:
+        profiles: [ workshop ]
+        image: ghcr.io/oskardudycz/eventsourcing.netcore/e-commerce-gateway:${ECOMMERCE_IMAGE_TAG:-latest}
+        build:
+            context: ../../..
+            dockerfile: Sample/ECommerce/Dockerfile
+            args:
+                project_name: ECommerce.Gateway
+        environment:
+            Grafana__OtlpEndpoint: http://otel-lgtm:4318
+            ReverseProxy__Clusters__carts__Destinations__carts__Address: http://carts:8080
+            ReverseProxy__Clusters__orders__Destinations__orders__Address: http://orders:8080
+            ReverseProxy__Clusters__payments__Destinations__payments__Address: http://payments:8080
+            ReverseProxy__Clusters__shipments__Destinations__shipments__Address: http://shipments:8080
+        ports:
+            - '${SHOP_PORT:-8080}:8080'
+        depends_on:
+            - carts
+            - orders
+            - payments
+            - shipments
+        networks:
+            - default
+
 networks:
     postgres:
         driver: bridge
     kafka:
         driver: bridge
+    rabbitmq:
+        driver: bridge
 
 volumes:
     postgres-data:
     pgadmin-data:
+    rabbitmq-data:

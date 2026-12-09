@@ -1,5 +1,7 @@
 using Xunit;
 using static System.Net.HttpStatusCode;
+using static ECommerce.Tests.Purchase.OrderRequests;
+using static ECommerce.Tests.Purchase.ShoppingCartRequests;
 using static Ogooreck.API.ApiSpecification;
 using DemoProducts = Carts.CurrentShoppingCarts.DemoProducts;
 
@@ -9,6 +11,7 @@ public class GatewayTests(ECommerceApps apps)
 {
     private readonly GatewayApi gateway = apps.Gateway;
     private readonly Shopper marty = new("Marty McFly");
+    private readonly Guid customerId = Guid.NewGuid();
     private readonly CancellationToken ct = TestContext.Current.CancellationToken;
 
     [Fact]
@@ -31,4 +34,54 @@ public class GatewayTests(ECommerceApps apps)
         gateway.Given()
             .When(Get(page))
             .Then([ExpectResponse(OK, HtmlContaining(content))], ct);
+
+    [Fact]
+    public Task ReadingTheCartThroughTheGateway_ReachesCarts() =>
+        gateway.Given(AddProductItem(customerId, DemoProducts.All()[0].Id, 1))
+            .When(Get($"/customers/{customerId}/shopping-carts/current"))
+            .Then([ExpectResponse(OK, Body(new { customerId, checkedOut = false }))], ct);
+
+    [Fact]
+    public Task ListingOrdersThroughTheGateway_ReachesOrders() =>
+        gateway.Given()
+            .When(GetOrders(customerId))
+            .Then([ExpectResponse(OK, Body(Array.Empty<object>()))], ct);
+
+    [Fact]
+    public Task CreatingACheckoutSessionThroughTheGateway_ReachesPayments()
+    {
+        var paymentTail = Guid.NewGuid().ToString();
+        const string referenceId = "urn:ecommerce:order:unknown";
+
+        return gateway.Given()
+            .When(Post($"/payments/{paymentTail}/checkout-session",
+                new { referenceId, successUrl = "http://localhost/paid", cancelUrl = "http://localhost/canceled" }))
+            .Then([
+                ExpectError(NotFound,
+                    new { detail = $"Payment 'urn:ecommerce:payment:{paymentTail}' for '{referenceId}' was not found" })
+            ], ct);
+    }
+
+    [Theory]
+    [InlineData("/carts/scalar/", "openapi/shopping_carts.json")]
+    [InlineData("/orders/scalar/", "openapi/orders.json")]
+    [InlineData("/payments/scalar/", "openapi/payments.json")]
+    [InlineData("/shipments/scalar/", "asyncapi/shipments.json")]
+    public Task OpeningTheScalarPageOfAnAppThroughTheGateway_ShowsItsDocuments(string page, string document) =>
+        gateway.Given()
+            .When(Get(page))
+            .Then([ExpectResponse(OK, HtmlContaining(document))], ct);
+
+    [Theory]
+    [InlineData("/carts/openapi/shopping_carts.json")]
+    [InlineData("/carts/asyncapi/shopping_carts.json")]
+    [InlineData("/orders/openapi/orders.json")]
+    [InlineData("/orders/asyncapi/orders.json")]
+    [InlineData("/payments/openapi/payments.json")]
+    [InlineData("/payments/asyncapi/payments.json")]
+    [InlineData("/shipments/asyncapi/shipments.json")]
+    public Task ReadingADocumentOfAnAppThroughTheGateway_ReturnsIt(string document) =>
+        gateway.Given()
+            .When(Get(document))
+            .Then([ExpectResponse(OK)], ct);
 }

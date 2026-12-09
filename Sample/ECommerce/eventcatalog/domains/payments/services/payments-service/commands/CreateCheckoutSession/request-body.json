@@ -1,0 +1,21 @@
+{
+  "required": [
+    "referenceId",
+    "successUrl",
+    "cancelUrl"
+  ],
+  "type": "object",
+  "properties": {
+    "referenceId": {
+      "type": "string"
+    },
+    "successUrl": {
+      "type": "string",
+      "format": "uri"
+    },
+    "cancelUrl": {
+      "type": "string",
+      "format": "uri"
+    }
+  }
+}

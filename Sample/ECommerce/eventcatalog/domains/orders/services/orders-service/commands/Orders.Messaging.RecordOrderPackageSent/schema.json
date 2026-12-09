@@ -1,0 +1,29 @@
+{
+  "type": "object",
+  "required": [
+    "orderId",
+    "carrier",
+    "trackingNumber",
+    "sentAt"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-13>"
+    },
+    "carrier": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-14>"
+    },
+    "trackingNumber": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-15>"
+    },
+    "sentAt": {
+      "type": "string",
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-16>"
+    }
+  },
+  "x-parser-schema-id": "orders.Messaging.RecordOrderPackageSent"
+}

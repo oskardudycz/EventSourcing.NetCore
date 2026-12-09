@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "required": [
+    "orderId",
+    "paymentId",
+    "authorizedAt"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-17>"
+    },
+    "paymentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-18>"
+    },
+    "authorizedAt": {
+      "type": "string",
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-19>"
+    }
+  },
+  "x-parser-schema-id": "orders.Messaging.RecordOrderPaymentAuthorization"
+}

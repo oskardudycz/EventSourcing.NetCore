@@ -1,0 +1,80 @@
+name: E-Commerce EventCatalog
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Sample/ECommerce/**"
+      - "Core*/**"
+      - "Directory.Packages.props"
+      - ".github/workflows/build.ecommerce.eventcatalog.yml"
+  pull_request:
+    paths:
+      - "Sample/ECommerce/**"
+      - "Core*/**"
+      - "Directory.Packages.props"
+      - ".github/workflows/build.ecommerce.eventcatalog.yml"
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+
+        defaults:
+            run:
+                working-directory: Sample/ECommerce/eventcatalog
+
+        steps:
+            - name: Check Out Repo
+              uses: actions/checkout@v6
+
+            - name: Start PostgreSQL
+              working-directory: .
+              run: docker compose --profile postgres up -d --wait
+
+            - name: Setup .NET
+              uses: actions/setup-dotnet@v5
+              with:
+                  dotnet-version: "10.0.x"
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v5
+              with:
+                  node-version: "26.13.1"
+                  cache: npm
+                  cache-dependency-path: Sample/ECommerce/eventcatalog/package-lock.json
+
+            - name: Install npm packages
+              run: npm ci
+
+            - name: Generate the API documents and the catalog from the apps
+              working-directory: .
+              run: dotnet run --project Sample/ECommerce/ECommerce.EventCatalog/ECommerce.EventCatalog.csproj
+
+            - name: Build the EventCatalog
+              run: npm run build
+
+            - name: Install Playwright Chromium
+              run: npx playwright install --with-deps chromium
+
+            - name: Test the EventCatalog in Chromium
+              run: npm test
+
+            - name: Check that the API documents and the catalog match the code
+              run: |
+                  git status --porcelain -- specs domains
+                  if [ -n "$(git status --porcelain -- specs domains)" ]; then
+                      echo "::error::The API documents or the EventCatalog differ from what the apps generate. Run 'dotnet run --project Sample/ECommerce/ECommerce.EventCatalog/ECommerce.EventCatalog.csproj' and commit the changes in Sample/ECommerce/eventcatalog/specs and Sample/ECommerce/eventcatalog/domains."
+                      exit 1
+                  fi
+
+            - name: Archive EventCatalog test results
+              uses: actions/upload-artifact@v7
+              if: failure()
+              with:
+                  name: EventCatalog test results
+                  path: Sample/ECommerce/eventcatalog/test-results
+
+            - name: Stop containers
+              if: always()
+              working-directory: .
+              run: docker compose --profile postgres down -v

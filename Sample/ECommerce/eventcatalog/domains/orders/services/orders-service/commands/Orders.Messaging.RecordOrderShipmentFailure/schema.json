@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "required": [
+    "orderId",
+    "reason",
+    "failedAt"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-27>"
+    },
+    "reason": {
+      "enum": [
+        "ProductWasOutOfStock",
+        "CouldNotShip",
+        "PaymentFailed",
+        "Requested"
+      ],
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-28>"
+    },
+    "failedAt": {
+      "type": "string",
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-29>"
+    }
+  },
+  "x-parser-schema-id": "orders.Messaging.RecordOrderShipmentFailure"
+}

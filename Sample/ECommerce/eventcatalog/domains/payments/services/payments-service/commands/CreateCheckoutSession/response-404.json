@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "title": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "status": {
+      "type": [
+        "null",
+        "integer"
+      ],
+      "format": "int32"
+    },
+    "detail": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "instance": {
+      "type": [
+        "null",
+        "string"
+      ]
+    }
+  },
+  "isSchema": true
+}

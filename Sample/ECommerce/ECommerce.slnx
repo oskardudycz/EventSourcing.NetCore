@@ -1,9 +1,12 @@
 <Solution>
   <Project Path="Carts/Carts.Api/Carts.Api.csproj" />
   <Project Path="ECommerce.AppHost/ECommerce.AppHost.csproj" />
+  <Project Path="ECommerce.EventCatalog/ECommerce.EventCatalog.csproj" />
   <Project Path="ECommerce.Gateway/ECommerce.Gateway.csproj" />
   <Project Path="ECommerce.ServiceDefaults/ECommerce.ServiceDefaults.csproj" />
   <Project Path="ECommerce.Tests/ECommerce.Tests.csproj" />
+  <Project Path="ECommerce.Workshop/ECommerce.Workshop.csproj" />
+  <Project Path="ECommerce.WorkshopKit.Tests/ECommerce.WorkshopKit.Tests.csproj" />
   <Project Path="Orders/Orders.Api/Orders.Api.csproj" />
   <Project Path="Payments/Payments.Api/Payments.Api.csproj" />
   <Project Path="Shop.Pages/Shop.Pages.csproj" />

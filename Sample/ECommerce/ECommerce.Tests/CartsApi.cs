@@ -30,8 +30,22 @@ public sealed class CartsApplicationFactory(ShopApps shop): ShopAppFactory<carts
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
+        foreach (var (name, _) in WorkshopApps())
+            builder.UseSetting($"Workshop:Apps:{name}", $"http://{name}");
         builder.ConfigureTestServices(services =>
-            services.AddSingleton<IProductPriceCalculator, DefaultPrices>());
+        {
+            services.AddSingleton<IProductPriceCalculator, DefaultPrices>();
+            foreach (var (name, handler) in WorkshopApps())
+                services.AddHttpClient($"workshop-{name}").ConfigurePrimaryHttpMessageHandler(handler);
+        });
+    }
+
+    private IEnumerable<(string Name, Func<HttpMessageHandler> Handler)> WorkshopApps()
+    {
+        yield return ("carts", Shop.Carts.Handler);
+        yield return ("orders", Shop.Orders.Handler);
+        yield return ("payments", Shop.Payments.Handler);
+        yield return ("shipments", Shop.Shipments.Handler);
     }
 }
 

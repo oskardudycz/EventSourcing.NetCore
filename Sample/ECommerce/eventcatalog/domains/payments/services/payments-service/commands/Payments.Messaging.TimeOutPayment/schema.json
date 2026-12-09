@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "required": [
+    "paymentId",
+    "timedOutAt"
+  ],
+  "properties": {
+    "paymentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-18>"
+    },
+    "timedOutAt": {
+      "type": "string",
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-19>"
+    }
+  },
+  "x-parser-schema-id": "payments.Messaging.TimeOutPayment"
+}

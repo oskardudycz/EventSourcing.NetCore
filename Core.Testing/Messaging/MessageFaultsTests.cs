@@ -2,12 +2,13 @@ using System.Collections.Concurrent;
 using System.Net.Sockets;
 using Core.Events;
 using Core.Messaging;
+using Core.Messaging.Faults;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Shouldly;
 using Xunit;
+using static Core.Messaging.Faults.MessageFaults;
 using static Core.Testing.Messaging.MessageBusTests;
-using static Core.Testing.Messaging.MessageFaults;
 
 namespace Core.Testing.Messaging;
 

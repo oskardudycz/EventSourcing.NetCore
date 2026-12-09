@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "required": [
+    "shipmentId",
+    "carrier",
+    "trackingNumber",
+    "now"
+  ],
+  "properties": {
+    "shipmentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-12>"
+    },
+    "carrier": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-13>"
+    },
+    "trackingNumber": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-14>"
+    },
+    "now": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-15>"
+    }
+  },
+  "x-parser-schema-id": "shipments.Messaging.ConfirmPackageSent"
+}

@@ -1,3 +1,4 @@
+using System.Net;
 using Bielu.AspNetCore.AsyncApi.Extensions;
 using Core;
 using Core.Configuration;
@@ -6,16 +7,24 @@ using Core.Messaging;
 using Core.OpenTelemetry;
 using Core.RabbitMQ;
 using ECommerce.ServiceDefaults;
+using ECommerce.Workshop;
+using Microsoft.Extensions.Http.Resilience;
 using Orders;
 using Orders.Api;
 using Orders.Api.CustomerOrders;
 using Orders.Api.Payments;
+using Polly;
 using Shop.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder
-    .AddServiceDefaults()
+    .AddServiceDefaults(OpenTelemetryOptions.Build(options =>
+        options
+            .WithTracing(t => t.AddSource("Marten"))
+            .WithMetrics(m => m.AddMeter("Marten"))
+            .DisableConsoleExporter(true)
+    ))
     .Services
     .AddNpgsqlDataSource(builder.Configuration.GetRequiredConnectionString("orders"))
     .AddECommerceOpenApi(
@@ -59,17 +68,23 @@ builder
         .Queue(OrdersMessaging.ShoppingCartsExternal, boundTo: "shopping_carts-external")
         .Queue(OrdersMessaging.Internal, boundTo: OrdersMessaging.Internal))
     .AddMessageBus(builder.Configuration)
-    .AddOpenTelemetry("Orders", OpenTelemetryOptions.Build(options =>
-        options
-            .WithTracing(t => t.AddSource("Marten"))
-            .WithMetrics(m => m.AddMeter("Marten"))
-            .DisableConsoleExporter(true)
-    ))
+    .AddOrderStatusDatabaseFaults()
+    .AddWorkshop(builder.Configuration)
     .AddControllersWithViews();
 
 builder.Services.AddHttpClient<PaymentsClient>(client =>
         client.BaseAddress = builder.Configuration.GetValue<Uri>("Payments:BaseAddress"))
-    .RemoveAllResilienceHandlers();
+    .RemoveAllResilienceHandlers()
+    .AddResilienceHandler("payments", pipeline => pipeline.AddRetry(new HttpRetryStrategyOptions
+    {
+        MaxRetryAttempts = RetryBackOff.Retries,
+        Delay = builder.Configuration.GetValue("Payments:Retry:InitialInterval", TimeSpan.FromSeconds(1)),
+        BackoffType = DelayBackoffType.Exponential,
+        UseJitter = true,
+        ShouldHandle = arguments => ValueTask.FromResult(
+            arguments.Outcome.Exception is HttpRequestException
+            || arguments.Outcome.Result?.StatusCode is HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout)
+    }));
 
 var app = builder.Build();
 
@@ -81,6 +96,7 @@ app.UseExceptionHandler()
     .UseEndpoints(endpoints =>
     {
         endpoints.MapControllers();
+        endpoints.MapWorkshop();
         endpoints.MapCustomerOrderEndpoints();
         endpoints.MapOpenApi();
         endpoints.MapAsyncApi();

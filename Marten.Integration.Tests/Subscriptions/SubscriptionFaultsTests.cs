@@ -3,14 +3,14 @@ using System.Diagnostics;
 using Core.Events;
 using Core.Marten;
 using Core.Marten.Subscriptions;
+using Core.Marten.Subscriptions.Faults;
 using Core.Messaging;
 using Core.Testing.Fixtures;
-using Core.Testing.Subscriptions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Shouldly;
 using Xunit;
-using static Core.Testing.Subscriptions.SubscriptionFaults;
+using static Core.Marten.Subscriptions.Faults.SubscriptionFaults;
 
 namespace Marten.Integration.Tests.Subscriptions;
 

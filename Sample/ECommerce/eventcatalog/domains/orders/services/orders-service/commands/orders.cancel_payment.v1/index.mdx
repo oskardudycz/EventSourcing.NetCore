@@ -1,0 +1,33 @@
+---
+id: orders.cancel_payment.v1
+version: 1.0.0
+name: CancelPayment
+summary: Cancels an authorized payment before the customer is charged.
+badges: []
+schemaPath: schema.json
+owners:
+  - orders
+---
+## Architecture
+<NodeGraph />
+
+
+## Schema
+<SchemaViewer file="schema.json" title="Message Schema" maxHeight="500" />
+
+
+
+## Bindings
+
+### x-in-memory
+
+
+
+
+
+
+## Classes in the code
+On the bus as `orders:cancel_payment:v1`.
+
+- Orders: [Orders.Messaging.CancelPayment](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Orders/Orders/Messaging/PaymentCommand.cs)
+- Payments: [Payments.Messaging.CancelPayment](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Messaging/PaymentCommand.cs)

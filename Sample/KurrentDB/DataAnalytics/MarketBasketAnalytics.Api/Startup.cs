@@ -1,7 +1,7 @@
-using Core.Messaging;
 using Core;
 using Core.ElasticSearch;
 using Core.KurrentDB;
+using Core.Messaging;
 using Core.WebApi.Middlewares.ExceptionHandling;
 using Microsoft.OpenApi;
 

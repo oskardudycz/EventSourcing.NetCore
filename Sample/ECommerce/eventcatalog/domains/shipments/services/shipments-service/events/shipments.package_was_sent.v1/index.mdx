@@ -1,0 +1,35 @@
+---
+id: shipments.package_was_sent.v1
+version: 1.0.0
+name: PackageWasSent
+summary: >-
+  The package left the warehouse. It carries the carrier and the tracking
+  number.
+badges: []
+schemaPath: schema.json
+owners:
+  - shipments
+---
+## Architecture
+<NodeGraph />
+
+
+## Schema
+<SchemaViewer file="schema.json" title="Message Schema" maxHeight="500" />
+
+
+
+## Bindings
+
+### x-in-memory
+
+
+
+
+
+
+## Classes in the code
+On the bus as `shipments:package_was_sent:v1`.
+
+- Orders: [Orders.Messaging.PackageWasSent](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Orders/Orders/Messaging/ShipmentExternalEvent.cs)
+- Shipments: [Shipments.Messaging.PackageWasSent](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Shipments/Shipments/Messaging/ShipmentExternalEvent.cs)

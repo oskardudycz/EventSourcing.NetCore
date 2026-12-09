@@ -22,6 +22,30 @@ sends:
     version: 1.0.0
     to:
       - id: shipments-responses
+  - id: stockReserved
+    version: 1.0.0
+    to:
+      - id: shipments-responses
+  - id: packageWasSent
+    version: 1.0.0
+    to:
+      - id: shipments-responses
+  - id: shipmentFailed
+    version: 1.0.0
+    to:
+      - id: shipments-responses
+  - id: shipments.stock_reserved.v1
+    version: 1.0.0
+    to:
+      - id: shipments-responses
+  - id: shipments.package_was_sent.v1
+    version: 1.0.0
+    to:
+      - id: shipments-responses
+  - id: shipments.shipment_failed.v1
+    version: 1.0.0
+    to:
+      - id: shipments-responses
 receives:
   - id: io.eventdriven.ecommerce.shipments.ShipmentCommand.ConfirmPackageSent
     version: 1.0.0
@@ -47,6 +71,54 @@ receives:
     version: 1.0.0
     from:
       - id: shipments-requests
+  - id: reserveStock
+    version: 1.0.0
+    from:
+      - id: shipments-requests
+  - id: requestFulfillment
+    version: 1.0.0
+    from:
+      - id: shipments-requests
+  - id: releaseStock
+    version: 1.0.0
+    from:
+      - id: shipments-requests
+  - id: confirmPackageSent
+    version: 1.0.0
+    from:
+      - id: shipments-internal
+  - id: rejectFulfillment
+    version: 1.0.0
+    from:
+      - id: shipments-internal
+  - id: deliverPackage
+    version: 1.0.0
+    from:
+      - id: shipments-internal
+  - id: orders.reserve_stock.v1
+    version: 1.0.0
+    from:
+      - id: shipments-requests
+  - id: orders.request_fulfillment.v1
+    version: 1.0.0
+    from:
+      - id: shipments-requests
+  - id: orders.release_stock.v1
+    version: 1.0.0
+    from:
+      - id: shipments-requests
+  - id: Shipments.Messaging.ConfirmPackageSent
+    version: 1.0.0
+    from:
+      - id: shipments-internal
+  - id: Shipments.Messaging.RejectFulfillment
+    version: 1.0.0
+    from:
+      - id: shipments-internal
+  - id: Shipments.Messaging.DeliverPackage
+    version: 1.0.0
+    from:
+      - id: shipments-internal
 schemaPath: asyncapi-shipments.json
 specifications:
   asyncapiPath: asyncapi-shipments.json

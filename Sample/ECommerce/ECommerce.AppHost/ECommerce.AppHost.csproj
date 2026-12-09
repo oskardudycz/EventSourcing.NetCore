@@ -22,6 +22,7 @@
         <PackageReference Include="Aspire.Npgsql" />
         <PackageReference Include="Aspire.Hosting.PostgreSQL" />
         <PackageReference Include="Aspire.Hosting.Kafka" />
+        <PackageReference Include="Aspire.Hosting.RabbitMQ" />
     </ItemGroup>
 
 

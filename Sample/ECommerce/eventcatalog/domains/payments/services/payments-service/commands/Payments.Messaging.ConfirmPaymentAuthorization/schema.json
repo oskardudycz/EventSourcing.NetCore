@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "required": [
+    "paymentId",
+    "captureBefore",
+    "now"
+  ],
+  "properties": {
+    "paymentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-10>"
+    },
+    "captureBefore": {
+      "type": "string",
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-11>"
+    },
+    "now": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-12>"
+    }
+  },
+  "x-parser-schema-id": "payments.Messaging.ConfirmPaymentAuthorization"
+}

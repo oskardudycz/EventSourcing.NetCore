@@ -1,0 +1,55 @@
+{
+  "type": "object",
+  "required": [
+    "referenceId",
+    "productItems",
+    "productsAvailable",
+    "now"
+  ],
+  "properties": {
+    "referenceId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-77>"
+    },
+    "productItems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "productId",
+          "quantity"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "x-parser-schema-id": "<anonymous-schema-80>"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "x-parser-schema-id": "<anonymous-schema-81>"
+          }
+        },
+        "x-parser-schema-id": "<anonymous-schema-79>"
+      },
+      "x-parser-schema-id": "<anonymous-schema-78>"
+    },
+    "productsAvailable": {
+      "type": [
+        "null",
+        "boolean"
+      ],
+      "x-parser-schema-id": "<anonymous-schema-82>"
+    },
+    "now": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-83>"
+    }
+  },
+  "x-parser-schema-id": "orders.Messaging.ReserveStock"
+}

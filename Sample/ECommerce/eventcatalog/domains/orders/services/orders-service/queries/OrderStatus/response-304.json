@@ -1,9 +1,21 @@
 {
+  "required": [
+    "orderId",
+    "customerId",
+    "productItems",
+    "totalPrice",
+    "placedAt",
+    "paymentId",
+    "carrier",
+    "trackingNumber",
+    "progress",
+    "version",
+    "actions"
+  ],
   "type": "object",
   "properties": {
     "orderId": {
-      "type": "string",
-      "title": "Id"
+      "type": "string"
     },
     "customerId": {
       "type": "string",
@@ -12,6 +24,11 @@
     "productItems": {
       "type": "array",
       "items": {
+        "required": [
+          "productId",
+          "quantity",
+          "unitPrice"
+        ],
         "type": "object",
         "properties": {
           "productId": {
@@ -26,10 +43,8 @@
             "type": "number",
             "format": "double"
           }
-        },
-        "title": "PricedProductItem"
-      },
-      "title": "PricedProductItem[]"
+        }
+      }
     },
     "totalPrice": {
       "type": "number",
@@ -40,17 +55,21 @@
       "format": "date-time"
     },
     "paymentId": {
-      "type": "string",
-      "title": "Id"
+      "type": "string"
     },
     "carrier": {
-      "type": "string"
+      "type": [
+        "null",
+        "string"
+      ]
     },
     "trackingNumber": {
-      "type": "string"
+      "type": [
+        "null",
+        "string"
+      ]
     },
     "progress": {
-      "type": "string",
       "enum": [
         "AwaitingPayment",
         "PaymentFailed",
@@ -61,7 +80,7 @@
         "Canceled",
         "ClosedUnpaid"
       ],
-      "title": "Progress"
+      "type": "string"
     },
     "version": {
       "type": "integer",
@@ -70,17 +89,14 @@
     "actions": {
       "type": "array",
       "items": {
-        "type": "string",
         "enum": [
           "PayNow",
           "RetryPayment",
           "CancelOrder"
         ],
-        "title": "OrderAction"
-      },
-      "title": "List"
+        "type": "string"
+      }
     }
   },
-  "title": "OrderStatus",
   "isSchema": true
 }

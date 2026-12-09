@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "required": [
+    "referenceId",
+    "paymentId",
+    "capturedAt"
+  ],
+  "properties": {
+    "referenceId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-25>"
+    },
+    "paymentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-26>"
+    },
+    "capturedAt": {
+      "type": "string",
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-27>"
+    }
+  },
+  "x-parser-schema-id": "payments.Messaging.PaymentCaptured"
+}

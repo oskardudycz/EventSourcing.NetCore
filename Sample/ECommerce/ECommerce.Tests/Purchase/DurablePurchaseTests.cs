@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Ogooreck.API;
 using Shouldly;
 using Xunit;
-using static Core.Testing.Subscriptions.SubscriptionFaults;
+using static Core.Marten.Subscriptions.Faults.SubscriptionFaults;
 using static ECommerce.Tests.Purchase.PaymentRequests;
 using static ECommerce.Tests.Purchase.ShipmentRequests;
 using static Ogooreck.API.ApiSpecification;

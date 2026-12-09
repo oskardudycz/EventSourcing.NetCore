@@ -1,0 +1,33 @@
+---
+id: payments.payment_captured.v1
+version: 1.0.0
+name: PaymentCaptured
+summary: The customer was charged.
+badges: []
+schemaPath: schema.json
+owners:
+  - payments
+---
+## Architecture
+<NodeGraph />
+
+
+## Schema
+<SchemaViewer file="schema.json" title="Message Schema" maxHeight="500" />
+
+
+
+## Bindings
+
+### x-in-memory
+
+
+
+
+
+
+## Classes in the code
+On the bus as `payments:payment_captured:v1`.
+
+- Orders: [Orders.Messaging.PaymentCaptured](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Orders/Orders/Messaging/PaymentExternalEvent.cs)
+- Payments: [Payments.Messaging.PaymentCaptured](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Messaging/PaymentExternalEvent.cs)

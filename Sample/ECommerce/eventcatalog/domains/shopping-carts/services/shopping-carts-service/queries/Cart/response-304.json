@@ -1,9 +1,15 @@
 {
+  "required": [
+    "shoppingCartId",
+    "customerId",
+    "lines",
+    "totalPrice",
+    "checkedOut"
+  ],
   "type": "object",
   "properties": {
     "shoppingCartId": {
-      "type": "string",
-      "title": "Id"
+      "type": "string"
     },
     "customerId": {
       "type": "string",
@@ -12,6 +18,11 @@
     "lines": {
       "type": "array",
       "items": {
+        "required": [
+          "productId",
+          "quantity",
+          "unitPrice"
+        ],
         "type": "object",
         "properties": {
           "productId": {
@@ -26,10 +37,8 @@
             "type": "number",
             "format": "double"
           }
-        },
-        "title": "Line"
-      },
-      "title": "List"
+        }
+      }
     },
     "totalPrice": {
       "type": "number",
@@ -40,9 +49,9 @@
     },
     "version": {
       "type": "integer",
-      "format": "int64"
+      "format": "int64",
+      "default": 0
     }
   },
-  "title": "Cart",
   "isSchema": true
 }

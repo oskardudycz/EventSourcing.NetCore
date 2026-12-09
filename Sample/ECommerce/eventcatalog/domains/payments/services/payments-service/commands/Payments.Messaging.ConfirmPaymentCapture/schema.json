@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "required": [
+    "paymentId",
+    "now"
+  ],
+  "properties": {
+    "paymentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-13>"
+    },
+    "now": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-14>"
+    }
+  },
+  "x-parser-schema-id": "payments.Messaging.ConfirmPaymentCapture"
+}

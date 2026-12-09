@@ -1,11 +1,13 @@
 using System.Diagnostics;
 using Core.Marten.OpenTelemetry;
 using Core.Messaging;
+using Core.OpenTelemetry;
 using JasperFx;
 using JasperFx.Events;
 using Marten;
 using Polly;
 using Polly.Retry;
+using MessageMetadata = Core.Events.MessageMetadata;
 
 namespace Core.Marten.Commands;
 
@@ -98,10 +100,14 @@ public class CommandHandler<TId, TState, TEvent>(
         await using var session = sessionFactory.OpenSession();
         var events = await EventsOf(session, streamId, ct).ConfigureAwait(false);
 
-        var customerId = CustomerOf(events);
-        if (customerId != null)
-            session.SetHeader(MessageContext.CustomerId, customerId);
-        using var customer = customerId != null ? MessageContext.ForCustomer(customerId) : null;
+        using var continuing = events.Count == 0
+            ? null
+            : MessageContext.Continuing($"handle {command!.GetType().Name}", LastEventOf(events));
+        var values = MessageContext.Inherit();
+        session.CorrelationId = values.CorrelationId;
+        session.CausationId = values.CausationId;
+        if (values.CustomerId != null)
+            session.SetHeader(MessageContext.CustomerId, values.CustomerId);
 
         return await Append(session, streamId, events, command, decide, null, ct).ConfigureAwait(false);
     }
@@ -117,22 +123,54 @@ public class CommandHandler<TId, TState, TEvent>(
     )
     {
         var version = events.Count == 0 ? 0 : events[^1].Version;
+        using var observation = CommandObservation.Start(command!, streamId, version);
 
-        var pastEvents = events.Select(@event => (TEvent)@event.Data).ToList();
-        var newEvents = decide(command, pastEvents.Aggregate(initial(), evolve));
+        try
+        {
+            var pastEvents = events.Select(@event => (TEvent)@event.Data).ToList();
+            var newEvents = decide(command, pastEvents.Aggregate(initial(), evolve));
+            var appendedEvents = newEvents.Cast<object>().ToArray();
+            observation.Decided(appendedEvents);
 
-        if (newEvents.Length == 0)
-            return clientVersion ?? version;
+            if (newEvents.Length == 0)
+                return observation.Handled(clientVersion ?? version);
 
-        var expectedVersion = clientVersion ?? version;
+            var expectedVersion = clientVersion ?? version;
 
-        session.PropagateTelemetry(Activity.Current);
+            session.PropagateTelemetry(Activity.Current);
 
-        if (expectedVersion == 0)
-            session.Events.StartStream(streamId, newEvents.Cast<object>().ToArray());
-        else
-            session.Events.Append(streamId, expectedVersion + newEvents.Length, newEvents.Cast<object>().ToArray());
+            if (expectedVersion == 0)
+                session.Events.StartStream(streamId, appendedEvents);
+            else
+                session.Events.Append(streamId, expectedVersion + newEvents.Length, appendedEvents);
 
+            var nextVersion = expectedVersion + newEvents.Length;
+            await EventStoreObservations.ObserveAppend(
+                streamId,
+                appendedEvents,
+                nextVersion,
+                exception => exception is ConcurrencyException,
+                () => SaveChanges(session, streamId, expectedVersion, ct)
+            ).ConfigureAwait(false);
+
+            appended?.Invoke(streamId, pastEvents, newEvents);
+
+            return observation.Handled(nextVersion);
+        }
+        catch (Exception exception)
+        {
+            observation.Failed(exception);
+            throw;
+        }
+    }
+
+    private static async Task SaveChanges(
+        IDocumentSession session,
+        string streamId,
+        long expectedVersion,
+        CancellationToken ct
+    )
+    {
         try
         {
             await session.SaveChangesAsync(ct).ConfigureAwait(false);
@@ -146,15 +184,31 @@ public class CommandHandler<TId, TState, TEvent>(
                 exception
             );
         }
-
-        appended?.Invoke(streamId, pastEvents, newEvents);
-
-        return expectedVersion + newEvents.Length;
     }
 
-    private static async Task<IReadOnlyList<IEvent>> EventsOf(IQuerySession session, string streamId,
+    private static Task<IReadOnlyList<IEvent>> EventsOf(IQuerySession session, string streamId,
         CancellationToken ct) =>
-        await session.Events.FetchStreamAsync(streamId, token: ct).ConfigureAwait(false);
+        EventStoreObservations.ObserveRead(
+            streamId,
+            @event => @event.Data.GetType().Name,
+            () => session.Events.FetchStreamAsync(streamId, token: ct)
+        );
+
+    private static MessageMetadata LastEventOf(IReadOnlyList<IEvent> events)
+    {
+        var lastEvent = events[^1];
+
+        return new MessageMetadata(
+            lastEvent.Id.ToString(),
+            lastEvent.CorrelationId ?? lastEvent.Id.ToString(),
+            lastEvent.CausationId ?? lastEvent.CorrelationId ?? lastEvent.Id.ToString(),
+            CustomerOf(events),
+            TelemetryPropagator.Extract(lastEvent.Headers, HeaderValues)
+        );
+    }
+
+    private static IEnumerable<string> HeaderValues(Dictionary<string, object>? headers, string key) =>
+        headers?.GetValueOrDefault(key)?.ToString() is { } value ? [value] : [];
 
     private static string? CustomerOf(IReadOnlyList<IEvent> events) =>
         events.Select(@event => @event.GetHeader(MessageContext.CustomerId)?.ToString()).LastOrDefault(id => id != null);

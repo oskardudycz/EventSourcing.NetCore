@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "required": [
+    "paymentId",
+    "reason",
+    "now"
+  ],
+  "properties": {
+    "paymentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-15>"
+    },
+    "reason": {
+      "enum": [
+        "UnexpectedError"
+      ],
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-16>"
+    },
+    "now": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-17>"
+    }
+  },
+  "x-parser-schema-id": "payments.Messaging.FailPaymentCapture"
+}

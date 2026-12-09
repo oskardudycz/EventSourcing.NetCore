@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "required": [
+    "orderId",
+    "shipmentId",
+    "reservedAt"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-30>"
+    },
+    "shipmentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-31>"
+    },
+    "reservedAt": {
+      "type": "string",
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-32>"
+    }
+  },
+  "x-parser-schema-id": "orders.Messaging.RecordOrderStockReservation"
+}

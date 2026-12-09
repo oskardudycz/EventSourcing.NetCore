@@ -1,3 +1,5 @@
+import fs from 'fs';
+import url from 'url';
 import { test as base, expect } from '@playwright/test';
 
 const test = base.extend({
@@ -19,6 +21,7 @@ const services = {
     name: 'Shopping carts',
     owner: { team: 'Shopping carts', member: 'Lorraine Baines' },
     specifications: ['openapi-shopping_carts', 'asyncapi-shopping_carts'],
+    endpoint: '/customers/{customerId}/shopping-carts',
     channels: ['shopping_carts-external'],
     outbound: ['ShoppingCartCheckedOut'],
     inbound: ['AddProductItemToShoppingCart', 'RemoveProductItemFromShoppingCart', 'CheckOutShoppingCart', 'Cart'],
@@ -27,6 +30,7 @@ const services = {
     name: 'Orders',
     owner: { team: 'Orders', member: 'Marty McFly' },
     specifications: ['openapi-orders', 'asyncapi-orders'],
+    endpoint: '/customers/{customerId}/orders',
     channels: [
       'orders-internal',
       'orders-shopping_carts-external',
@@ -76,10 +80,12 @@ const services = {
   'payments-service': {
     name: 'Payments',
     owner: { team: 'Payments', member: 'George McFly' },
-    specifications: ['asyncapi-payments'],
+    specifications: ['openapi-payments', 'asyncapi-payments'],
+    endpoint: '/payments/{paymentId}/checkout-session',
     channels: ['payments-internal', 'payments-requests', 'payments-responses'],
     outbound: ['PaymentAuthorized', 'PaymentCaptured', 'PaymentFailed'],
     inbound: [
+      'CreateCheckoutSession',
       'AuthorizePayment',
       'ConfirmPaymentAuthorization',
       'ExpirePaymentAuthorization',
@@ -137,14 +143,14 @@ test('home page shows the e-commerce domain with its services and messages', asy
   await expect(counts).toContainText(/Domains\s*5/);
   await expect(counts).toContainText(/Flows\s*1/);
   await expect(counts).toContainText(/Services\s*4/);
-  await expect(counts).toContainText(/Messages\s*38/);
+  await expect(counts).toContainText(/Messages\s*39/);
   await screenshot(page, '10-eventcatalog-home');
 });
 
 test('header links to the repository', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.locator('a[href="https://github.com/oskardudycz/EventSourcing.JVM"]').first()).toBeVisible();
+  await expect(page.locator('a[href="https://github.com/oskardudycz/EventSourcing.NetCore"]').first()).toBeVisible();
 });
 
 const contexts = ['shopping-carts', 'orders', 'payments', 'shipments'];
@@ -250,7 +256,7 @@ for (const [id, service] of Object.entries(services)) {
       await page.goto(`/docs/services/${id}/1.0.0/${kind}/${specification}`);
 
       if (kind === 'spec') {
-        await expect(page.getByText(`/customers/{customerId}/${moduleOf(id)}`).first()).toBeVisible();
+        await expect(page.getByText(service.endpoint).first()).toBeVisible();
       } else {
         for (const channel of service.channels) {
           await expect(page.getByText(channel, { exact: true }).filter({ visible: true }).first()).toBeVisible();
@@ -272,7 +278,7 @@ test('teams directory lists every team', async ({ page }) => {
 test('commands listing shows every command', async ({ page }) => {
   await page.goto('/discover/commands');
 
-  await expect(page.getByText('28 results', { exact: true })).toBeVisible();
+  await expect(page.getByText('29 results', { exact: true })).toBeVisible();
 });
 
 test('queries listing shows every query', async ({ page }) => {
@@ -388,3 +394,33 @@ test('purchase flow page draws the messages in order and what happens when a ste
   await expect(diagrams.first()).toContainText('OrderPaymentDue');
   await expect(diagrams.last()).toContainText('ReleaseStock');
 });
+
+const repository = 'https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/';
+const repositoryDirectory = url.fileURLToPath(new URL('../../../../', import.meta.url));
+
+for (const [id, { busName, classes }] of Object.entries({
+  'orders.authorize_payment.v1': {
+    busName: 'orders:authorize_payment:v1',
+    classes: {
+      'Orders.Messaging.AuthorizePayment': 'Sample/ECommerce/Orders/Orders/Messaging/PaymentCommand.cs',
+      'Payments.Messaging.AuthorizePayment': 'Sample/ECommerce/Payments/Payments/Messaging/PaymentCommand.cs',
+    },
+  },
+  'Payments.Messaging.TimeOutPayment': {
+    busName: 'Payments.Messaging.TimeOutPayment',
+    classes: {
+      'Payments.Messaging.TimeOutPayment': 'Sample/ECommerce/Payments/Payments/Messaging/PaymentCommand.cs',
+    },
+  },
+})) {
+  test(`the ${id} message page shows its name on the bus and links to the class of each module that sends or receives it`, async ({ page }) => {
+    await page.goto(`/docs/commands/${id}/1.0.0`);
+
+    const content = page.locator('main').first();
+    await expect(content).toContainText(`On the bus as ${busName}.`);
+    for (const [name, file] of Object.entries(classes)) {
+      await expect(content.getByRole('link', { name, exact: true })).toHaveAttribute('href', `${repository}${file}`);
+      expect(fs.existsSync(`${repositoryDirectory}${file}`), file).toBe(true);
+    }
+  });
+}

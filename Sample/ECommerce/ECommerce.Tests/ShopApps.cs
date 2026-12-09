@@ -2,7 +2,9 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using Core.Commands;
 using Core.Events;
+using Core.Marten.Subscriptions.Faults;
 using Core.Messaging;
+using Core.Messaging.Faults;
 using Core.Testing;
 using Core.Testing.Messaging;
 using Core.Testing.Subscriptions;
@@ -123,6 +125,16 @@ public sealed class ShopApps
         {
             registration.Services(services =>
             {
+                var faultyTransport = services.LastOrDefault(service =>
+                    service.ServiceType == typeof(IMessageBus) && Equals(service.ServiceKey, Core.Messaging.Faults.Config.Transport));
+                if (faultyTransport != null)
+                {
+                    services.Add(ServiceDescriptor.KeyedSingleton<IMessageBus>(Core.Messaging.Faults.Config.Transport, (sp, key) =>
+                        new RecordingMessageBus((IMessageBus)faultyTransport.KeyedImplementationFactory!(sp, key),
+                            shop)));
+                    return;
+                }
+
                 var transport = services.Last(service => service.ServiceType == typeof(IMessageBus));
                 services.Add(ServiceDescriptor.Singleton<IMessageBus>(sp =>
                     new RecordingMessageBus((IMessageBus)Resolve(sp, transport), shop)));

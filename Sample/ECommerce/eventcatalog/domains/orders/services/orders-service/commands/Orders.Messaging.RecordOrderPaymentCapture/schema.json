@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "required": [
+    "orderId",
+    "paymentId",
+    "capturedAt"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-20>"
+    },
+    "paymentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-21>"
+    },
+    "capturedAt": {
+      "type": "string",
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-22>"
+    }
+  },
+  "x-parser-schema-id": "orders.Messaging.RecordOrderPaymentCapture"
+}

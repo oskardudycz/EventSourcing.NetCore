@@ -61,7 +61,7 @@ properties:
 
 ## Overview
 
-The aggregate behind the orders module. [Order](https://github.com/oskardudycz/EventSourcing.JVM/blob/main/samples/e-commerce/src/main/java/io/eventdriven/ecommerce/orders/Order.java) is the state, folded from the order's stream, and `OrderDecider` decides the events. The order keeps only the other contexts' ids: their models stay in their contexts.
+The aggregate behind the orders module. [Order](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Orders/Orders/Order.cs) is the state, folded from the order's stream, and `OrderDecider` decides the events. The order keeps only the other contexts' ids: their models stay in their contexts.
 
 <EntityPropertiesTable />
 
@@ -90,4 +90,4 @@ stateDiagram-v2
     ClosedUnpaid --> [*]
 ```
 
-The [README](https://github.com/oskardudycz/EventSourcing.JVM/tree/main/samples/e-commerce#the-order-decides-the-saga-only-translates) explains why the order decides and the saga only translates.
+The [README](https://github.com/oskardudycz/EventSourcing.NetCore/tree/main/Sample/ECommerce#the-order-decides-the-saga-only-translates) explains why the order decides and the saga only translates.

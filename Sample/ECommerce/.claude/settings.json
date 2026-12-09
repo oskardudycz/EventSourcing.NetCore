@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(/workshop/**/SOLUTION.md)",
+      "Read(/ECommerce.Workshop/Scenarios.cs)"
+    ]
+  }
+}

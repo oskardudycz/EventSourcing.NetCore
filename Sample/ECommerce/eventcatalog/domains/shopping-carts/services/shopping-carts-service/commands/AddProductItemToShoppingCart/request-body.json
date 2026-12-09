@@ -1,4 +1,8 @@
 {
+  "required": [
+    "productId",
+    "quantity"
+  ],
   "type": "object",
   "properties": {
     "productId": {
@@ -9,6 +13,5 @@
       "type": "integer",
       "format": "int32"
     }
-  },
-  "title": "AddProductItemRequest"
+  }
 }

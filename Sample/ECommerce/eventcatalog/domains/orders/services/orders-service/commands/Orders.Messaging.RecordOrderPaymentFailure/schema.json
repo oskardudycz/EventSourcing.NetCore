@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "required": [
+    "orderId",
+    "paymentId",
+    "failedAt",
+    "dueAt"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-23>"
+    },
+    "paymentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-24>"
+    },
+    "failedAt": {
+      "type": "string",
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-25>"
+    },
+    "dueAt": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-26>"
+    }
+  },
+  "x-parser-schema-id": "orders.Messaging.RecordOrderPaymentFailure"
+}

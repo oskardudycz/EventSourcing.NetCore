@@ -43,7 +43,7 @@ properties:
 
 ## Overview
 
-The aggregate behind the payments module. [Payment](https://github.com/oskardudycz/EventSourcing.JVM/blob/main/samples/e-commerce/src/main/java/io/eventdriven/ecommerce/payments/Payment.java) is the state, folded from the payment's stream, and `PaymentDecider` decides the events.
+The aggregate behind the payments module. [Payment](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Payment.cs) is the state, folded from the payment's stream, and `PaymentDecider` decides the events.
 
 <EntityPropertiesTable />
 
@@ -76,4 +76,4 @@ stateDiagram-v2
 | `CancelPayment` | cancel the PaymentIntent | cancel |
 | `ExpirePaymentAuthorization` | the authorization lapses and the funds are released | the transaction expires |
 
-The [README](https://github.com/oskardudycz/EventSourcing.JVM/tree/main/samples/e-commerce#where-the-steps-come-from) explains each step and its sources.
+The [README](https://github.com/oskardudycz/EventSourcing.NetCore/tree/main/Sample/ECommerce#where-the-steps-come-from) explains each step and its sources.

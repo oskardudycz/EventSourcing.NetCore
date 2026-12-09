@@ -1,0 +1,72 @@
+@model Carts.Api.Workshop.DeveloperToolsController.Page
+@{
+  Layout = "~/Views/Shop/_Layout.cshtml";
+  ViewData["Title"] = "Developer tools";
+}
+<header class="topbar">
+  <a class="brand" href="/shop">Demo Shop</a>
+  <span>Developer tools</span>
+</header>
+<main class="page">
+  <h1>Developer tools</h1>
+  <section class="card">
+    <h2>Scenario</h2>
+    @if (Model.Scenario != null)
+    {
+      <p>Scenario <strong>@Model.Scenario</strong> runs.</p>
+    }
+    else
+    {
+      <p class="muted">No scenario runs. Start the workshop with <code>Workshop__Scenario=&lt;name&gt;</code>, or with the AppHost parameter <code>workshop-scenario</code>, to pick one.</p>
+    }
+    @if (Model.Switches.Count > 0)
+    {
+      <table class="lines">
+        <thead><tr><th>Fault</th><th>Now</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var live in Model.Switches)
+        {
+          <tr>
+            <td>@live.Label</td><td>@(live.On ? "On" : "Off")</td>
+            <td class="actions">
+              <form method="post" action="/developer-tools/faults/@live.Id">
+                <input type="hidden" name="on" value="@((!live.On).ToString().ToLowerInvariant())">
+                <button class="button @(live.On ? "primary" : null)" type="submit">@(live.On ? "Switch off" : "Switch on")</button>
+              </form>
+            </td>
+          </tr>
+        }
+        </tbody>
+      </table>
+    }
+  </section>
+  @if (Model.OffersTheSlowView)
+  {
+    <section class="card">
+      <h2>Slow view</h2>
+      <p class="muted">Slows down by 10 seconds how the orders module handles the payment answers of your own orders, so your order page and <code>GET /customers/{customerId}/orders/{orderId}</code> fall behind the payments module. Answers of other customers wait behind yours in the same queue.</p>
+      @if (Model.LoggedIn)
+      {
+        <form method="post" action="/developer-tools/slow-view">
+          <input type="hidden" name="on" value="@((!Model.SlowViewOn).ToString().ToLowerInvariant())">
+          <button class="button @(Model.SlowViewOn ? "primary" : null)" type="submit">@(Model.SlowViewOn ? "Switch off: Slow down my order statuses" : "Switch on: Slow down my order statuses")</button>
+        </form>
+      }
+      else
+      {
+        <p><a href="/shop/login">Log in</a> to slow down your order statuses.</p>
+      }
+    </section>
+  }
+  @if (Model.OffersTwoConsumersPerQueue)
+  {
+    <section class="card">
+      <h2>Two consumers per queue</h2>
+      <p class="muted">Gives every queue two consumers instead of one, so messages of one queue are handled at the same time. It changes no customer's messages, only how the broker delivers them.</p>
+      <form method="post" action="/developer-tools/two-consumers-per-queue">
+        <input type="hidden" name="on" value="@((!Model.TwoConsumersPerQueueOn).ToString().ToLowerInvariant())">
+        <button class="button @(Model.TwoConsumersPerQueueOn ? "primary" : null)" type="submit">@(Model.TwoConsumersPerQueueOn ? "Switch off: Two consumers per queue" : "Switch on: Two consumers per queue")</button>
+      </form>
+    </section>
+  }
+</main>

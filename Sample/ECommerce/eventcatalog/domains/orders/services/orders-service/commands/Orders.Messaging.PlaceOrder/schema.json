@@ -1,0 +1,70 @@
+{
+  "type": "object",
+  "required": [
+    "orderId",
+    "cartId",
+    "customerId",
+    "productItems",
+    "totalPrice",
+    "now"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-3>"
+    },
+    "cartId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-4>"
+    },
+    "customerId": {
+      "type": "string",
+      "format": "uuid",
+      "x-parser-schema-id": "<anonymous-schema-5>"
+    },
+    "productItems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "productId",
+          "quantity",
+          "unitPrice"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid",
+            "x-parser-schema-id": "<anonymous-schema-8>"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "x-parser-schema-id": "<anonymous-schema-9>"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double",
+            "x-parser-schema-id": "<anonymous-schema-10>"
+          }
+        },
+        "x-parser-schema-id": "<anonymous-schema-7>"
+      },
+      "x-parser-schema-id": "<anonymous-schema-6>"
+    },
+    "totalPrice": {
+      "type": "number",
+      "format": "double",
+      "x-parser-schema-id": "<anonymous-schema-11>"
+    },
+    "now": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-12>"
+    }
+  },
+  "x-parser-schema-id": "orders.Messaging.PlaceOrder"
+}

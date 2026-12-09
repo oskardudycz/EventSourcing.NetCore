@@ -1,4 +1,5 @@
 using Core.Events;
+using Core.Marten.Subscriptions;
 using Core.Messaging;
 using Core.Testing.Fixtures;
 using JasperFx.Events.Daemon;
@@ -97,6 +98,12 @@ public class MartenEventPublisherTests(PostgresContainerFixture postgres): Store
 
         attempts.ShouldBe(5);
         Messages.ShouldReceiveSingleMessage(new ProductAdded("cart-1", "product-1"));
+        var failedState = Measurements.Of("eventdriven.subscription.failed")
+            .Where(measurement => Equals(measurement.Tags["eventdriven.subscription.name"], nameof(MartenEventPublisher)))
+            .Select(measurement => measurement.Value)
+            .ToList();
+        failedState.ShouldContain(1);
+        failedState.ShouldContain(-1);
     }
 
     [Fact]
@@ -117,6 +124,10 @@ public class MartenEventPublisherTests(PostgresContainerFixture postgres): Store
         attempts.ShouldBe(3);
         Messages.ShouldReceiveSingleMessage(new CartConfirmed("cart-1"));
         await ShouldBeDeadLettered(streamId, typeof(UnreadableMessageException));
+        Measurements.Of("messaging.dead_lettered")
+            .ShouldContain(measurement =>
+                Equals(measurement.Tags["messaging.destination.name"], nameof(MartenEventPublisher))
+                && Equals(measurement.Tags["message.type"], "product_added"));
     }
 
     [Fact]

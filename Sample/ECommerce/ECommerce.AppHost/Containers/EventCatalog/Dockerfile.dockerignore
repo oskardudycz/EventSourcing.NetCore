@@ -1,0 +1,7 @@
+node_modules
+dist
+.astro
+.eventcatalog-core
+.eventcatalog-cache
+test-results
+playwright-report

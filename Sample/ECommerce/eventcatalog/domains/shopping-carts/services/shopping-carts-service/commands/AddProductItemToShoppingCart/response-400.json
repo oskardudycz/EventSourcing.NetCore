@@ -2,29 +2,36 @@
   "type": "object",
   "properties": {
     "type": {
-      "type": "string",
-      "format": "uri"
+      "type": [
+        "null",
+        "string"
+      ]
     },
     "title": {
-      "type": "string"
+      "type": [
+        "null",
+        "string"
+      ]
     },
     "status": {
-      "type": "integer",
+      "type": [
+        "null",
+        "integer"
+      ],
       "format": "int32"
     },
     "detail": {
-      "type": "string"
+      "type": [
+        "null",
+        "string"
+      ]
     },
     "instance": {
-      "type": "string",
-      "format": "uri"
-    },
-    "properties": {
-      "type": "object",
-      "additionalProperties": {},
-      "title": "Map"
+      "type": [
+        "null",
+        "string"
+      ]
     }
   },
-  "title": "ProblemDetail",
   "isSchema": true
 }

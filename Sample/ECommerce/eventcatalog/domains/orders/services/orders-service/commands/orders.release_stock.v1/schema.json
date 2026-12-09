@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "required": [
+    "shipmentId",
+    "now"
+  ],
+  "properties": {
+    "shipmentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-73>"
+    },
+    "now": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-74>"
+    }
+  },
+  "x-parser-schema-id": "orders.Messaging.ReleaseStock"
+}
