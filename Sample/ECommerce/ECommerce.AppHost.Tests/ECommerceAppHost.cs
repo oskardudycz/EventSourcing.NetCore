@@ -78,11 +78,12 @@ public abstract class ECommerceAppHost: IAsyncLifetime
     }
 
     private AppHostApi Api(string resource) =>
-        new(() => Task.FromResult(App.GetEndpoint(resource, "http")), otlp);
+        new(() => Task.FromResult(App.GetEndpoint(resource, "http")), otlp, new ShopCatchUp(() => App, bus));
 }
 
-public sealed class AppHostApi(Func<Task<Uri>> host, OtlpReceiver otlp)
-    : ApiSpecification(host, spec => spec.Telemetry(otlp));
+public sealed class AppHostApi(Func<Task<Uri>> host, OtlpReceiver otlp, ShopCatchUp shop)
+    : ApiSpecification(host, () => new SocketsHttpHandler { AllowAutoRedirect = false },
+        spec => spec.Telemetry(otlp).CatchUp(shop.Idle));
 
 public sealed class AppHostOnKafka(): ECommerceAppHost("kafka", devTools: true);
 
