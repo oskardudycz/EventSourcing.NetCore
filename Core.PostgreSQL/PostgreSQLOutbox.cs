@@ -45,8 +45,12 @@ public class PostgreSQLOutbox(
             .ConfigureAwait(false);
 
         await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        var published = new List<Guid>();
         foreach (var (row, message) in toPublish.Where(each => committed.Contains(each.Row.MessageId)))
-            await publisher.PublishCommitted(row, message, connection, ct).ConfigureAwait(false);
+            if (await publisher.PublishCommitted(row, message, connection, ct).ConfigureAwait(false))
+                published.Add(row.MessageId);
+
+        await table.Delete(connection, null, published, ct).ConfigureAwait(false);
     }
 
     private IReadOnlyList<OutboxMessage> TakeForStoring()

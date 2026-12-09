@@ -95,7 +95,6 @@ public class OutboxPublisher(
             return false;
         }
 
-        await table.Delete(connection, transaction, row.MessageId, ct).ConfigureAwait(false);
         return true;
     }
 }
