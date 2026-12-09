@@ -21,15 +21,15 @@ public class OffsetBasedConsumer(
     ILogger<OffsetBasedConsumer> logger
 ): BackgroundService
 {
-    private const int FailedAfterAttempts = 3;
+    private const int FailedAfterAttempts = RetryPolicy.DefaultAttempts;
 
     private readonly IReadOnlyList<ProcessorLoop> processorLoops =
         registered.Select(processor => new ProcessorLoop(processor, new CatchUpSignal(clock))).ToList();
 
     public async Task CaughtUp(CancellationToken ct)
     {
-        var lastCommitted = await processors.LastCommitted(dataSource, ct).ConfigureAwait(false);
-        var stuckBehindAWriter = await processors.HasWritersInProgress(dataSource, ct).ConfigureAwait(false);
+        var lastCommitted = await processors.LastCommitted(ct).ConfigureAwait(false);
+        var stuckBehindAWriter = await processors.HasWritersInProgress(ct).ConfigureAwait(false);
 
         await Task.WhenAll(processorLoops.Select(loop => loop.Signal.CaughtUp(
             () => stuckBehindAWriter || loop.Position is not { } position || position.CompareTo(lastCommitted) >= 0,
@@ -55,21 +55,26 @@ public class OffsetBasedConsumer(
             try
             {
                 var checkpoint = owned
-                    ? await processors.Heartbeat(dataSource, processor.Name, options.InstanceId, ct).ConfigureAwait(false)
-                    : await processors.Claim(dataSource, processor.Name, options.InstanceId, processor.Start,
-                        options.LockTimeout, ct).ConfigureAwait(false);
+                    ? await processors.Heartbeat(processor.Name, ct).ConfigureAwait(false)
+                    : await processors.Claim(processor.Name, processor.Start, options.LockTimeout, ct)
+                        .ConfigureAwait(false);
                 owned = checkpoint != null;
 
-                var batch = checkpoint is { } stored
-                    ? await processors.Poll(dataSource, stored, options.BatchSize, ct).ConfigureAwait(false)
-                    : [];
+                if (checkpoint is not { } stored)
+                {
+                    loop.Position = null;
+                    idle = true;
+                }
+                else
+                {
+                    var batch = await processors.Poll(stored, options.BatchSize, ct).ConfigureAwait(false);
+                    if (batch.Count > 0)
+                        await Process(processor, signal, handledTypeNames, retry, stored, batch, ct)
+                            .ConfigureAwait(false);
 
-                if (batch.Count > 0)
-                    await Process(processor, signal, handledTypeNames, retry, checkpoint!.Value, batch, ct)
-                        .ConfigureAwait(false);
-
-                loop.Position = owned ? batch.Count > 0 ? batch[^1].Checkpoint : checkpoint : null;
-                idle = batch.Count < options.BatchSize;
+                    loop.Position = batch.Count > 0 ? batch[^1].Checkpoint : stored;
+                    idle = batch.Count < options.BatchSize;
+                }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -93,8 +98,7 @@ public class OffsetBasedConsumer(
         }
 
         if (owned)
-            await processors.Release(dataSource, processor.Name, options.InstanceId, CancellationToken.None)
-                .ConfigureAwait(false);
+            await processors.Release(processor.Name, CancellationToken.None).ConfigureAwait(false);
     }
 
     private async Task Process(
@@ -122,8 +126,7 @@ public class OffsetBasedConsumer(
 
         await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await processors.Store(connection, transaction, processor.Name, options.InstanceId, stored, last, ct)
-            .ConfigureAwait(false);
+        await processors.Store(connection, transaction, processor.Name, stored, last, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
     }
 
@@ -153,7 +156,7 @@ public class OffsetBasedConsumer(
                 return new ValueTask(HandleInTransaction(processor, stored, message, token));
             }, ct).ConfigureAwait(false);
         }
-        catch (Exception failure) when (FailsForGood(failure))
+        catch (Exception failure) when (options.RetryPolicy.For(failure).DeadLetters)
         {
             DeadLetterCount.Add(message.Message.MessageType, processor.Name);
             logger.LogError(
@@ -161,15 +164,15 @@ public class OffsetBasedConsumer(
                 "Processor '{Processor}' dead-lettered the message at {Position} after {Attempts} attempts; it goes on with the next one",
                 processor.Name,
                 message.Checkpoint.GlobalPosition,
-                FailedAfterAttempts
+                attempts
             );
 
             await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
             await using var transaction = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
             await processors.DeadLetter(connection, transaction, message.Checkpoint.GlobalPosition, processor.Name,
                 failure.Message, ct).ConfigureAwait(false);
-            await processors.Store(connection, transaction, processor.Name, options.InstanceId, stored,
-                message.Checkpoint, ct).ConfigureAwait(false);
+            await processors.Store(connection, transaction, processor.Name, stored, message.Checkpoint, ct)
+                .ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
         }
         finally
@@ -205,8 +208,8 @@ public class OffsetBasedConsumer(
                 )
             ).ConfigureAwait(false);
 
-            await processors.Store(connection, transaction, processor.Name, options.InstanceId, stored,
-                message.Checkpoint, ct).ConfigureAwait(false);
+            await processors.Store(connection, transaction, processor.Name, stored, message.Checkpoint, ct)
+                .ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
         }
         finally
@@ -222,7 +225,7 @@ public class OffsetBasedConsumer(
                 ShouldHandle = args => ValueTask.FromResult(
                     args.Outcome.Exception is { } failure and not CheckpointMovedException
                     && !args.Context.CancellationToken.IsCancellationRequested
-                    && !(args.AttemptNumber + 1 >= FailedAfterAttempts && FailsForGood(failure))
+                    && !DeadLettersAfter(failure, args.AttemptNumber + 1)
                 ),
                 MaxRetryAttempts = int.MaxValue,
                 BackoffType = DelayBackoffType.Exponential,
@@ -231,12 +234,6 @@ public class OffsetBasedConsumer(
                 UseJitter = true,
                 OnRetry = args =>
                 {
-                    logger.LogError(
-                        args.Outcome.Exception,
-                        "Processor '{Processor}' failed; it continues from its checkpoint in {Delay} ms",
-                        processor,
-                        (long)args.RetryDelay.TotalMilliseconds
-                    );
                     if (args.AttemptNumber + 1 == FailedAfterAttempts)
                         logger.LogError(
                             args.Outcome.Exception,
@@ -244,10 +241,20 @@ public class OffsetBasedConsumer(
                             processor,
                             FailedAfterAttempts
                         );
+                    else
+                        logger.LogError(
+                            args.Outcome.Exception,
+                            "Processor '{Processor}' failed; it continues from its checkpoint in {Delay} ms",
+                            processor,
+                            (long)args.RetryDelay.TotalMilliseconds
+                        );
                     return default;
                 }
             })
             .Build();
+
+    private bool DeadLettersAfter(Exception failure, int attempts) =>
+        options.RetryPolicy.For(failure) is { DeadLetters: true } rule && attempts >= rule.Attempts;
 
     private sealed class ProcessorLoop(OutboxProcessor processor, CatchUpSignal signal)
     {
@@ -256,14 +263,5 @@ public class OffsetBasedConsumer(
         public CatchUpSignal Signal { get; } = signal;
 
         public Checkpoint? Position { get; set; }
-    }
-
-    private static bool FailsForGood(Exception failure)
-    {
-        for (var current = failure; current != null; current = current.InnerException)
-            if (current is UnreadableMessageException or PostgresException { IsTransient: false })
-                return true;
-
-        return false;
     }
 }

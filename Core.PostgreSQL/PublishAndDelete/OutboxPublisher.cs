@@ -11,12 +11,13 @@ public class OutboxPublisher(
     MessageSerializer serializer,
     OutboxTable table,
     PublishAndDeleteOutboxOptions options,
+    TimeProvider clock,
     ILogger<OutboxPublisher> logger
 )
 {
     public const string DeadLetterProcessor = "publish";
 
-    private ResiliencePipeline Retry => field ??= new ResiliencePipelineBuilder()
+    private ResiliencePipeline Retry => field ??= new ResiliencePipelineBuilder { TimeProvider = clock }
         .AddRetry(new RetryStrategyOptions
         {
             ShouldHandle = args => ValueTask.FromResult(
@@ -29,9 +30,25 @@ public class OutboxPublisher(
         })
         .Build();
 
-    public async Task<bool> Publish(
-        OutboxMessage message,
-        object? deserialized,
+    public Task<bool> PublishCommitted(
+        OutboxMessage row,
+        object message,
+        NpgsqlConnection connection,
+        CancellationToken ct
+    ) =>
+        Publish(row, () => message, connection, null, ct);
+
+    public Task<bool> PublishLeftover(
+        OutboxMessage row,
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        CancellationToken ct
+    ) =>
+        Publish(row, () => row.Read(serializer), connection, transaction, ct);
+
+    private async Task<bool> Publish(
+        OutboxMessage row,
+        Func<object> read,
         NpgsqlConnection connection,
         NpgsqlTransaction? transaction,
         CancellationToken ct
@@ -43,11 +60,11 @@ public class OutboxPublisher(
             await Retry.ExecuteAsync(async token =>
             {
                 attempts++;
-                var toPublish = deserialized ?? message.Read(serializer);
+                var message = read();
                 await MessageContext.Handle(
-                    $"publish {toPublish.GetType().Name}",
-                    message.ToMetadata(),
-                    () => bus.Publish([toPublish], token)
+                    $"publish {message.GetType().Name}",
+                    row.ToMetadata(),
+                    () => bus.Publish([message], token)
                 ).ConfigureAwait(false);
             }, ct).ConfigureAwait(false);
         }
@@ -58,27 +75,27 @@ public class OutboxPublisher(
                 logger.LogError(
                     failure,
                     "Outbox dead-lettered message {MessageId} of type {MessageType} after {Attempts} attempts",
-                    message.MessageId,
-                    message.MessageType,
+                    row.MessageId,
+                    row.MessageType,
                     attempts
                 );
-                await table.DeadLetter(connection, transaction, message.MessageId, DeadLetterProcessor,
+                await table.DeadLetter(connection, transaction, row.MessageId, DeadLetterProcessor,
                     failure.Message, ct).ConfigureAwait(false);
-                DeadLetterCount.Add(message.MessageType, DeadLetterProcessor);
+                DeadLetterCount.Add(row.MessageType, DeadLetterProcessor);
             }
             else
                 logger.LogError(
                     failure,
                     "Outbox failed to publish message {MessageId} of type {MessageType} after {Attempts} attempts; it stays for the sweep",
-                    message.MessageId,
-                    message.MessageType,
+                    row.MessageId,
+                    row.MessageType,
                     attempts
                 );
 
             return false;
         }
 
-        await table.Delete(connection, transaction, message.MessageId, ct).ConfigureAwait(false);
+        await table.Delete(connection, transaction, row.MessageId, ct).ConfigureAwait(false);
         return true;
     }
 }

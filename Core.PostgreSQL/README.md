@@ -112,10 +112,10 @@ A sequence gives positions in the order transactions take them, not the order th
 select stream_id, message_id, message_type, message_data::text, message_metadata::text,
        transaction_id, global_position, created
 from messages
-where (transaction_id, global_position) > ($1, $2)
+where (transaction_id, global_position) > (@after_transaction_id, @after_global_position)
   and transaction_id < pg_snapshot_xmin(pg_current_snapshot())
 order by transaction_id, global_position
-limit $3
+limit @batch_size
 ```
 
 [Ordering in the Postgres outbox](https://event-driven.io/en/ordering_in_postgres_outbox/) explains why this works and what it costs: one long transaction holds back all readers until it ends.
@@ -128,7 +128,7 @@ Only one instance runs a processor at a time. An instance claims the processor r
 
 ### Failures
 
-A failing handler is retried with Polly, with exponential back-off from `RetryInterval`. After three attempts, a message that cannot be read, or that fails with a permanent PostgreSQL error, goes to `dead_letters`, and the processor goes on with the next one. Any other error marks the processor as failed and it keeps retrying the same message, because skipping it would break the order.
+A failing handler is retried with Polly, with exponential back-off from `RetryInterval`. Both styles decide what goes to `dead_letters` with the same `RetryPolicy`. For processors, the default sends a message that cannot be read, or that fails with a permanent PostgreSQL error, to `dead_letters` after three attempts, and the processor goes on with the next one. Any other error marks the processor as failed and it keeps retrying the same message, because skipping it would break the order. To change the rules, set `OffsetBasedOutboxOptions.RetryPolicy`.
 
 ### Starting at the end and resetting
 
@@ -212,7 +212,7 @@ await outbox.SaveChangesAndPublish(ct);
 
 Call `SaveChangesAndPublish`, not `DbContext.SaveChanges`: plain `SaveChanges` stores no messages. If the app has already started a transaction, the outbox uses it and leaves the commit to the app.
 
-`MartenOutbox` does the same for a Marten session. Register it with `AddMartenOutbox()`. From [MartenOutboxTests](../Core.Marten.Tests/MartenOutboxTests.cs):
+`MartenOutbox` does the same for a Marten session. It uses the same table: each published message is queued in the session as an insert, so `SaveChangesAsync` commits it with the document changes in one transaction. Register it with `AddMartenOutbox()`. From [MartenOutboxTests](../Core.Marten.Tests/MartenOutboxTests.cs):
 
 ```csharp
 var outbox = scope.ServiceProvider.GetRequiredService<MartenOutbox>();

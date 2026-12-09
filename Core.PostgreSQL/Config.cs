@@ -50,7 +50,12 @@ public static class Config
         return services
             .AddOutboxTable(options.Schema, options.CreateSchema, withProcessors: true)
             .AddSingleton(options)
-            .AddSingleton(sp => new ProcessorsTable(options.Schema, sp.GetRequiredService<TimeProvider>()))
+            .AddSingleton(sp => new ProcessorsTable(
+                options.Schema,
+                sp.GetRequiredService<NpgsqlDataSource>(),
+                options.InstanceId,
+                sp.GetRequiredService<TimeProvider>()
+            ))
             .AddSingleton<OutboxProcessors>()
             .AddSingleton<OffsetBasedConsumer>()
             .AddHostedService(sp => sp.GetRequiredService<OffsetBasedConsumer>())
