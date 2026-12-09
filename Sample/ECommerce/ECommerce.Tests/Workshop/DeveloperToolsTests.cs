@@ -197,7 +197,6 @@ public abstract class DeveloperToolsTests(ECommerceApps apps): IAsyncLifetime
                 .Then([ExpectResponse(SeeOther, RedirectsTo("/shop/login"))], Ct);
     }
 
-    [Trait("Category", "SkipCI")]
     public class InOrderingOnKafka(ECommerceApps apps): DeveloperToolsTests(apps)
     {
         private TestStep TheScenarioRuns() => TheWorkshopRuns(Shop, "ordering");
