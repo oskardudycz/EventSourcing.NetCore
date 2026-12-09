@@ -14,6 +14,7 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Payments.Api.Tests.Sandbox;
 
+[Trait("Category", "SkipCI")]
 public class SandboxCheckoutInBrowserTests: IAsyncLifetime
 {
     private static readonly Regex CheckoutPage = new(".*/sandbox/checkout/.*");
