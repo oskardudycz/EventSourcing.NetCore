@@ -185,7 +185,7 @@ public abstract class BrokerMessageBusTests: MessageBusTests
     }
 
     [Fact]
-    public async Task ADateTimeOffsetKeepsItsOffset()
+    public async Task ADateTimeOffsetArrivesAsTheSameInstantInUtc()
     {
         var ownOrders = $"own-orders-{Id}";
         var referenceId = Guid.NewGuid();
@@ -205,7 +205,7 @@ public abstract class BrokerMessageBusTests: MessageBusTests
 
         var received = Messages.Published.ShouldHaveSingleItem().ShouldBeOfType<PaymentAuthorized>();
         received.AuthorizedAt.ShouldBe(authorizedAt);
-        received.AuthorizedAt.Offset.ShouldBe(TimeSpan.FromHours(2));
+        received.AuthorizedAt.Offset.ShouldBe(TimeSpan.Zero);
     }
 
     [Fact]

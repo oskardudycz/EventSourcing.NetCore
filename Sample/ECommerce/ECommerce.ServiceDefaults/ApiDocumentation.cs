@@ -27,6 +27,8 @@ public static class ApiDocumentation
                 options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
                 options.SerializerOptions.Converters.Add(new UtcInstantJsonConverter());
             })
+            .Configure<Microsoft.AspNetCore.Mvc.JsonOptions>(options =>
+                options.JsonSerializerOptions.Converters.Add(new UtcInstantJsonConverter()))
             .AddOpenApi(documentName, options =>
             {
                 options.ShouldInclude = description => description.GroupName == documentName;
