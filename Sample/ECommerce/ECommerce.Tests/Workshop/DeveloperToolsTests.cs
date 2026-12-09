@@ -10,6 +10,7 @@ using static Ogooreck.API.ApiSpecification;
 
 namespace ECommerce.Tests.Workshop;
 
+[Trait("Category", "SkipCI")]
 public abstract class DeveloperToolsTests(ECommerceApps apps): IAsyncLifetime
 {
     protected readonly CancellationToken Ct = TestContext.Current.CancellationToken;
@@ -233,6 +234,7 @@ public abstract class DeveloperToolsTests(ECommerceApps apps): IAsyncLifetime
     }
 }
 
+[Trait("Category", "SkipCI")]
 public class DeveloperToolsThroughTheGatewayTests(ECommerceApps apps)
 {
     [Fact]

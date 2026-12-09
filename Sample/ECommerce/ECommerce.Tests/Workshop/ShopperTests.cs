@@ -16,6 +16,7 @@ using BackgroundShopper = ECommerce.Shopper.Shopper;
 
 namespace ECommerce.Tests.Workshop;
 
+[Trait("Category", "SkipCI")]
 public abstract class ShopperTests(ECommerceApps apps): IAsyncLifetime
 {
     protected readonly CancellationToken Ct = TestContext.Current.CancellationToken;

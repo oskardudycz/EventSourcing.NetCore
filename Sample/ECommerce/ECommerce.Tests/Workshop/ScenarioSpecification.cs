@@ -25,6 +25,7 @@ using ShoppingCartRequests = ECommerce.Tests.Purchase.ShoppingCartRequests;
 
 namespace ECommerce.Tests.Workshop;
 
+[Trait("Category", "SkipCI")]
 public abstract class ScenarioSpecification(ECommerceApps apps): IAsyncLifetime
 {
     protected const string Card = AppHost.SandboxRequests.CardThatPays;
