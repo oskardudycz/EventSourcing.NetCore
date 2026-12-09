@@ -29,7 +29,7 @@ public abstract class DashboardsOnAppHostTests(ECommerceAppHost appHost)
                 CheckOut(customerId, WeakETag(1)),
                 PayNow(customerId, orderId, paymentId),
                 PaysOnTheSandboxCheckout(customerId, orderId, paymentId),
-                Eventually(WarehouseSendsThePackageOnTheSandboxPage(shipmentId)))
+                WarehouseSendsThePackageOnTheSandboxPage(shipmentId))
             .When(Eventually(GetOrderStatus(customerId, orderId)))
             .Then([ExpectResponse(OK, Body(new { progress = "Completed" }))], ct);
 
