@@ -16,6 +16,8 @@
         <PackageReference Include="Ogooreck.Marten" />
         <PackageReference Include="Ogooreck.RabbitMQ" />
         <PackageReference Include="Microsoft.Playwright" />
+        <PackageReference Include="ModelContextProtocol.Core" />
+        <PackageReference Include="Tomlyn" />
         <PackageReference Include="GitHubActionsTestLogger">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; compile; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -26,6 +28,13 @@
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\ECommerce.WorkshopKit.Tests\AgentConfigs.cs" Link="Workshop\Mcp\AgentConfigs.cs" />
+        <Compile Include="..\ECommerce.WorkshopKit.Tests\DockerCompose.cs" Link="Workshop\Mcp\DockerCompose.cs" />
+        <Compile Include="..\ECommerce.WorkshopKit.Tests\KitFolder.cs" Link="Workshop\Mcp\KitFolder.cs" />
+        <Compile Include="..\ECommerce.WorkshopKit.Tests\WorkshopPorts.cs" Link="Workshop\Mcp\WorkshopPorts.cs" />
     </ItemGroup>
 
     <ItemGroup>

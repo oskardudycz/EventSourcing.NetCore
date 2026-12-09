@@ -16,12 +16,12 @@ public sealed class ECommerceApps: IAsyncLifetime
     public ECommerceApps()
     {
         Gateway = new GatewayApi(this);
-        Grafana = new GrafanaApi(grafana);
+        Grafana = new GrafanaApi(() => grafana.Url);
     }
 
-    public ShopApps OnKafka { get; } = new("kafka", KafkaPlugin.Decorating<string, byte[]>());
+    public ShopApps OnKafka { get; } = new("kafka", shop => KafkaPlugin.Decorating<string, byte[]>().Read(shop.Observe));
 
-    public ShopApps OnRabbitMQ { get; } = new("rabbitmq", RabbitMQPlugin.Decorating());
+    public ShopApps OnRabbitMQ { get; } = new("rabbitmq", _ => RabbitMQPlugin.Decorating());
 
     public CartsApi Carts => OnKafka.Carts;
 

@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Text;
 using Core.Commands;
 using Core.Events;
+using Core.Kafka.Messaging;
 using Core.Marten.Subscriptions.Faults;
 using Core.Messaging;
 using Core.Messaging.Faults;
@@ -12,8 +14,10 @@ using Marten;
 using Marten.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Ogooreck.API;
+using Ogooreck.Kafka;
 using Ogooreck.Marten;
 using OpenTelemetry;
 using static Ogooreck.API.ApiSpecification;
@@ -25,10 +29,12 @@ public sealed class ShopApps
     private readonly ISpecificationPlugin broker;
     private readonly Dictionary<string, Func<CancellationToken, Task>> catchUps = [];
 
-    public ShopApps(string bus, ISpecificationPlugin broker)
+    public ShopApps(string bus, Func<ShopApps, ISpecificationPlugin> broker,
+        IReadOnlyDictionary<string, string?>? settings = null)
     {
         Bus = bus;
-        this.broker = broker;
+        Settings = settings ?? new Dictionary<string, string?>();
+        this.broker = broker(this);
         Time = new Time(this);
         Faults = new MessageFaults(Time.Clock);
         SubscriptionFaults = new SubscriptionFaults(Time.Clock);
@@ -44,6 +50,8 @@ public sealed class ShopApps
 
     public string Bus { get; }
 
+    public IReadOnlyDictionary<string, string?> Settings { get; }
+
     public Time Time { get; }
 
     public MessageFaults Faults { get; }
@@ -51,6 +59,10 @@ public sealed class ShopApps
     public SubscriptionFaults SubscriptionFaults { get; }
 
     public Recorded<Observed> Published { get; } = new();
+
+    public Recorded<KafkaMessage<string, byte[]>> ProducedToKafka =>
+        (broker as KafkaPlugin<string, byte[]>)?.Published
+        ?? throw new InvalidOperationException($"The shop on {Bus} does not produce to Kafka");
 
     public MessagesForCustomers Customers { get; } = new();
 
@@ -62,6 +74,20 @@ public sealed class ShopApps
 
     private bool IsAbout(object message) =>
         about is not { } text || message.ToString()!.Contains(text, StringComparison.Ordinal);
+
+    internal Observed Observe(KafkaMessage<string, byte[]> produced)
+    {
+        var headers = produced.Message.Headers;
+        string? Header(string name) =>
+            headers.TryGetLastBytes(name, out var value) ? Encoding.UTF8.GetString(value) : null;
+        var typeName = Header(KafkaMessageBus.TypeId)!;
+        var serializer = new[] { Carts.Services, Payments.Services, Shipments.Services, Orders.Services }
+            .Select(services => services.GetRequiredService<MessageSerializer>())
+            .First(serializer => serializer.IsKnown(typeName));
+
+        return new Observed(serializer.Read(typeName, produced.Message.Value), Activity.Current?.Id,
+            Header(KafkaMessageBus.MessageId), Header(MessageContext.CorrelationId), Header(MessageContext.CausationId));
+    }
 
     public CartsApi Carts { get; }
 
@@ -243,5 +269,11 @@ public class ShopAppFactory<TProgram>(ShopApps shop): TestWebApplicationFactory<
             .UseSetting("Messaging:Retry:InitialInterval", "00:00:00.100")
             .UseSetting("Messaging:Kafka:Consumer:fetch.wait.max.ms", "10")
             .ConfigureTestServices(services => services.AddSingleton(shop.Time.Clock));
+        if (shop.Settings.Count > 0)
+            builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?>(shop.Settings) { ["OTEL_SERVICE_NAME"] = ServiceName }));
     }
+
+    private static string ServiceName =>
+        typeof(TProgram).Assembly.GetName().Name!.Split('.')[0].ToLowerInvariant();
 }

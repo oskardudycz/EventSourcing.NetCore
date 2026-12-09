@@ -47,7 +47,7 @@ public class SubscriptionFaults(TimeProvider clock)
 
     public IReadOnlyList<string> SubscriptionsHandling(Type type) =>
         handled.Keys
-            .Where(subscription => type.IsAssignableTo(subscription.Type))
+            .Where(subscription => type.IsAssignableTo(subscription.Type) || subscription.Type.IsAssignableTo(type))
             .Select(subscription => subscription.Subscription)
             .Distinct()
             .Order()

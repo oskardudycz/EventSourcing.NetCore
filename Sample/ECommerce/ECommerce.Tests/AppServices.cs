@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +14,19 @@ public sealed class AppServices: ISpecificationPlugin
         registration?.AppServices ?? throw new InvalidOperationException("The app has not started yet");
 
     public HttpMessageHandler Handler() =>
-        ((TestServer)Services.GetRequiredService<IServer>()).CreateHandler();
+        new TraceContextHandler(((TestServer)Services.GetRequiredService<IServer>()).CreateHandler());
 
     public void Register(SpecificationPluginRegistration registration) => this.registration = registration;
+}
+
+public sealed class TraceContextHandler(HttpMessageHandler inner): DelegatingHandler(inner)
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        if (!request.Headers.Contains("traceparent"))
+            DistributedContextPropagator.Current.Inject(Activity.Current, request,
+                (carrier, name, value) => ((HttpRequestMessage)carrier!).Headers.TryAddWithoutValidation(name, value));
+
+        return base.SendAsync(request, ct);
+    }
 }
