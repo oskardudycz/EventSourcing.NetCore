@@ -22,6 +22,7 @@ Plan: `plan.md`. Spec: `spec.md`.
 32.9 was met by step 5. 33.6 is ported in step 11 and stays skipped until Grafana is set up (`plan.md`, "Not planned yet").
 
 - [ ] Step 11 follow-up: `CartPaymentAndShipmentCommandsRecordNoOrderMetrics` checks `ExpectMetric("eventdriven.command.handle", ...)` for `CheckOutShoppingCart`, `AuthorizePayment` and `ReserveStock`, as the JVM test does (33.5), once .NET records the `eventdriven.command.handle` metric; until then it checks the published messages and the handling spans as the closest check.
+- [ ] Step 11 follow-up: the KurrentDB subscription to `$all` retries a failing batch forever, so one event that always fails stops every later event. It gets a retry policy and dead letters in the same way as the Marten subscription (`MartenEventPublisherTests`: an event that keeps failing is dead-lettered after the third attempt and the next event is handled). Oskar: "note down in the follow up to have the retry policy for that and dead letter in a similar way as marten does."
 
 ## After the Ogooreck issues are fixed
 
