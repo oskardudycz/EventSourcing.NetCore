@@ -34,7 +34,7 @@ public class ProcessorsTable(string schema, NpgsqlDataSource dataSource, string 
         await using var command = dataSource.CreateCommand(
             $"""
              with claim as (
-                 select pg_try_advisory_xact_lock(hashtext(@processor)) as acquired
+                 select pg_try_advisory_xact_lock(hashtext(@lock_name)) as acquired
              )
              insert into {Processors}(processor_id, status, instance_id, last_transaction_id, last_global_position, last_updated)
              select @processor, 'running', @instance_id, @start_transaction_id, @start_global_position, @now
@@ -50,6 +50,7 @@ public class ProcessorsTable(string schema, NpgsqlDataSource dataSource, string 
              returning last_transaction_id, last_global_position
              """
         );
+        command.Parameters.Add(new("lock_name", $"{schema}.{processor}"));
         command.Parameters.Add(new("processor", processor));
         command.Parameters.Add(new("instance_id", instanceId));
         command.Parameters.Add(new("start_transaction_id", NpgsqlDbType.Xid8) { Value = startAt.TransactionId });
