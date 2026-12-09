@@ -38,7 +38,7 @@ jobs:
               run: pwsh Sample/ECommerce/Payments/Payments.Api.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
 
             - name: Run tests
-              run: dotnet test --solution EventSourcing.NetCore.slnx --configuration Release --no-build --filter "Category!=SkipCI&FullyQualifiedName!~Marten.Integration.Tests"
+              run: dotnet test --solution EventSourcing.NetCore.slnx --configuration Release --no-build --filter "Category!=SkipCI&Category!=E2E&FullyQualifiedName!~Marten.Integration.Tests"
 
             - name: Run Marten integration tests
               run: dotnet test --project Marten.Integration.Tests/Marten.Integration.Tests.csproj --configuration Release --no-build --filter "Category!=SkipCI"

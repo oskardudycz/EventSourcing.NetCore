@@ -47,7 +47,7 @@ public abstract class ECommerceAppHost: IAsyncLifetime
         Environment.SetEnvironmentVariable("ASPIRE_ALLOW_UNSECURED_TRANSPORT", "true");
         var ct = TestContext.Current.CancellationToken;
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.ECommerce_AppHost>(
-            [$"--Parameters:messaging-bus={bus}", "--UseVolumes=false"], ct);
+            [$"--Parameters:messaging-bus={bus}", "--UseVolumes=false", "--UseDevTools=false", $"--DatabaseName=ecommerce_{bus}"], ct);
 
         foreach (var project in builder.Resources.OfType<ProjectResource>().ToList())
             builder.CreateResourceBuilder<ProjectResource>(project.Name)

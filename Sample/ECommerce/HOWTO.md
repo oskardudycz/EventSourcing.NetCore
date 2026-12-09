@@ -25,7 +25,6 @@ This guide takes you through one purchase in the sample shop, step by step. Afte
 
 - The .NET 10 SDK.
 - Docker. Aspire starts PostgreSQL, Kafka, RabbitMQ, Grafana and the other tools in it. The tests start their servers in it too.
-- Node.js, only to build EventCatalog yourself (step 10) and to run its tests.
 - PowerShell (`pwsh`), only to install the browser for the browser tests (step 12).
 
 With Docker and no .NET SDK, you can run the shop from its Docker images (see [Start it with Docker only](#start-it-with-docker-only)). You can then follow steps 2 to 11.
@@ -38,9 +37,9 @@ Run all commands in this folder, `Sample/ECommerce`.
 dotnet run --project ECommerce.AppHost
 ```
 
-[Aspire](https://aspire.dev) starts everything the shop needs, and the console prints the address of the Aspire dashboard. The dashboard lists every resource with its state, its logs and its links. The first start pulls the images and builds EventCatalog, which takes a few minutes.
+[Aspire](https://aspire.dev) starts everything the shop needs, and the console prints the address of the Aspire dashboard. The dashboard lists every resource with its state, its logs and its links. The first start pulls the images, which takes a few minutes.
 
-Aspire runs the shop's four modules (shopping carts, orders, payments and shipments) as four applications, `carts`, `orders`, `payments` and `shipments`, with the `gateway` in front of them on port 8080. The gateway also serves a payment provider and a warehouse. Kafka carries the messages between the modules, and PostgreSQL keeps their events and the views of the events, with Marten. Next to them, Aspire starts Grafana LGTM, EventCatalog, the browser tools, the read-only MCP servers and the shopper, all described in [Start it with Docker only](#start-it-with-docker-only).
+Aspire runs the shop's four modules (shopping carts, orders, payments and shipments) as four applications, `carts`, `orders`, `payments` and `shipments`, with the `gateway` in front of them on port 8080. The gateway also serves a payment provider and a warehouse. Kafka carries the messages between the modules, and PostgreSQL keeps their events and the views of the events, with Marten. Next to them, Aspire starts Grafana LGTM, EventCatalog, the browser tools, the read-only MCP servers and the shopper, all described in [Start it with Docker only](#start-it-with-docker-only). Start with `-- --UseDevTools=false` to leave those out, as the AppHost tests do.
 
 One setting changes that. Set it on the command line, for example `dotnet run --project ECommerce.AppHost -- --Parameters:messaging-bus=rabbitmq`:
 
@@ -256,7 +255,7 @@ Each sandbox can also fail for one payment or one shipment. Below the packages, 
 
 ## 10. Browse the catalog in EventCatalog
 
-EventCatalog builds a website from the OpenAPI and AsyncAPI documents. Aspire and the Docker-only way build it and serve it on <http://localhost:3001>. To build and open it yourself, run:
+EventCatalog builds a website from the OpenAPI and AsyncAPI documents. Aspire and the Docker-only way serve the published image of it on <http://localhost:3001>. To build and open it yourself, run:
 
 ```shell
 dotnet run --project ECommerce.EventCatalog

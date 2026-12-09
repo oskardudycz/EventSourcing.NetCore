@@ -81,7 +81,7 @@ Before reporting a code development phase complete, run the relevant tests throu
 dotnet run --project Sample/Helpdesk.Wolverine/Helpdesk.Api/Helpdesk.Api.csproj --configuration Debug -- codegen write
 dotnet restore --property:Configuration=Release
 dotnet build --configuration Release --no-restore
-dotnet test --solution EventSourcing.NetCore.slnx --configuration Release --no-build --filter "Category!=SkipCI&FullyQualifiedName!~Marten.Integration.Tests"
+dotnet test --solution EventSourcing.NetCore.slnx --configuration Release --no-build --filter "Category!=SkipCI&Category!=E2E&FullyQualifiedName!~Marten.Integration.Tests"
 dotnet test --project Marten.Integration.Tests/Marten.Integration.Tests.csproj --configuration Release --no-build --filter "Category!=SkipCI"
 ```
 

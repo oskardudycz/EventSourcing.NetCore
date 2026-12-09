@@ -4,7 +4,7 @@
             "commandName": "Project",
             "launchBrowser": true,
             "applicationUrl": "http://localhost:5504",
-            "launchUrl": "http://localhost:5504/shop",
+            "launchUrl": "shop",
             "environmentVariables": {
                 "ASPNETCORE_ENVIRONMENT": "Development"
             }
