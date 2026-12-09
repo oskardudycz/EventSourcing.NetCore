@@ -291,7 +291,7 @@ public class BusinessLogicTests
     private readonly Guid shoppingCartId = Guid.CreateVersion7();
     private static readonly Guid ProductId = Guid.CreateVersion7();
     private static readonly Guid OtherProductId = Guid.CreateVersion7();
-    private static readonly int Quantity = Random.Shared.Next(1, 1000);
+    private static readonly int Quantity = Random.Shared.Next(2, 1000);
     private static readonly int OtherQuantity = Random.Shared.Next(1, 1000);
     private static readonly int Price = Random.Shared.Next(1, 1000);
     private static readonly int OtherPrice = Random.Shared.Next(1, 1000);
