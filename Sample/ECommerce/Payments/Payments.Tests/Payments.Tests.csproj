@@ -21,10 +21,14 @@
             <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
         </PackageReference>
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+        <PackageReference Include="Ogooreck" />
+        <PackageReference Include="Verify.XunitV3" />
     </ItemGroup>
 
 
     <ItemGroup>
+        <ProjectReference Include="..\..\..\..\Core.Testing\Core.Testing.csproj" />
         <ProjectReference Include="..\Payments\Payments.csproj" />
     </ItemGroup>
 

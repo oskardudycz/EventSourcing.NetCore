@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Shop.Pages;
 
 namespace Carts.Api.Shop;
 
@@ -8,31 +9,10 @@ public class ShopController: Controller
 {
     private static readonly TimeSpan LoginLifetime = TimeSpan.FromDays(30);
 
-    public const string CustomerCookie = "customer";
-
-    public record LoggedInCustomer(Guid CustomerId, string Name)
-    {
-        public static LoggedInCustomer? From(string? cookie)
-        {
-            if (cookie == null)
-                return null;
-
-            var value = cookie.Split(':', 2);
-
-            return value.Length == 2 && Guid.TryParse(value[0], out var customerId)
-                ? new LoggedInCustomer(customerId, value[1])
-                : null;
-        }
-
-        public string Cookie() => $"{CustomerId}:{Name}";
-    }
-
-    public record ShopHeader(Guid CustomerId, string Current);
-
     [HttpGet("")]
     public IActionResult Start()
     {
-        var customer = LoggedInCustomer.From(Request.Cookies[CustomerCookie]);
+        var customer = LoggedInCustomer.From(Request.Cookies[LoggedInCustomer.Cookie]);
         if (customer == null)
             return Redirect("/shop/login");
 
@@ -49,7 +29,7 @@ public class ShopController: Controller
             return Redirect("/shop/login");
 
         var customer = new LoggedInCustomer(Guid.NewGuid(), name.Trim());
-        Response.Cookies.Append(CustomerCookie, customer.Cookie(),
+        Response.Cookies.Append(LoggedInCustomer.Cookie, customer.CookieValue(),
             new CookieOptions { Path = "/", HttpOnly = true, MaxAge = LoginLifetime });
 
         return Redirect($"/shop/customers/{customer.CustomerId}/products");
@@ -59,10 +39,8 @@ public class ShopController: Controller
     public IActionResult LogOut()
     {
         TempData.Clear();
-        Response.Cookies.Delete(CustomerCookie, new CookieOptions { Path = "/" });
+        Response.Cookies.Delete(LoggedInCustomer.Cookie, new CookieOptions { Path = "/" });
 
         return Redirect("/shop/login");
     }
 }
-
-public record ShopLayout(string GrafanaUrl, string EventCatalogUrl);

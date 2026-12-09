@@ -1,0 +1,51 @@
+@model IReadOnlyList<SandboxPaymentsPage.PaymentRow>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payments · Sandbox</title>
+  <link rel="stylesheet" href="~/css/shop.css">
+</head>
+<body>
+<header class="topbar">
+  <span class="brand">Payment provider <span class="badge sandbox">Sandbox</span></span>
+</header>
+<main class="page">
+  <h1>Payments</h1>
+  <p class="muted">Every call the shop made to the payment provider, per payment. A fault you switch on makes that payment's calls fail: "Unreachable" fails all of them, "RefuseEverythingAfterAuthorizing" fails the capture, the cancel and the expiry, and "RefuseTheFirstCapture" fails the next capture only.</p>
+  @if (Model.Count == 0)
+  {
+    <section class="card empty">
+      <p>No payments yet. Check out and pay for an order in the shop.</p>
+    </section>
+  }
+  else
+  {
+    <section class="card">
+      <table class="lines">
+        <thead><tr><th>Payment</th><th>Calls</th><th>Faults</th></tr></thead>
+        <tbody>
+        @foreach (var payment in Model)
+        {
+          <tr>
+            <td>@payment.PaymentTail</td>
+            <td>@foreach (var call in payment.Calls) { <div>@call</div> }</td>
+            <td class="actions">
+              @foreach (var fault in payment.Faults)
+              {
+                <form method="post" action="/sandbox/payments/@payment.PaymentTail/faults/@fault.Fault">
+                  <input type="hidden" name="on" value="@(fault.On ? "false" : "true")">
+                  <button class="button@(fault.On ? " primary" : "")" type="submit">@(fault.On ? "Switch off: " : "Switch on: ")@fault.Fault</button>
+                </form>
+              }
+            </td>
+          </tr>
+        }
+        </tbody>
+      </table>
+    </section>
+  }
+</main>
+</body>
+</html>

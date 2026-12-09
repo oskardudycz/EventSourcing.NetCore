@@ -29,11 +29,10 @@ public class GroupCheckoutSagaTests
                 .RouteTarget(MessageRoutes.InNamespace(typeof(GroupCheckoutSaga).Namespace!), HotelManagement)
                 .RouteTarget(MessageRoutes.InNamespace(typeof(CheckOutGuest).Namespace!), HotelManagement))
             .AddSingleton(new MessageChannel(HotelManagement))
-            .AddSingleton(new MessageQueue(HotelManagement, HotelManagement, "#"))
-            .Subscribe<CheckOutGuest>(HotelManagement, Record)
-            .Subscribe<RecordGuestCheckoutsInitiation>(HotelManagement, Record)
-            .Subscribe<RecordGuestCheckoutCompletion>(HotelManagement, Record)
-            .Subscribe<RecordGuestCheckoutFailure>(HotelManagement, Record)
+            .AddMessageHandler<CheckOutGuest>(Record)
+            .AddMessageHandler<RecordGuestCheckoutsInitiation>(Record)
+            .AddMessageHandler<RecordGuestCheckoutCompletion>(Record)
+            .AddMessageHandler<RecordGuestCheckoutFailure>(Record)
             .AddSingleton<IMessageBus, InMemoryMessageBus>();
 
         saga = new GroupCheckoutSaga((ICommandBus)services.BuildServiceProvider().GetRequiredService<IMessageBus>());

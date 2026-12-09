@@ -1,0 +1,72 @@
+@model OrderPages.OrderStatusPage
+@{
+  var checking = !Model.Status.Progress.IsFinal();
+  var order = Model.Order;
+}
+<main class="page narrow" id="order"
+      hx-get="@(checking ? $"/shop/customers/{order.CustomerId}/orders/{order.OrderTail}" : null)"
+      hx-trigger="@(checking ? "every 1s" : null)"
+      hx-swap="@(checking ? "outerMorph" : null)"
+      hx-headers="@(checking ? Model.NewsHeaders : null)">
+  <div class="page-title">
+    <div>
+      <h1>Order status</h1>
+      <partial name="_Ids" model="(order.OrderNumber, order.CustomerId, order.OrderId, (string?)Model.Status.PaymentId)" />
+    </div>
+    <span class="badge large @Model.Status.Progress">@Model.Status.Progress.Label()</span>
+  </div>
+  <section class="card">
+    <table class="lines">
+      <thead>
+      <tr><th>Product</th><th class="number">Quantity</th><th class="number">Price</th></tr>
+      </thead>
+      <tbody>
+      @foreach (var item in Model.Status.ProductItems)
+      {
+        <tr>
+          <td>@(Model.ProductNames.TryGetValue(item.ProductId, out var name) ? name : item.ProductId.ToString())</td>
+          <td class="number">@item.Quantity</td>
+          <td class="number">@("$" + item.UnitPrice.ToString("N2", CultureInfo.InvariantCulture))</td>
+        </tr>
+      }
+      </tbody>
+    </table>
+    <div class="summary">
+      <span>Total</span>
+      <strong>@("$" + Model.Status.TotalPrice.ToString("N2", CultureInfo.InvariantCulture))</strong>
+    </div>
+  </section>
+  @if (Model.Status.Progress == Progress.OutOfStock)
+  {
+    <section class="card notice">
+      <p>The warehouse doesn't have all the products, so the shop can't send this order. Cancel it and order again without the missing products.</p>
+    </section>
+  }
+  @if (Model.Status.Carrier != null)
+  {
+    <section class="card">
+      <h2>Shipping</h2>
+      <p><span>@Model.Status.Carrier</span> · tracking number <code>@Model.Status.TrackingNumber</code></p>
+    </section>
+  }
+  <section class="actions">
+    @if (Model.CanPayNow)
+    {
+      <form method="post" action="/customers/@order.CustomerId/orders/@order.OrderTail/payments/@Model.PaymentTail/checkout-session">
+        <button class="button primary" type="submit">Pay now</button>
+      </form>
+    }
+    @if (Model.CanRetryPayment)
+    {
+      <form method="post" action="/shop/customers/@order.CustomerId/orders/@order.OrderTail/retry-payment">
+        <button class="button primary" type="submit">Retry payment</button>
+      </form>
+    }
+    @if (Model.CanCancel)
+    {
+      <form method="post" action="/shop/customers/@order.CustomerId/orders/@order.OrderTail/cancel">
+        <button class="button" type="submit">Cancel order</button>
+      </form>
+    }
+  </section>
+</main>

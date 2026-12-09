@@ -1,0 +1,118 @@
+@model SandboxWarehousePage.WarehouseModel
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Warehouse · Sandbox</title>
+  <link rel="stylesheet" href="~/css/shop.css">
+</head>
+<body>
+<header class="topbar">
+  <span class="brand">Warehouse <span class="badge sandbox">Sandbox</span></span>
+</header>
+<main class="page">
+  <h1>Stock</h1>
+  <p class="muted">A product out of stock makes the next reservation of it fail: the order shows "Out of stock", and the customer can only cancel it.</p>
+  <section class="card">
+    <table class="lines">
+      <thead><tr><th>Product</th><th>Stock</th><th></th></tr></thead>
+      <tbody>
+      @foreach (var product in Model.Products)
+      {
+        <tr>
+          <td>@product.Name</td>
+          <td><span class="badge @(product.InStock ? "Completed" : "PaymentFailed")">@(product.InStock ? "In stock" : "Out of stock")</span></td>
+          <td class="number">
+            <form method="post" action="/sandbox/warehouse/products/@product.ProductId/stock">
+              <input type="hidden" name="inStock" value="@(product.InStock ? "false" : "true")">
+              <button class="button" type="submit">@(product.InStock ? "Mark out of stock" : "Restock")</button>
+            </form>
+          </td>
+        </tr>
+      }
+      </tbody>
+    </table>
+  </section>
+
+  <h1>Packages</h1>
+  <p class="muted">The shop asks the warehouse to send a package once the customer paid. The customer is charged when you send it.</p>
+  @if (Model.Packages.Count == 0)
+  {
+    <section class="card empty">
+      <p>No packages yet. Pay for an order in the shop.</p>
+    </section>
+  }
+  else
+  {
+    <section class="card">
+      <table class="lines">
+        <thead><tr><th>Shipment</th><th>Products</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var pack in Model.Packages)
+        {
+          <tr>
+            <td title="@pack.ShipmentTail">@pack.Order</td>
+            <td>@pack.Products</td>
+            <td><span class="badge">@pack.Status</span></td>
+            <td class="number actions">
+              @if (pack.Status == Shipments.Sandbox.SandboxWarehouse.Status.Waiting)
+              {
+                <form method="post" action="/sandbox/warehouse/shipments/@pack.ShipmentTail/send">
+                  <button class="button primary" type="submit">Send</button>
+                </form>
+                <form method="post" action="/sandbox/warehouse/shipments/@pack.ShipmentTail/reject">
+                  <button class="button" type="submit">Reject</button>
+                </form>
+              }
+              @if (pack.Status == Shipments.Sandbox.SandboxWarehouse.Status.Sent)
+              {
+                <form method="post" action="/sandbox/warehouse/shipments/@pack.ShipmentTail/deliver">
+                  <button class="button" type="submit">Deliver</button>
+                </form>
+              }
+            </td>
+          </tr>
+        }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  <h1>Requests</h1>
+  <p class="muted">Every stock check and fulfillment request the shop sent, per shipment. A fault you switch on makes that shipment's requests fail: "StockCheckFails" fails its stock check, and "Unreachable" fails its fulfillment request.</p>
+  @if (Model.Shipments.Count == 0)
+  {
+    <section class="card empty">
+      <p>No requests yet. Check out an order in the shop.</p>
+    </section>
+  }
+  else
+  {
+    <section class="card">
+      <table class="lines">
+        <thead><tr><th>Shipment</th><th>Requests</th><th>Faults</th></tr></thead>
+        <tbody>
+        @foreach (var shipment in Model.Shipments)
+        {
+          <tr>
+            <td>@shipment.Order</td>
+            <td>@foreach (var request in shipment.Requests) { <div>@request</div> }</td>
+            <td class="actions">
+              @foreach (var fault in shipment.Faults)
+              {
+                <form method="post" action="/sandbox/warehouse/shipments/@shipment.ShipmentTail/faults/@fault.Fault">
+                  <input type="hidden" name="on" value="@(fault.On ? "false" : "true")">
+                  <button class="button@(fault.On ? " primary" : "")" type="submit">@(fault.On ? "Switch off: " : "Switch on: ")@fault.Fault</button>
+                </form>
+              }
+            </td>
+          </tr>
+        }
+        </tbody>
+      </table>
+    </section>
+  }
+</main>
+</body>
+</html>

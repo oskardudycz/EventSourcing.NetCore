@@ -1,2 +1,0 @@
-namespace Orders.Orders.RecordingOrderPayment;
-

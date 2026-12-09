@@ -3,6 +3,8 @@ using Orders.Messaging;
 using Payments.Messaging;
 using Shipments.Messaging;
 using static Ogooreck.API.ApiSpecification;
+using SandboxPaymentGateway = Payments.Sandbox.SandboxPaymentGateway;
+using SandboxWarehouse = Shipments.Sandbox.SandboxWarehouse;
 
 namespace ECommerce.Tests.Purchase;
 
@@ -25,6 +27,15 @@ public static class ShoppingCartRequests
 
 public static class OrderRequests
 {
+    public static TestStep GetOrders(Guid customerId) =>
+        Get($"/customers/{customerId}/orders");
+
+    public static TestStep OrdersPage(Guid customerId) =>
+        Get($"/shop/customers/{customerId}/orders");
+
+    public static TestStep OrderPage(Guid customerId, OrderId orderId) =>
+        Get($"/shop/customers/{customerId}/orders/{orderId.Tail}");
+
     public static TestStep GetOrderStatus(Guid customerId, OrderId orderId) =>
         Get($"/customers/{customerId}/orders/{orderId.Tail}");
 

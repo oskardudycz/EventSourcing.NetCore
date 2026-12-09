@@ -9,27 +9,25 @@ namespace Core.Kafka;
 
 public static class Config
 {
-    public static IServiceCollection AddKafkaMessageBus(this IServiceCollection services, IConfiguration configuration) =>
+    public static IServiceCollection AddKafkaMessageBus(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        Action<KafkaConsumerGroups>? listen = null
+    ) =>
         services.AddMessageTransport<KafkaMessageBus>("kafka", transport =>
         {
             var options = KafkaMessageBusOptions.From(configuration);
-            var subscribed = transport.Select(service => service.ImplementationInstance)
-                .OfType<MessageSubscription>()
-                .Select(subscription => subscription.Queue)
-                .ToHashSet();
-            var groups = transport.Select(service => service.ImplementationInstance)
-                .OfType<MessageQueue>()
-                .Where(queue => subscribed.Contains(queue.Name))
-                .ToList();
+            var groups = new KafkaConsumerGroups();
+            listen?.Invoke(groups);
 
             transport.TryAddSingleton(sp => new MessageTypeMapper(sp.GetServices<MessageMapping>()));
             transport.TryAddSingleton(sp => new MessageSerializer(sp.GetRequiredService<MessageTypeMapper>()));
             transport
                 .AddSingleton(options)
-                .AddSingleton(new KafkaConsumerGroups(groups))
+                .AddSingleton(groups)
                 .AddSingleton<IProducer<string, byte[]>>(_ =>
                     new ProducerBuilder<string, byte[]>(options.ProducerConfig()).Build());
-            foreach (var group in groups)
+            foreach (var group in groups.All)
                 transport.AddSingleton<IConsumer<string, byte[]>>(_ =>
                     new ConsumerBuilder<string, byte[]>(options.ConsumerConfig(group.Name)).Build());
             transport.AddHostedService(sp => sp.GetRequiredService<KafkaMessageBus>());

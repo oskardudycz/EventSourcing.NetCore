@@ -15,7 +15,7 @@ public class InMemoryMessageFaultsTests: MessageFaultsTests
 {
     private ApiSpecification<InMemoryMessageFaultsTests>? app;
 
-    protected override void AddBus(IServiceCollection services) =>
+    protected override void AddBus(IServiceCollection services, IReadOnlyList<Listener> listeners) =>
         services.AddSingleton<IMessageBus, InMemoryMessageBus>();
 
     protected override async Task<IMessageBus> Start(IServiceCollection services, MessageFaultsPlugin faults)

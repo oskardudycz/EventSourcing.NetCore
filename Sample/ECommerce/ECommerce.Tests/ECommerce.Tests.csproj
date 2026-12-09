@@ -11,6 +11,10 @@
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" />
         <PackageReference Include="Ogooreck" />
+        <PackageReference Include="Ogooreck.Kafka" />
+        <PackageReference Include="Ogooreck.Marten" />
+        <PackageReference Include="Ogooreck.RabbitMQ" />
+        <PackageReference Include="Microsoft.Playwright" />
         <PackageReference Include="GitHubActionsTestLogger">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; compile; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -26,6 +30,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\Core.Testing\Core.Testing.csproj" />
         <ProjectReference Include="..\Carts\Carts.Api\Carts.Api.csproj" Aliases="carts" />
+        <ProjectReference Include="..\ECommerce.Gateway\ECommerce.Gateway.csproj" Aliases="gateway" />
         <ProjectReference Include="..\Orders\Orders.Api\Orders.Api.csproj" Aliases="orders" />
         <ProjectReference Include="..\Payments\Payments.Api\Payments.Api.csproj" Aliases="payments" />
         <ProjectReference Include="..\Shipments\Shipments.Api\Shipments.Api.csproj" Aliases="shipments" />

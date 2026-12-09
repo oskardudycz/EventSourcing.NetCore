@@ -18,9 +18,9 @@ Samples are using CQRS architecture. They're sliced based on the business module
 - DDD using Aggregates,
 - microservices example,
 - stores events to Marten,
-- distributed processes coordinated by Saga ([Order Saga](./ECommerce/Orders/Orders/Orders/OrderSaga.cs)),
+- distributed processes coordinated by Saga ([Order Saga](./ECommerce/Orders/Orders/OrderSaga.cs)),
 - Kafka as a messaging platform to integrate microservices,
-- example of the case when some services are event-sourced ([Carts](./ECommerce/Carts), [Orders](./ECommerce/Orders), [Payments](./ECommerce/Payments)) and some are not ([Shipments](./ECommerce/Shipments) using EntityFramework as ORM)
+- every service is event-sourced and keeps its events in Marten ([Carts](./ECommerce/Carts), [Orders](./ECommerce/Orders), [Payments](./ECommerce/Payments), [Shipments](./ECommerce/Shipments))
 
 ## [Simple EventSourcing with KurrentDB](./KurrentDB/Simple)
 - typical Event Sourcing and CQRS flow,

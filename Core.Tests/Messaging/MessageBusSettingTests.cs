@@ -50,7 +50,7 @@ public class MessageBusSettingTests
     {
         var messages = new MessageCatcher();
         await using var provider = new ServiceCollection()
-            .Subscribe<OrderPlaced>(messages.Catch)
+            .AddMessageHandler<OrderPlaced>(messages.Catch)
             .AddMessageBus(Configuration("in-memory", routes: "none"))
             .BuildServiceProvider();
 
@@ -97,7 +97,7 @@ public class MessageBusSettingTests
     {
         var messages = new MessageCatcher();
         await using var provider = new ServiceCollection()
-            .Subscribe<OrderPlaced>(messages.Catch)
+            .AddMessageHandler<OrderPlaced>(messages.Catch)
             .AddMessageBus(Configuration("in-memory"))
             .BuildServiceProvider();
 
@@ -109,10 +109,10 @@ public class MessageBusSettingTests
     }
 
     [Fact]
-    public void SubscribingAHandlerToAMessageItDoesNotHandleFailsNamingBoth()
+    public void RegisteringAHandlerForAMessageItDoesNotHandleFailsNamingBoth()
     {
         var exception = Should.Throw<ArgumentException>(() =>
-            new ServiceCollection().Subscribe<OrderCanceled, CatchingHandler>());
+            new ServiceCollection().AddMessageHandler<OrderCanceled, CatchingHandler>());
 
         exception.Message.ShouldContain(typeof(CatchingHandler).FullName!);
         exception.Message.ShouldContain(typeof(OrderCanceled).FullName!);

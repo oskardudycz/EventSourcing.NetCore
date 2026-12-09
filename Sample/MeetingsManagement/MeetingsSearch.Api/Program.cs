@@ -1,6 +1,6 @@
-using Core.Messaging;
 using Core;
 using Core.Kafka;
+using Core.Messaging;
 using Core.OpenTelemetry;
 using Core.WebApi.Middlewares.ExceptionHandling;
 using Core.WebApi.Swagger;
@@ -19,7 +19,8 @@ builder.Services
     .AddCoreServices()
     .AddDefaultExceptionHandler()
     .AddMeetingsSearch(builder.Configuration)
-    .AddKafkaMessageBus(builder.Configuration)
+    .AddKafkaMessageBus(builder.Configuration, kafka => kafka
+        .ConsumerGroup("meetings_search-meetings-external", topic: "meetings-external"))
     .AddMessageBus(builder.Configuration)
     .AddOpenTelemetry("MeetingsSearch", OpenTelemetryOptions.Build(options =>
         options.WithTracing(t =>

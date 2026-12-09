@@ -1,0 +1,1 @@
+﻿{"shipmentId":"urn:ecommerce:shipment:00000000-0000-0000-0000-000000000001","referenceId":"urn:ecommerce:order:00000000-0000-0000-0000-000000000002","productItems":[{"productId":"00000000-0000-0000-0000-000000000003","quantity":2}],"availabilityCheckedAt":"2026-01-01T12:00:00+00:00"}

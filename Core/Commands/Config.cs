@@ -12,6 +12,6 @@ public static class Config
     {
         services.TryAddTransient<ICommandHandler<TCommand>>(sp => sp.GetRequiredService<TCommandHandler>());
 
-        return services.Subscribe<TCommand, TCommandHandler>();
+        return services.AddMessageHandler<TCommand, TCommandHandler>();
     }
 }

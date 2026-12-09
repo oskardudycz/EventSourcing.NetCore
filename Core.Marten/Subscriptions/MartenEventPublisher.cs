@@ -79,7 +79,7 @@ public class MartenEventPublisher(
         return NullChangeListener.Instance;
     }
 
-    private async Task Handle(IEvent @event, CancellationToken ct)
+    protected virtual async Task Handle(IEvent @event, CancellationToken ct)
     {
         var eventType = @event.Data.GetType();
         var metadata = new MessageMetadata(

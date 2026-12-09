@@ -1,7 +1,7 @@
-using Core.Messaging;
-using Core.Events;
 using Core.Commands;
+using Core.Events;
 using Core.Marten.Repository;
+using Core.Messaging;
 using Core.Queries;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
@@ -24,13 +24,14 @@ public static class Config
             .AddCommandHandler<CreateMeeting, HandleCreateMeeting>()
             .AddCommandHandler<ScheduleMeeting, HandleScheduleMeeting>()
             .AddQueryHandler<GetMeeting, MeetingView?, HandleGetMeeting>()
-            .AddSingleton(new MessageMapping().Register<MeetingCreated>(MeetingCreatedTypeName))
+            .AddSingleton(new MessageMapping().Register<Messaging.MeetingCreated>(MeetingCreatedTypeName))
             .AddSingleton(new MessageChannel(External))
             .AddSingleton(new MessageRoutes()
-                .RouteTarget<MeetingCreated>(_ => External)
-                .RouteKey<MeetingCreated>(meeting => meeting.MeetingId))
+                .RouteTarget<Messaging.MeetingCreated>(_ => External)
+                .RouteKey<Messaging.MeetingCreated>(meeting => meeting.MeetingId))
             .AddEventHandler<MeetingCreated>((sp, meeting, ct) =>
-                sp.GetRequiredService<IMessageBus>().Publish([meeting], ct));
+                sp.GetRequiredService<IMessageBus>().Publish(
+                    [new Messaging.MeetingCreated(meeting.MeetingId, meeting.Name, meeting.Created)], ct));
 
     public static void ConfigureMarten(StoreOptions options)
     {

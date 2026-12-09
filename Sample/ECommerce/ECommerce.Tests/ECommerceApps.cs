@@ -1,6 +1,7 @@
-using Ogooreck.API;
+using ECommerce.Tests.Shop;
+using Ogooreck.Kafka;
+using Ogooreck.RabbitMQ;
 using Xunit;
-using static Ogooreck.API.ApiSpecification;
 
 namespace ECommerce.Tests;
 
@@ -8,32 +9,42 @@ public sealed class ECommerceApps: IAsyncLifetime
 {
     private readonly TestPostgres postgres = new();
     private readonly TestKafka kafka = new();
+    private readonly TestRabbitMQ rabbitMQ = new();
 
-    public CartsApi Carts { get; } = new();
-    public PaymentsApi Payments { get; } = new();
-    public ShipmentsApi Shipments { get; } = new();
-    public OrdersApi Orders { get; } = new();
+    public ECommerceApps() => Gateway = new GatewayApi(this);
+
+    public ShopApps OnKafka { get; } = new("kafka", KafkaPlugin.Decorating<string, byte[]>());
+
+    public ShopApps OnRabbitMQ { get; } = new("rabbitmq", RabbitMQPlugin.Decorating());
+
+    public CartsApi Carts => OnKafka.Carts;
+
+    public PaymentsApi Payments => OnKafka.Payments;
+
+    public ShipmentsApi Shipments => OnKafka.Shipments;
+
+    public OrdersApi Orders => OnKafka.Orders;
+
+    public GatewayApi Gateway { get; }
 
     public async ValueTask InitializeAsync()
     {
+        var ct = TestContext.Current.CancellationToken;
         await postgres.InitializeAsync();
         await kafka.InitializeAsync();
-        await Start(Carts);
-        await Start(Payments);
-        await Start(Shipments);
-        await Start(Orders);
+        await rabbitMQ.InitializeAsync();
+        await OnKafka.Start(ct);
+        await OnRabbitMQ.Start(ct);
+        await Gateway.Given().When(Ogooreck.API.ApiSpecification.Action(_ => Task.CompletedTask)).Then([], ct);
     }
 
     public async ValueTask DisposeAsync()
     {
-        await Orders.DisposeAsync();
-        await Shipments.DisposeAsync();
-        await Payments.DisposeAsync();
-        await Carts.DisposeAsync();
+        await Gateway.DisposeAsync();
+        await OnRabbitMQ.DisposeAsync();
+        await OnKafka.DisposeAsync();
+        await rabbitMQ.DisposeAsync();
         await kafka.DisposeAsync();
         await postgres.DisposeAsync();
     }
-
-    private static Task Start<TProgram>(ApiSpecification<TProgram> app) where TProgram : class =>
-        app.Given().When(Action(_ => Task.CompletedTask)).Then([], TestContext.Current.CancellationToken);
 }

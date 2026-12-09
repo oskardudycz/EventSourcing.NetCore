@@ -13,7 +13,9 @@ public class TestPostgres(): PostgresContainerFixture(
     "ConnectionStrings__orders",
     "ConnectionStrings__payments",
     "EventStore__ConnectionString",
-    "ConnectionStrings__ShipmentsDatabase"
+    "ConnectionStrings__shipments"
 );
 
 public class TestKafka(): KafkaContainerFixture("ConnectionStrings__kafka");
+
+public class TestRabbitMQ(): RabbitMQContainerFixture("ConnectionStrings__rabbitmq");

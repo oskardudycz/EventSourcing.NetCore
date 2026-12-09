@@ -1,0 +1,1 @@
+﻿{"shipmentId":"urn:ecommerce:shipment:00000000-0000-0000-0000-000000000001","carrier":"DHL","trackingNumber":"TRACK-1","now":null}

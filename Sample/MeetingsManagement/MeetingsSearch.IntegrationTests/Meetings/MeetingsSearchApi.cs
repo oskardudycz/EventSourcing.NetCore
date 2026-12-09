@@ -6,7 +6,7 @@ namespace MeetingsSearch.IntegrationTests.Meetings;
 
 public sealed class MeetingsSearchApi(): ApiSpecification<Program>(
     _ => new TestWebApplicationFactory<Program>(),
-    spec => spec.Use(InMemoryBusPlugin.PublishingTo(MeetingsSearch.Meetings.Config.MeetingsQueue)))
+    spec => spec.Use(InMemoryBusPlugin.ReceivingFromOtherModules()))
 {
     public const string MeetingsUrl = "/api/Meetings";
 }

@@ -19,9 +19,11 @@
 
     <ItemGroup>
       <ProjectReference Include="..\..\..\..\Core.Kafka\Core.Kafka.csproj" />
+      <ProjectReference Include="..\..\..\..\Core.RabbitMQ\Core.RabbitMQ.csproj" />
       <ProjectReference Include="..\..\..\..\Core.WebApi\Core.WebApi.csproj" />
       <ProjectReference Include="..\..\ECommerce.ServiceDefaults\ECommerce.ServiceDefaults.csproj" />
       <ProjectReference Include="..\Carts\Carts.csproj" />
+      <ProjectReference Include="..\..\Shop.Pages\Shop.Pages.csproj" />
     </ItemGroup>
 
 

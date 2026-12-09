@@ -35,7 +35,7 @@ public abstract class MessageFaultsTests: IAsyncLifetime
 
     protected FaultyMessageBus Bus { get; private set; } = null!;
 
-    protected abstract void AddBus(IServiceCollection services);
+    protected abstract void AddBus(IServiceCollection services, IReadOnlyList<Listener> listeners);
 
     protected abstract Task<IMessageBus> Start(IServiceCollection services, MessageFaultsPlugin faults);
 
@@ -50,10 +50,9 @@ public abstract class MessageFaultsTests: IAsyncLifetime
                 .RouteTarget(MessageRoutes.InNamespace(typeof(MessageBusTests).Namespace!), Orders)
                 .RouteKey<IOrderMessage>(_ => Key))
             .AddSingleton(new MessageChannel(Orders))
-            .AddSingleton(new MessageQueue(Orders, Orders, "#"))
-            .Subscribe<MessageEnvelope<OrderPlaced>>(Orders, Handle)
-            .Subscribe<MessageEnvelope<OrderCanceled>>(Orders, Handle);
-        AddBus(services);
+            .AddMessageHandler<MessageEnvelope<OrderPlaced>>(Handle)
+            .AddMessageHandler<MessageEnvelope<OrderCanceled>>(Handle);
+        AddBus(services, [new Listener(Orders, Orders)]);
 
         Bus = (FaultyMessageBus)await Start(services, new MessageFaultsPlugin(Faults)).ConfigureAwait(false);
     }

@@ -15,8 +15,8 @@ public class RabbitMQMessageFaultsTests(RabbitMQContainerFixture rabbitMQ): Brok
     private ApiSpecification<RabbitMQBus>? app;
     private string? collector;
 
-    protected override void AddBus(IServiceCollection services) =>
-        services.AddRabbitMQMessageBus(RabbitMQBus.Configuration(rabbitMQ))
+    protected override void AddBus(IServiceCollection services, IReadOnlyList<MessageBusTests.Listener> listeners) =>
+        services.AddRabbitMQMessageBus(RabbitMQBus.Configuration(rabbitMQ), queues => RabbitMQBus.Listen(queues, listeners))
             .AddMessageBus(RabbitMQBus.Configuration(rabbitMQ));
 
     protected override async Task<IMessageBus> Start(IServiceCollection services, MessageFaultsPlugin faults)

@@ -80,6 +80,7 @@
   <Folder Name="/Sample/ECommerce/">
     <File Path="Sample/ECommerce/README.md" />
     <Project Path="Sample/ECommerce/ECommerce.AppHost/ECommerce.AppHost.csproj" />
+    <Project Path="Sample/ECommerce/ECommerce.Gateway/ECommerce.Gateway.csproj" />
     <Project Path="Sample/ECommerce/ECommerce.ServiceDefaults/ECommerce.ServiceDefaults.csproj" />
     <Project Path="Sample/ECommerce/ECommerce.Tests/ECommerce.Tests.csproj" />
   </Folder>
@@ -103,6 +104,9 @@
     <Project Path="Sample/ECommerce/Payments/Payments.Api/Payments.Api.csproj" />
     <Project Path="Sample/ECommerce/Payments/Payments.Tests/Payments.Tests.csproj" />
     <Project Path="Sample/ECommerce/Payments/Payments/Payments.csproj" />
+  </Folder>
+  <Folder Name="/Sample/ECommerce/Shop/">
+    <Project Path="Sample/ECommerce/Shop.Pages/Shop.Pages.csproj" />
   </Folder>
   <Folder Name="/Sample/ECommerce/Shipments/">
     <Project Path="Sample/ECommerce/Shipments/Shipments.Api.Tests/Shipments.Api.Tests.csproj" />

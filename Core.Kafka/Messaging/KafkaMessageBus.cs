@@ -24,7 +24,7 @@ public sealed class KafkaMessageBus(
     KafkaConsumerGroups groups,
     IEnumerable<MessageRoutes> routes,
     IEnumerable<MessageChannel> channels,
-    IEnumerable<MessageSubscription> subscriptions,
+    IEnumerable<MessageHandler> handlers,
     ILogger<KafkaMessageBus> logger
 ): IMessageBus, IEventBus, ICommandBus, IHostedService, IDisposable
 {
@@ -41,11 +41,14 @@ public sealed class KafkaMessageBus(
     private readonly MessageRouter router = new(routes);
     private readonly KafkaVersionedMessageConverter converter = new(serializer);
     private readonly IReadOnlyList<MessageChannel> channels = channels.ToList();
-    private readonly ILookup<(string? Queue, Type MessageType), MessageSubscription> handlers =
-        subscriptions.ToLookup(subscription => (subscription.Queue, subscription.MessageType));
+    private readonly ILookup<Type, MessageHandler> handlers = handlers.ToLookup(handler => handler.MessageType);
 
     private readonly CancellationTokenSource stopping = new();
+    private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private Task starting = Task.CompletedTask;
     private List<Task> consumers = [];
+
+    public Task WaitUntilStarted(CancellationToken ct) => started.Task.WaitAsync(ct);
 
     public async Task Publish(IReadOnlyList<object> messages, CancellationToken ct)
     {
@@ -73,49 +76,53 @@ public sealed class KafkaMessageBus(
     Task ICommandBus.Send<TCommand>(TCommand command, CancellationToken ct) =>
         Publish([command], ct);
 
-    public async Task StartAsync(CancellationToken cancellationToken)
+    public Task StartAsync(CancellationToken cancellationToken)
     {
-        var ownChannels = channels.Where(channel => !channel.OwnedByAnotherModule).Select(channel => channel.Name);
-        var deadLetterTopics = groups.Queues.Select(queue => DeadLetterTopicOf(queue.Name));
-        await KafkaTopics.Declare(producer.Handle, ownChannels.Concat(deadLetterTopics)).ConfigureAwait(false);
-
-        CheckChannelsOfOtherModulesExist();
-
-        var queueConsumers = serviceProvider.GetServices<IConsumer<string, byte[]>>().ToList();
-        consumers = groups.Queues
-            .Select((queue, index) => Task.Run(() => Consume(queue, queueConsumers[index], stopping.Token),
-                CancellationToken.None))
-            .ToList();
+        var groupConsumers = serviceProvider.GetServices<IConsumer<string, byte[]>>().ToList();
+        starting = Task.Run(() => Connect(groupConsumers, stopping.Token), CancellationToken.None);
+        return Task.CompletedTask;
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         await stopping.CancelAsync().ConfigureAwait(false);
+        await starting.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         await Task.WhenAll(consumers).WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public void Dispose() => stopping.Dispose();
 
-    private void CheckChannelsOfOtherModulesExist()
+    private async Task Connect(List<IConsumer<string, byte[]>> groupConsumers, CancellationToken ct)
     {
-        var others = channels.Where(channel => channel.OwnedByAnotherModule).Select(channel => channel.Name).ToList();
-        if (others.Count == 0)
-            return;
+        var ownChannels = channels.Where(channel => !channel.OwnedByAnotherModule).Select(channel => channel.Name);
+        var deadLetterTopics = groups.All.Select(group => DeadLetterTopicOf(group.Name));
+        var topics = ownChannels.Concat(deadLetterTopics).ToList();
 
-        using var admin = new DependentAdminClientBuilder(producer.Handle).Build();
-        var topics = admin.GetMetadata(options.PublishTimeout).Topics
-            .Where(topic => topic.Error.Code == ErrorCode.NoError)
-            .Select(topic => topic.Topic)
-            .ToHashSet();
+        while (true)
+        {
+            try
+            {
+                await KafkaTopics.Declare(producer.Handle, topics, options.PublishTimeout).ConfigureAwait(false);
+                break;
+            }
+            catch (Exception failure) when (!ct.IsCancellationRequested)
+            {
+                logger.LogWarning(failure, "Kafka message bus could not create its topics; retrying in {Delay}",
+                    options.RetryInitialInterval);
+                await Task.Delay(options.RetryInitialInterval, ct).ConfigureAwait(false);
+            }
+        }
 
-        foreach (var channel in others.Where(channel => !topics.Contains(channel)))
-            throw new InvalidOperationException(
-                $"Channel '{channel}' of another module has no topic in Kafka; it is not created here");
+        consumers = groups.All
+            .Select((group, index) => Task.Run(() => Consume(group, groupConsumers[index], stopping.Token),
+                CancellationToken.None))
+            .ToList();
+        started.TrySetResult();
     }
 
-    private async Task Consume(MessageQueue queue, IConsumer<string, byte[]> consumer, CancellationToken ct)
+    private async Task Consume(KafkaConsumerGroup group, IConsumer<string, byte[]> consumer, CancellationToken ct)
     {
-        consumer.Subscribe(queue.Channel);
+        consumer.Subscribe(group.Topic);
         try
         {
             while (!ct.IsCancellationRequested)
@@ -127,12 +134,12 @@ public sealed class KafkaMessageBus(
                 }
                 catch (ConsumeException exception)
                 {
-                    logger.LogError(exception, "Consumer group '{Group}' failed to read topic '{Topic}'", queue.Name,
-                        queue.Channel);
+                    logger.LogError(exception, "Consumer group '{Group}' failed to read topic '{Topic}'", group.Name,
+                        group.Topic);
                     continue;
                 }
 
-                await Handle(queue, record, ct).ConfigureAwait(false);
+                await Handle(group, record, ct).ConfigureAwait(false);
                 await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
                 try
                 {
@@ -141,8 +148,8 @@ public sealed class KafkaMessageBus(
                 catch (KafkaException exception)
                 {
                     logger.LogError(exception,
-                        "Consumer group '{Group}' failed to commit offset {Offset} of topic '{Topic}'", queue.Name,
-                        record.TopicPartitionOffset, queue.Channel);
+                        "Consumer group '{Group}' failed to commit offset {Offset} of topic '{Topic}'", group.Name,
+                        record.TopicPartitionOffset, group.Topic);
                 }
             }
         }
@@ -151,8 +158,8 @@ public sealed class KafkaMessageBus(
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Consumer group '{Group}' stopped reading topic '{Topic}'", queue.Name,
-                queue.Channel);
+            logger.LogError(exception, "Consumer group '{Group}' stopped reading topic '{Topic}'", group.Name,
+                group.Topic);
         }
         finally
         {
@@ -160,9 +167,9 @@ public sealed class KafkaMessageBus(
         }
     }
 
-    private async Task Handle(MessageQueue queue, ConsumeResult<string, byte[]> record, CancellationToken ct)
+    private async Task Handle(KafkaConsumerGroup group, ConsumeResult<string, byte[]> record, CancellationToken ct)
     {
-        if (!RoutingPattern.Matches(queue.RoutingPattern, record.Message.Key))
+        if (!RoutingPattern.Matches(group.Keys, record.Message.Key))
             return;
 
         var typeName = Header(record.Message.Headers, TypeId);
@@ -173,12 +180,12 @@ public sealed class KafkaMessageBus(
         }
         catch (UnreadableMessageException unreadable)
         {
-            await DeadLetter(queue, record, typeName, unreadable, 1, ct).ConfigureAwait(false);
+            await DeadLetter(group, record, typeName, unreadable, 1, ct).ConfigureAwait(false);
             return;
         }
 
-        var queueHandlers = handlers[(queue.Name, message.GetType())].ToList();
-        if (queueHandlers.Count == 0)
+        var messageHandlers = handlers[message.GetType()].ToList();
+        if (messageHandlers.Count == 0)
             return;
 
         var metadata = MetadataOf(record);
@@ -188,19 +195,19 @@ public sealed class KafkaMessageBus(
             await RetryOf(typeName!, message).ExecuteAsync(async token =>
             {
                 attempts++;
-                await HandleOnce(message, metadata, queueHandlers, token).ConfigureAwait(false);
+                await HandleOnce(message, metadata, messageHandlers, token).ConfigureAwait(false);
             }, ct).ConfigureAwait(false);
         }
         catch (Exception failure) when (!ct.IsCancellationRequested)
         {
-            await DeadLetter(queue, record, typeName, failure, attempts, ct).ConfigureAwait(false);
+            await DeadLetter(group, record, typeName, failure, attempts, ct).ConfigureAwait(false);
         }
     }
 
     private Task HandleOnce(
         object message,
         MessageMetadata metadata,
-        IReadOnlyList<MessageSubscription> queueHandlers,
+        IReadOnlyList<MessageHandler> messageHandlers,
         CancellationToken ct
     ) =>
         MessageContext.Handle($"handle {message.GetType().Name}", metadata, async () =>
@@ -208,7 +215,7 @@ public sealed class KafkaMessageBus(
             await using var scope = serviceProvider.CreateAsyncScope();
             var envelope = MessageEnvelope.From(message, metadata);
 
-            foreach (var handler in queueHandlers)
+            foreach (var handler in messageHandlers)
                 await handler.Handle(scope.ServiceProvider, envelope, ct).ConfigureAwait(false);
         });
 
@@ -224,7 +231,7 @@ public sealed class KafkaMessageBus(
     }
 
     private async Task DeadLetter(
-        MessageQueue queue,
+        KafkaConsumerGroup group,
         ConsumeResult<string, byte[]> record,
         string? typeName,
         Exception failure,
@@ -241,7 +248,7 @@ public sealed class KafkaMessageBus(
         headers.Add(ExceptionType, Encoding.UTF8.GetBytes(failure.GetType().FullName!));
         headers.Add(ExceptionMessage, Encoding.UTF8.GetBytes(failure.Message));
 
-        var deadLetterTopic = DeadLetterTopicOf(queue.Name);
+        var deadLetterTopic = DeadLetterTopicOf(group.Name);
         var created = TraceContextOf(record.Message.Headers).ActivityContext;
         var sending = new RetryStrategyOptions
         {
@@ -254,7 +261,7 @@ public sealed class KafkaMessageBus(
                 new ValueTask(Send(deadLetterTopic, record.Message.Key, headers, record.Message.Value, created, token)),
             ct).ConfigureAwait(false);
 
-        DeadLetterCount.Add(serializer, typeName, queue.Name);
+        DeadLetterCount.Add(serializer, typeName, group.Name);
         logger.LogError(failure, "Message of type {Type} moved to {DeadLetterTopic} after {Attempts} attempts",
             typeName, deadLetterTopic, attempts);
     }
@@ -284,8 +291,27 @@ public sealed class KafkaMessageBus(
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(options.PublishTimeout);
 
-        await producer.ProduceAsync(topic, new Message<string, byte[]> { Key = key!, Value = body, Headers = headers },
-            timeout.Token).ConfigureAwait(false);
+        try
+        {
+            await WaitUntilStarted(timeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new TimeoutException(
+                $"Kafka message bus has not connected within {options.PublishTimeout}; the message to channel '{topic}' was not sent");
+        }
+
+        try
+        {
+            await producer.ProduceAsync(topic,
+                new Message<string, byte[]> { Key = key!, Value = body, Headers = headers },
+                timeout.Token).ConfigureAwait(false);
+        }
+        catch (ProduceException<string, byte[]> failure)
+        {
+            throw new InvalidOperationException(
+                $"Kafka did not take the message to channel '{topic}': {failure.Error.Reason}", failure);
+        }
     }
 
     private static MessageMetadata MetadataOf(ConsumeResult<string, byte[]> record)
@@ -322,7 +348,7 @@ public sealed class KafkaMessageBus(
         return headers;
     }
 
-    public static string DeadLetterTopicOf(string queue) => $"{queue}-dlt";
+    public static string DeadLetterTopicOf(string group) => $"{group}-dlt";
 
     private static string? Header(Headers? headers, string name) =>
         headers != null && headers.TryGetLastBytes(name, out var value) ? Encoding.UTF8.GetString(value) : null;

@@ -29,6 +29,7 @@
         </PackageReference>
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <PackageReference Include="Ogooreck.Marten" />
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     </ItemGroup>
 
     <ItemGroup>

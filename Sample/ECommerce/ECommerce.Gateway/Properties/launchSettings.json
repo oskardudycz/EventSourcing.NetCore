@@ -1,0 +1,13 @@
+{
+    "profiles": {
+        "ECommerceGateway": {
+            "commandName": "Project",
+            "launchBrowser": true,
+            "applicationUrl": "http://localhost:5504",
+            "launchUrl": "http://localhost:5504/shop",
+            "environmentVariables": {
+                "ASPNETCORE_ENVIRONMENT": "Development"
+            }
+        }
+    }
+}

@@ -1,7 +1,7 @@
-using Core.Messaging;
 using Core;
 using Core.Exceptions;
 using Core.Kafka;
+using Core.Messaging;
 using Core.OpenTelemetry;
 using Core.WebApi.Middlewares.ExceptionHandling;
 using Core.WebApi.OptimisticConcurrency;

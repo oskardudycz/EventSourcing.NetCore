@@ -26,6 +26,12 @@ public record ConfirmPaymentCapture(
     DateTimeOffset? Now
 );
 
+public record RecordCheckoutSession(
+    string PaymentId,
+    CheckoutSession Session,
+    DateTimeOffset? Now
+);
+
 public record FailPaymentCapture(
     string PaymentId,
     CaptureFailureReason Reason,

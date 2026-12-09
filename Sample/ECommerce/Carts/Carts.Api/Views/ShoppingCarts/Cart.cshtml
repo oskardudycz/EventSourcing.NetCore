@@ -3,7 +3,7 @@
   Layout = "~/Views/Shop/_Layout.cshtml";
   ViewData["Title"] = "Cart";
 }
-<partial name="~/Views/Shop/_Header.cshtml" model='new ShopController.ShopHeader(Model.CustomerId, "cart")' />
+<partial name="~/Views/Shop/_Header.cshtml" model='new ShopHeader(Model.CustomerId, "cart")' />
 <main class="page narrow">
   <h1>Cart</h1>
   @if (TempData["message"] is string message)

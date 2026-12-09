@@ -1,19 +1,21 @@
-using Microsoft.Extensions.Time.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Ogooreck.API;
+using Payments.Authorization;
+using Xunit;
 using static Ogooreck.API.ApiSpecification;
 
 namespace Payments.Api.Tests;
 
-public class Time
+public class Time(PaymentsApi api)
 {
-    private readonly FakeTimeProvider clock = new();
-
-    public DateTimeOffset Now => clock.GetUtcNow();
+    public DateTimeOffset Now => api.AppClock.GetUtcNow();
 
     public TestStep Passes(TimeSpan duration) =>
-        Action(_ =>
+        Action(async _ =>
         {
-            clock.Advance(duration);
-            return Task.CompletedTask;
+            var ct = TestContext.Current.CancellationToken;
+            api.AppClock.Advance(duration);
+            await api.Services.GetRequiredService<ScheduledPaymentTimeoutWorker>().HandleAll(ct);
+            await api.Services.GetRequiredService<ScheduledAuthorizationExpiryWorker>().HandleAll(ct);
         });
 }

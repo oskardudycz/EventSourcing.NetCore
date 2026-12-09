@@ -31,4 +31,6 @@
     - Kafka
     - Kafka ide for browsing topics. Available at: http://localhost:8080/ui/clusters/local/topics
 
-Alternatively, run the [ECommerce.AppHost](./ECommerce.AppHost/) project. It uses [.NET Aspire](https://learn.microsoft.com/en-us/dotnet/aspire/) to start PostgreSQL with PgAdmin, Kafka, and the Carts, Payments, Shipments and Orders APIs.
+Alternatively, run the [ECommerce.AppHost](./ECommerce.AppHost/) project. It uses [.NET Aspire](https://learn.microsoft.com/en-us/dotnet/aspire/) to start PostgreSQL with PgAdmin, Kafka, the Carts, Payments, Shipments and Orders APIs, and the gateway in front of them.
+
+The browser tests in `ECommerce.Tests` and `Payments.Api.Tests` run Chromium through Playwright. Install it once after building, from the repository root: `pwsh Sample/ECommerce/ECommerce.Tests/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium`.

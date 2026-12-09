@@ -23,8 +23,8 @@ public sealed class RabbitMQMessageBus(
     MessageSerializer serializer,
     IEnumerable<MessageRoutes> routes,
     IEnumerable<MessageChannel> channels,
-    IEnumerable<MessageQueue> queues,
-    IEnumerable<MessageSubscription> subscriptions,
+    RabbitMQQueues queues,
+    IEnumerable<MessageHandler> handlers,
     ILogger<RabbitMQMessageBus> logger
 ): IMessageBus, IEventBus, ICommandBus, IHostedService, IDisposable
 {
@@ -38,15 +38,17 @@ public sealed class RabbitMQMessageBus(
     private readonly MessageRouter router = new(routes);
     private readonly RabbitMQVersionedMessageConverter converter = new(serializer);
     private readonly IReadOnlyList<MessageChannel> channels = channels.ToList();
-    private readonly IReadOnlyList<MessageQueue> queues = queues.ToList();
-    private readonly ILookup<(string? Queue, Type MessageType), MessageSubscription> handlers =
-        subscriptions.ToLookup(subscription => (subscription.Queue, subscription.MessageType));
+    private readonly ILookup<Type, MessageHandler> handlers = handlers.ToLookup(handler => handler.MessageType);
 
     private readonly CancellationTokenSource stopping = new();
     private readonly SemaphoreSlim publishing = new(1, 1);
     private readonly ConcurrentDictionary<Task, byte> handling = new();
-    private readonly List<(IChannel Channel, string Tag)> consumers = [];
+    private readonly ConcurrentQueue<(IChannel Channel, string Tag)> consumers = new();
+    private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private Task starting = Task.CompletedTask;
     private IChannel? publisher;
+
+    public Task WaitUntilStarted(CancellationToken ct) => started.Task.WaitAsync(ct);
 
     public async Task Publish(IReadOnlyList<object> messages, CancellationToken ct)
     {
@@ -73,29 +75,87 @@ public sealed class RabbitMQMessageBus(
     Task ICommandBus.Send<TCommand>(TCommand command, CancellationToken ct) =>
         Publish([command], ct);
 
-    public async Task StartAsync(CancellationToken cancellationToken)
+    public Task StartAsync(CancellationToken cancellationToken)
     {
-        await connection.Open(cancellationToken).ConfigureAwait(false);
-        var amqp = serviceProvider.GetRequiredService<IConnection>();
+        starting = Task.Run(() => Connect(stopping.Token), CancellationToken.None);
+        return Task.CompletedTask;
+    }
 
-        await using (var admin = await amqp.CreateChannelAsync(cancellationToken: cancellationToken)
-                         .ConfigureAwait(false))
+    private async Task Connect(CancellationToken ct)
+    {
+        var own = channels.Where(channel => !channel.OwnedByAnotherModule).Select(channel => channel.Name).ToHashSet();
+        var ownQueues = queues.All.Where(queue => own.Contains(queue.BoundTo)).ToList();
+
+        await Retrying("create its channels", async token =>
         {
-            foreach (var channel in channels.Where(channel => !channel.OwnedByAnotherModule))
-                await DeclareExchange(admin, channel.Name, cancellationToken).ConfigureAwait(false);
-            foreach (var queue in queues)
-                await Declare(admin, queue, cancellationToken).ConfigureAwait(false);
+            await connection.Open(token).ConfigureAwait(false);
+            await using var admin = await serviceProvider.GetRequiredService<IConnection>().CreateChannelAsync(cancellationToken: token)
+                .ConfigureAwait(false);
+            foreach (var channel in own)
+                await DeclareExchange(admin, channel, token).ConfigureAwait(false);
+            foreach (var queue in ownQueues)
+                await Declare(admin, queue, token).ConfigureAwait(false);
+        }, ct).ConfigureAwait(false);
+
+        foreach (var queue in ownQueues)
+            await Retrying($"read queue '{queue.Name}'", token => Consume(queue.Name, token), ct).ConfigureAwait(false);
+
+        var waiting = new List<RabbitMQQueue>();
+        foreach (var queue in queues.All.Except(ownQueues))
+        {
+            try
+            {
+                await ReadQueueOfAnotherModulesChannel(queue, ct).ConfigureAwait(false);
+            }
+            catch (Exception failure) when (!ct.IsCancellationRequested)
+            {
+                logger.LogWarning(failure, "RabbitMQ message bus waits for channel '{Channel}' of another module to read queue '{Queue}'",
+                    queue.BoundTo, queue.Name);
+                waiting.Add(queue);
+            }
         }
 
-        await CheckChannelsOfOtherModulesExist(amqp, cancellationToken).ConfigureAwait(false);
+        started.TrySetResult();
 
-        foreach (var queue in handlers.Select(handler => handler.Key.Queue).OfType<string>().Distinct())
-            consumers.Add(await Consume(amqp, queue, cancellationToken).ConfigureAwait(false));
+        await Task.WhenAll(waiting.Select(queue =>
+            Retrying($"read queue '{queue.Name}' bound to channel '{queue.BoundTo}' of another module",
+                token => ReadQueueOfAnotherModulesChannel(queue, token), ct))).ConfigureAwait(false);
+    }
+
+    private async Task ReadQueueOfAnotherModulesChannel(RabbitMQQueue queue, CancellationToken ct)
+    {
+        await using (var admin = await serviceProvider.GetRequiredService<IConnection>()
+                         .CreateChannelAsync(cancellationToken: ct).ConfigureAwait(false))
+        {
+            await admin.ExchangeDeclarePassiveAsync(queue.BoundTo, ct).ConfigureAwait(false);
+            await Declare(admin, queue, ct).ConfigureAwait(false);
+        }
+
+        await Consume(queue.Name, ct).ConfigureAwait(false);
+    }
+
+    private async Task Retrying(string work, Func<CancellationToken, Task> attempt, CancellationToken ct)
+    {
+        while (true)
+        {
+            try
+            {
+                await attempt(ct).ConfigureAwait(false);
+                return;
+            }
+            catch (Exception failure) when (!ct.IsCancellationRequested)
+            {
+                logger.LogWarning(failure, "RabbitMQ message bus could not {Work}; retrying in {Delay}", work,
+                    options.RetryInitialInterval);
+                await Task.Delay(options.RetryInitialInterval, ct).ConfigureAwait(false);
+            }
+        }
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         await stopping.CancelAsync().ConfigureAwait(false);
+        await starting.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         foreach (var (channel, tag) in consumers.Where(consumer => consumer.Channel.IsOpen))
             await channel.BasicCancelAsync(tag, cancellationToken: cancellationToken).ConfigureAwait(false);
         await Task.WhenAll(handling.Keys).WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -107,10 +167,8 @@ public sealed class RabbitMQMessageBus(
         publishing.Dispose();
     }
 
-    private static async Task Declare(IChannel admin, MessageQueue queue, CancellationToken ct)
+    private static async Task Declare(IChannel admin, RabbitMQQueue queue, CancellationToken ct)
     {
-        await DeclareExchange(admin, queue.Channel, ct).ConfigureAwait(false);
-
         var deadLetterExchange = DeadLetterExchangeOf(queue.Name);
         var deadLetterQueue = DeadLetterQueueOf(queue.Name);
         await admin.ExchangeDeclareAsync(deadLetterExchange, ExchangeType.Direct, durable: true, autoDelete: false,
@@ -131,34 +189,16 @@ public sealed class RabbitMQMessageBus(
                 ["x-overflow"] = "reject-publish"
             },
             cancellationToken: ct).ConfigureAwait(false);
-        await admin.QueueBindAsync(queue.Name, queue.Channel, queue.RoutingPattern, cancellationToken: ct)
+        await admin.QueueBindAsync(queue.Name, queue.BoundTo, queue.Pattern, cancellationToken: ct)
             .ConfigureAwait(false);
     }
 
     private static Task DeclareExchange(IChannel admin, string name, CancellationToken ct) =>
         admin.ExchangeDeclareAsync(name, ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: ct);
 
-    private async Task CheckChannelsOfOtherModulesExist(IConnection amqp, CancellationToken ct)
+    private async Task Consume(string queue, CancellationToken ct)
     {
-        foreach (var channel in channels.Where(channel => channel.OwnedByAnotherModule))
-        {
-            await using var check = await amqp.CreateChannelAsync(cancellationToken: ct).ConfigureAwait(false);
-            try
-            {
-                await check.ExchangeDeclarePassiveAsync(channel.Name, ct).ConfigureAwait(false);
-            }
-            catch (OperationInterruptedException missing)
-            {
-                throw new InvalidOperationException(
-                    $"Channel '{channel.Name}' of another module has no exchange in RabbitMQ; it is not created here",
-                    missing);
-            }
-        }
-    }
-
-    private async Task<(IChannel Channel, string Tag)> Consume(IConnection amqp, string queue, CancellationToken ct)
-    {
-        var channel = await amqp.CreateChannelAsync(cancellationToken: ct).ConfigureAwait(false);
+        var channel = await serviceProvider.GetRequiredService<IConnection>().CreateChannelAsync(cancellationToken: ct).ConfigureAwait(false);
         await channel.BasicQosAsync(0, Prefetch, false, ct).ConfigureAwait(false);
 
         var consumer = new AsyncEventingBasicConsumer(channel);
@@ -177,7 +217,7 @@ public sealed class RabbitMQMessageBus(
         };
 
         var tag = await channel.BasicConsumeAsync(queue, autoAck: false, consumer, ct).ConfigureAwait(false);
-        return (channel, tag);
+        consumers.Enqueue((channel, tag));
     }
 
     private async Task Handle(IChannel channel, string queue, BasicDeliverEventArgs delivery, CancellationToken ct)
@@ -195,8 +235,8 @@ public sealed class RabbitMQMessageBus(
             return;
         }
 
-        var queueHandlers = handlers[(queue, message.GetType())].ToList();
-        if (queueHandlers.Count == 0)
+        var messageHandlers = handlers[message.GetType()].ToList();
+        if (messageHandlers.Count == 0)
         {
             await channel.BasicAckAsync(delivery.DeliveryTag, false, CancellationToken.None).ConfigureAwait(false);
             return;
@@ -209,7 +249,7 @@ public sealed class RabbitMQMessageBus(
             await RetryOf(typeName!, message).ExecuteAsync(async token =>
             {
                 attempts++;
-                await HandleOnce(message, metadata, queueHandlers, token).ConfigureAwait(false);
+                await HandleOnce(message, metadata, messageHandlers, token).ConfigureAwait(false);
             }, ct).ConfigureAwait(false);
         }
         catch (Exception failure) when (!ct.IsCancellationRequested)
@@ -224,7 +264,7 @@ public sealed class RabbitMQMessageBus(
     private Task HandleOnce(
         object message,
         MessageMetadata metadata,
-        IReadOnlyList<MessageSubscription> queueHandlers,
+        IReadOnlyList<MessageHandler> messageHandlers,
         CancellationToken ct
     ) =>
         MessageContext.Handle($"handle {message.GetType().Name}", metadata, async () =>
@@ -232,7 +272,7 @@ public sealed class RabbitMQMessageBus(
             await using var scope = serviceProvider.CreateAsyncScope();
             var envelope = MessageEnvelope.From(message, metadata);
 
-            foreach (var handler in queueHandlers)
+            foreach (var handler in messageHandlers)
                 await handler.Handle(scope.ServiceProvider, envelope, ct).ConfigureAwait(false);
         });
 
@@ -275,6 +315,16 @@ public sealed class RabbitMQMessageBus(
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(options.PublishTimeout);
+
+        try
+        {
+            await WaitUntilStarted(timeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new TimeoutException(
+                $"RabbitMQ message bus has not connected within {options.PublishTimeout}; the message to channel '{exchange}' was not sent");
+        }
 
         await publishing.WaitAsync(timeout.Token).ConfigureAwait(false);
         try

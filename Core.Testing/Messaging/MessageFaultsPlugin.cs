@@ -29,17 +29,17 @@ public sealed class MessageFaultsPlugin(MessageFaults faults): ISpecificationPlu
             .AddSingleton<IEventBus>(sp => sp.GetRequiredService<FaultyMessageBus>())
             .AddSingleton<ICommandBus>(sp => sp.GetRequiredService<FaultyMessageBus>());
 
-        var subscriptions = services.Where(service => service.ServiceType == typeof(MessageSubscription)).ToList();
-        foreach (var descriptor in subscriptions)
+        var handlers = services.Where(service => service.ServiceType == typeof(MessageHandler)).ToList();
+        foreach (var descriptor in handlers)
         {
-            var subscription = (MessageSubscription)descriptor.ImplementationInstance!;
+            var handler = (MessageHandler)descriptor.ImplementationInstance!;
             services.Remove(descriptor);
-            services.AddSingleton(subscription with
+            services.AddSingleton(handler with
             {
                 Handle = async (sp, envelope, ct) =>
                 {
                     await sp.GetRequiredService<FaultyMessageBus>().HoldWhenSlow(envelope, ct).ConfigureAwait(false);
-                    await subscription.Handle(sp, envelope, ct).ConfigureAwait(false);
+                    await handler.Handle(sp, envelope, ct).ConfigureAwait(false);
                 }
             });
         }

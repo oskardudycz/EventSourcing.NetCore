@@ -24,8 +24,8 @@ public class RabbitMQMessageBusTests(RabbitMQContainerFixture rabbitMQ): BrokerM
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    protected override void AddBus(IServiceCollection services) =>
-        services.AddRabbitMQMessageBus(RabbitMQBus.Configuration(rabbitMQ))
+    protected override void AddBus(IServiceCollection services, IReadOnlyList<Listener> listeners) =>
+        services.AddRabbitMQMessageBus(RabbitMQBus.Configuration(rabbitMQ), queues => RabbitMQBus.Listen(queues, listeners))
             .AddMessageBus(RabbitMQBus.Configuration(rabbitMQ));
 
     protected override async Task<IMessageBus> Build(ServiceCollection services)
@@ -118,10 +118,10 @@ public class RabbitMQMessageBusTests(RabbitMQContainerFixture rabbitMQ): BrokerM
                     .RouteTarget<OrderCanceled>(_ => @internal)
             ],
             [new MessageChannel(requests), new MessageChannel(@internal)],
-            [new MessageQueue(requests, requests, "#"), new MessageQueue(@internal, @internal, "#")],
+            [new Listener(requests, requests), new Listener(@internal, @internal)],
             services => services
-                .Subscribe<ConfirmOrder>(requests, Messages.Catch)
-                .Subscribe<OrderCanceled>(@internal, canceled.Catch));
+                .AddMessageHandler<ConfirmOrder>(Messages.Catch)
+                .AddMessageHandler<OrderCanceled>(canceled.Catch));
 
         await Publish(bus, new ConfirmOrder("order-1"), new OrderCanceled("order-1"));
 
@@ -174,7 +174,7 @@ public class RabbitMQMessageBusTests(RabbitMQContainerFixture rabbitMQ): BrokerM
     }
 
     [Fact]
-    public async Task AQueueBoundToAChannelDeclaredByALaterModuleGetsItsMessages()
+    public async Task AQueueBoundWithAKeyPatternGetsTheMessagesWhoseKeysMatchIt()
     {
         var responses = $"payments-responses-{Id}";
         var responsesForOrders = $"orders-payments-responses-{Id}";
@@ -186,8 +186,8 @@ public class RabbitMQMessageBusTests(RabbitMQContainerFixture rabbitMQ): BrokerM
                     new RoutingTarget(responses, $"ecommerce.order.{referenceId}"))
             ],
             [new MessageChannel(responses)],
-            [new MessageQueue(responsesForOrders, responses, "ecommerce.order.*")],
-            services => services.Subscribe<PaymentAuthorized>(responsesForOrders, Messages.Catch));
+            [new Listener(responsesForOrders, responses, "ecommerce.order.*")],
+            services => services.AddMessageHandler<PaymentAuthorized>(Messages.Catch));
 
         await Publish(bus, authorized);
 
@@ -198,8 +198,8 @@ public class RabbitMQMessageBusTests(RabbitMQContainerFixture rabbitMQ): BrokerM
     public async Task AnotherModulesChannelThatExistsIsPublishedToWithoutBeingCreated()
     {
         var payments = $"payments-requests-{Id}";
-        var paymentsQueue = $"payments-{Id}";
-        await NewBus([], [new MessageChannel(payments)], [new MessageQueue(paymentsQueue, payments, "#")], _ => { });
+        await NewBus([], [new MessageChannel(payments)], [], _ => { });
+        var collector = await broker.CollectEverythingPublishedTo(payments);
         var bus = await NewBus(
             [new MessageRoutes().RouteTarget<ConfirmOrder>(_ => payments)],
             [MessageChannel.OfAnotherModule(payments)],
@@ -208,19 +208,81 @@ public class RabbitMQMessageBusTests(RabbitMQContainerFixture rabbitMQ): BrokerM
 
         await Publish(bus, new ConfirmOrder("order-1"));
 
-        (await broker.ReceiveAll(paymentsQueue, 1)).Count.ShouldBe(1);
+        (await broker.ReceiveAll(collector, 1)).Count.ShouldBe(1);
     }
 
     [Fact]
-    public async Task AnotherModulesChannelThatDoesNotExistFailsTheStartNamingIt()
+    public async Task AQueueOnAnotherModulesChannelGetsItsMessagesOnceTheOwnerCreatesTheChannel()
+    {
+        var responses = $"payments-responses-{Id}";
+        var responsesForOrders = $"orders-payments-responses-{Id}";
+        await NewBus([], [], [new Listener(responsesForOrders, responses)],
+            services => services.AddMessageHandler<OrderPlaced>(Messages.Catch));
+        (await broker.ExchangeNames()).ShouldNotContain(name => name.Contains(responses));
+        (await broker.QueueNames()).ShouldNotContain(name => name.StartsWith(responsesForOrders));
+
+        var payments = await NewBus(
+            [new MessageRoutes().RouteTarget<OrderPlaced>(_ => responses)],
+            [new MessageChannel(responses)],
+            [],
+            _ => { });
+        await QueueBound(responsesForOrders, responses);
+        await Publish(payments, new OrderPlaced("order-1"));
+
+        Messages.ShouldReceiveSingleMessage(new OrderPlaced("order-1"));
+    }
+
+    [Fact]
+    public async Task PublishToAnotherModulesChannelThatDoesNotExistFailsNamingItAndDoesNotCreateIt()
     {
         var payments = $"payments-requests-{Id}";
+        var bus = await NewBus(
+            [new MessageRoutes().RouteTarget<ConfirmOrder>(_ => payments)],
+            [MessageChannel.OfAnotherModule(payments)],
+            [],
+            _ => { });
 
-        var exception = await Should.ThrowAsync<Exception>(() =>
-            NewBus([], [MessageChannel.OfAnotherModule(payments)], [], _ => { }));
+        var exception = await Should.ThrowAsync<Exception>(() => bus.Publish([new ConfirmOrder("order-1")], Ct));
 
         exception.ToString().ShouldContain(payments);
         (await broker.ExchangeNames()).ShouldNotContain(payments);
+    }
+
+    [Fact]
+    public async Task AnAppWhoseBrokerIsDownStartsAndItsPublishFailsWithinThePublishTimeout()
+    {
+        var publishTimeout = TimeSpan.FromSeconds(2);
+        var configuration = new ConfigurationBuilder()
+            .AddConfiguration(RabbitMQBus.Configuration(rabbitMQ))
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:rabbitmq"] = "amqp://guest:guest@localhost:1",
+                ["Messaging:RabbitMQ:PublishTimeout"] = publishTimeout.ToString()
+            })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddLogging().AddSingleton(Mapping()).AddSingleton(OrdersRoutes())
+            .AddSingleton(new MessageChannel(Orders))
+            .AddRabbitMQMessageBus(configuration)
+            .AddMessageBus(configuration);
+        var appServices = new AppServices();
+        await using var app = BusTestApp<RabbitMQBus>.Specification(services).Use(appServices);
+
+        await app.Given().When(Action(_ => Task.CompletedTask)).Then([], Ct);
+
+        var bus = appServices.Services.GetRequiredService<IMessageBus>();
+        var startedAt = Stopwatch.GetTimestamp();
+        var exception = await Should.ThrowAsync<TimeoutException>(() =>
+            bus.Publish([new OrderPlaced("order-1")], Ct));
+        exception.Message.ShouldContain(Orders);
+        Stopwatch.GetElapsedTime(startedAt).ShouldBeLessThan(publishTimeout * 2);
+    }
+
+    private async Task QueueBound(string queue, string exchange)
+    {
+        while (!(await broker.QueueNames()).Contains(queue)
+               || !(await broker.BindingsOf(queue)).Any(binding => binding.Source == exchange))
+            await Task.Delay(TimeSpan.FromMilliseconds(50), Ct);
     }
 
     [Fact]
@@ -254,6 +316,12 @@ public class RabbitMQBus
 
     public static readonly RabbitMQPlugin Plugin = RabbitMQPlugin.Decorating();
 
+    public static void Listen(RabbitMQQueues queues, IEnumerable<MessageBusTests.Listener> listeners)
+    {
+        foreach (var listener in listeners)
+            queues.Queue(listener.Name, listener.Channel, listener.Pattern);
+    }
+
     public static IConfiguration Configuration(RabbitMQContainerFixture rabbitMQ) =>
         new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -274,8 +342,13 @@ public class RabbitMQBus
         var app = BusTestApp<RabbitMQBus>.Specification(services).Use(Plugin).Use(appServices);
         foreach (var plugin in plugins)
             app = app.Use(plugin);
+        IMessageBus bus;
         try
         {
+            await app.Given().When(Action(_ => Task.CompletedTask)).Then([], TestContext.Current.CancellationToken);
+            bus = appServices.Services.GetRequiredService<IMessageBus>();
+            await appServices.Services.GetRequiredService<RabbitMQMessageBus>()
+                .WaitUntilStarted(TestContext.Current.CancellationToken);
             await app.Given().When(Action(_ => Task.CompletedTask)).Then([], TestContext.Current.CancellationToken);
         }
         catch
@@ -284,6 +357,6 @@ public class RabbitMQBus
             throw;
         }
 
-        return (app, appServices.Services.GetRequiredService<IMessageBus>());
+        return (app, bus);
     }
 }

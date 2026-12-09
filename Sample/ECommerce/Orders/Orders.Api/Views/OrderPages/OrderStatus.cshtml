@@ -1,0 +1,7 @@
+@model OrderPages.OrderStatusPage
+@{
+  Layout = "~/Views/Shop/_Layout.cshtml";
+  ViewData["Title"] = "Order status";
+}
+<partial name="~/Views/Shop/_Header.cshtml" model='new ShopHeader(Model.Order.CustomerId, "orders")' />
+<partial name="_OrderStatus" model="Model" />
