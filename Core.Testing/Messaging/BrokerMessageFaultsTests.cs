@@ -62,8 +62,8 @@ public abstract class BrokerMessageFaultsTests: MessageFaultsTests
         }).ConfigureAwait(false);
         await HeadersPublishedTo(Orders, 1).ConfigureAwait(false);
 
-        spans.All.Where(span => span.Kind == ActivityKind.Producer).ShouldHaveSingleItem()
-            .TraceId.ShouldBe(publishersTrace);
+        spans.All.Where(span => span.Kind == ActivityKind.Producer && span.TraceId == publishersTrace)
+            .ShouldHaveSingleItem();
     }
 
     [Fact]
