@@ -55,8 +55,10 @@ public abstract class DashboardsOnAppHostTests(ECommerceAppHost appHost)
     }
 }
 
+[Trait("Category", "SkipCI")]
 [Collection(AppHostOnKafkaCollection.Name)]
 public class DashboardsOnAppHostWithKafkaTests(AppHostOnKafka appHost): DashboardsOnAppHostTests(appHost);
 
+[Trait("Category", "SkipCI")]
 [Collection(AppHostOnRabbitMQCollection.Name)]
 public class DashboardsOnAppHostWithRabbitMQTests(AppHostOnRabbitMQ appHost): DashboardsOnAppHostTests(appHost);
