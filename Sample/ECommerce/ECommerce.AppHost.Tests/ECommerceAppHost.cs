@@ -13,12 +13,14 @@ public abstract class ECommerceAppHost: IAsyncLifetime
     private static readonly string[] Apps = ["carts", "orders", "payments", "shipments", "gateway"];
 
     private readonly string bus;
+    private readonly bool devTools;
     private readonly OtlpReceiver otlp = OtlpReceiver.Start();
     private DistributedApplication? app;
 
-    protected ECommerceAppHost(string bus)
+    protected ECommerceAppHost(string bus, bool devTools)
     {
         this.bus = bus;
+        this.devTools = devTools;
         Carts = Api("carts");
         Orders = Api("orders");
         Payments = Api("payments");
@@ -47,7 +49,7 @@ public abstract class ECommerceAppHost: IAsyncLifetime
         Environment.SetEnvironmentVariable("ASPIRE_ALLOW_UNSECURED_TRANSPORT", "true");
         var ct = TestContext.Current.CancellationToken;
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.ECommerce_AppHost>(
-            [$"--Parameters:messaging-bus={bus}", "--UseVolumes=false", "--UseDevTools=false", $"--DatabaseName=ecommerce_{bus}"], ct);
+            [$"--Parameters:messaging-bus={bus}", "--UseVolumes=false", $"--UseDevTools={devTools}", $"--DatabaseName=ecommerce_{bus}"], ct);
 
         foreach (var project in builder.Resources.OfType<ProjectResource>().ToList())
             builder.CreateResourceBuilder<ProjectResource>(project.Name)
@@ -82,9 +84,13 @@ public abstract class ECommerceAppHost: IAsyncLifetime
 public sealed class AppHostApi(Func<Task<Uri>> host, OtlpReceiver otlp)
     : ApiSpecification(host, spec => spec.Telemetry(otlp));
 
-public sealed class AppHostOnKafka(): ECommerceAppHost("kafka");
+public sealed class AppHostOnKafka(): ECommerceAppHost("kafka", devTools: true);
 
-public sealed class AppHostOnRabbitMQ(): ECommerceAppHost("rabbitmq");
+public sealed class AppHostOnRabbitMQ(): ECommerceAppHost("rabbitmq", devTools: true);
+
+public sealed class ShopOnKafka(): ECommerceAppHost("kafka", devTools: false);
+
+public sealed class ShopOnRabbitMQ(): ECommerceAppHost("rabbitmq", devTools: false);
 
 [CollectionDefinition(Name)]
 public class AppHostOnKafkaCollection: ICollectionFixture<AppHostOnKafka>
@@ -96,4 +102,16 @@ public class AppHostOnKafkaCollection: ICollectionFixture<AppHostOnKafka>
 public class AppHostOnRabbitMQCollection: ICollectionFixture<AppHostOnRabbitMQ>
 {
     public const string Name = "AppHost on RabbitMQ";
+}
+
+[CollectionDefinition(Name)]
+public class ShopOnKafkaCollection: ICollectionFixture<ShopOnKafka>
+{
+    public const string Name = "Shop on Kafka";
+}
+
+[CollectionDefinition(Name)]
+public class ShopOnRabbitMQCollection: ICollectionFixture<ShopOnRabbitMQ>
+{
+    public const string Name = "Shop on RabbitMQ";
 }
