@@ -14,6 +14,7 @@ COPY ./Directory.Packages.props ./
 COPY ./Core.Build.props ./
 COPY ./Core/Core.csproj ./Core/
 COPY ./Core.Serialization/Core.Serialization.csproj ./Core.Serialization/
+COPY ./Core.PostgreSQL/Core.PostgreSQL.csproj ./Core.PostgreSQL/
 COPY ./Core.Marten/Core.Marten.csproj ./Core.Marten/
 COPY ./Core.WebApi/Core.WebApi.csproj ./Core.WebApi/
 COPY ./Sample/Tickets/Tickets/Tickets.csproj ./Sample/Tickets/Tickets/
@@ -25,6 +26,7 @@ RUN dotnet restore ./Sample/Tickets/Tickets.Api/Tickets.Api.csproj
 # Copy project files
 COPY ./Core ./Core
 COPY ./Core.Serialization ./Core.Serialization
+COPY ./Core.PostgreSQL ./Core.PostgreSQL
 COPY ./Core.Marten ./Core.Marten
 COPY ./Core.WebApi ./Core.WebApi
 COPY ./Sample/Tickets/Tickets ./Sample/Tickets/Tickets
