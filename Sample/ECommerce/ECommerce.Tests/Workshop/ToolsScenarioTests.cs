@@ -15,7 +15,7 @@ public class ToolsScenarioTests(ECommerceApps apps): ScenarioSpecification(apps)
 
     private TestStep WorkshopRuns => TheWorkshopRuns("tools");
 
-    [Fact]
+    [Fact(Skip = "TODO: needs On(otherApp, step) from Ogooreck 1.6.4, so the steps on the other apps run in the same test run")]
     public async Task APurchase_ShowsInEveryStore()
     {
         var purchase = AnotherCustomersPurchase();

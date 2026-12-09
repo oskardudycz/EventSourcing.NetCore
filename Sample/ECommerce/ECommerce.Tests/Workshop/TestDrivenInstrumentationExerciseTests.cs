@@ -26,7 +26,7 @@ public class TestDrivenInstrumentationExerciseTests(ECommerceApps apps): Scenari
         await base.DisposeAsync();
     }
 
-    [Fact]
+    [Fact(Skip = "TODO: needs On(otherApp, step) from Ogooreck 1.6.4, so the steps on the other apps run in the same test run")]
     public async Task WithoutTraceparent_TheFullTraceTreeFailsWhileTheCorrelatedTraceAndCausationChecksPass()
     {
         var now = Time.Now;
@@ -53,7 +53,7 @@ public class TestDrivenInstrumentationExerciseTests(ECommerceApps apps): Scenari
         failure.Message.ShouldContain("handle RequestFulfillment");
     }
 
-    [Fact]
+    [Fact(Skip = "TODO: needs On(otherApp, step) from Ogooreck 1.6.4, so the steps on the other apps run in the same test run")]
     public Task TheTestStep_RemovesTheTraceparentOnlyFromThePurchaseOfTheTest()
     {
         var anotherCustomerId = Guid.NewGuid();
@@ -64,7 +64,7 @@ public class TestDrivenInstrumentationExerciseTests(ECommerceApps apps): Scenari
             .Then([ExpectTrace(TheFullTraceTree()), ExpectCorrelatedTrace()], Ct);
     }
 
-    [Fact]
+    [Fact(Skip = "TODO: needs On(otherApp, step) from Ogooreck 1.6.4, so the steps on the other apps run in the same test run")]
     public Task WithTheTraceparent_TheFullTraceTreeAndTheCorrelatedTraceChecksPass()
     {
         var paymentId = PaymentMessages.PaymentId.DerivedFrom(OrderOf(customerId).Value);
