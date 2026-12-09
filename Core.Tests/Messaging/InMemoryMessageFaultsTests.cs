@@ -5,8 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Ogooreck.API;
 using Shouldly;
 using Xunit;
+using static Core.Messaging.Faults.MessageFaults;
 using static Core.Testing.Messaging.MessageBusTests;
-using static Core.Testing.Messaging.MessageFaults;
 using static Ogooreck.API.ApiSpecification;
 
 namespace Core.Tests.Messaging;

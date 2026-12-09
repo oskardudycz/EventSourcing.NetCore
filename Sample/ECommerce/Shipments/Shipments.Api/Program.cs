@@ -6,10 +6,18 @@ using Core.Messaging;
 using Core.OpenTelemetry;
 using Core.RabbitMQ;
 using ECommerce.ServiceDefaults;
+using ECommerce.Workshop;
 using Marten.Events.Daemon;
 using Shipments;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddECommerceTelemetry(OpenTelemetryOptions.Build(options =>
+    options
+        .WithTracing(t => t.AddSource("Marten"))
+        .WithMetrics(m => m.AddMeter("Marten"))
+        .DisableConsoleExporter(true)
+));
 
 builder.Services
     .AddNpgsqlDataSource(builder.Configuration.GetRequiredConnectionString("shipments"))
@@ -29,12 +37,7 @@ builder.Services
         .Queue(ShipmentsMessaging.Requests, boundTo: ShipmentsMessaging.Requests)
         .Queue(ShipmentsMessaging.Internal, boundTo: ShipmentsMessaging.Internal))
     .AddMessageBus(builder.Configuration)
-    .AddOpenTelemetry("Shipments", OpenTelemetryOptions.Build(options =>
-        options
-            .WithTracing(t => t.AddSource("Marten"))
-            .WithMetrics(m => m.AddMeter("Marten"))
-            .DisableConsoleExporter(true)
-    ))
+    .AddWorkshop(builder.Configuration)
     .AddControllersWithViews();
 
 builder.AddDefaultHealthChecks();
@@ -52,6 +55,7 @@ app.UseExceptionHandler()
     .UseEndpoints(endpoints =>
     {
         endpoints.MapControllers();
+        endpoints.MapWorkshop();
         endpoints.MapAsyncApi();
         endpoints.MapECommerceApiReference(openApiDocument: null, asyncApiDocument: "shipments");
     });

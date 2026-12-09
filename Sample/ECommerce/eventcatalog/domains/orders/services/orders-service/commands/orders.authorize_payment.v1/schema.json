@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "required": [
+    "paymentId",
+    "referenceId",
+    "amount",
+    "now",
+    "timesOutAt"
+  ],
+  "properties": {
+    "paymentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-68>"
+    },
+    "referenceId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-69>"
+    },
+    "amount": {
+      "type": "number",
+      "format": "double",
+      "x-parser-schema-id": "<anonymous-schema-70>"
+    },
+    "now": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-71>"
+    },
+    "timesOutAt": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-72>"
+    }
+  },
+  "x-parser-schema-id": "orders.Messaging.AuthorizePayment"
+}

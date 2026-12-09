@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "required": [
+    "paymentId",
+    "expiredAt"
+  ],
+  "properties": {
+    "paymentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-20>"
+    },
+    "expiredAt": {
+      "type": "string",
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-21>"
+    }
+  },
+  "x-parser-schema-id": "payments.Messaging.ExpirePaymentAuthorization"
+}

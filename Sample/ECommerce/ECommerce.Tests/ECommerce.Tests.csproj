@@ -6,6 +6,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="Aspire.Hosting.Testing" />
         <PackageReference Include="Shouldly" />
         <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
@@ -30,14 +31,16 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\Core.Testing\Core.Testing.csproj" />
         <ProjectReference Include="..\Carts\Carts.Api\Carts.Api.csproj" Aliases="carts" />
+        <ProjectReference Include="..\ECommerce.AppHost\ECommerce.AppHost.csproj" />
         <ProjectReference Include="..\ECommerce.Gateway\ECommerce.Gateway.csproj" Aliases="gateway" />
+        <ProjectReference Include="..\ECommerce.Workshop\ECommerce.Workshop.csproj" />
         <ProjectReference Include="..\Orders\Orders.Api\Orders.Api.csproj" Aliases="orders" />
         <ProjectReference Include="..\Payments\Payments.Api\Payments.Api.csproj" Aliases="payments" />
         <ProjectReference Include="..\Shipments\Shipments.Api\Shipments.Api.csproj" Aliases="shipments" />
     </ItemGroup>
 
     <ItemGroup>
-        <None Include="..\eventcatalog\specs\*.json" Link="eventcatalog\specs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <None Update="Documents\Jvm\*.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
 </Project>

@@ -1,0 +1,35 @@
+---
+id: shipments.shipment_failed.v1
+version: 1.0.0
+name: ShipmentFailed
+summary: >-
+  The products cannot ship. The reason tells if they are out of stock or the
+  fulfillment service rejected the request.
+badges: []
+schemaPath: schema.json
+owners:
+  - shipments
+---
+## Architecture
+<NodeGraph />
+
+
+## Schema
+<SchemaViewer file="schema.json" title="Message Schema" maxHeight="500" />
+
+
+
+## Bindings
+
+### x-in-memory
+
+
+
+
+
+
+## Classes in the code
+On the bus as `shipments:shipment_failed:v1`.
+
+- Orders: [Orders.Messaging.ShipmentFailed](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Orders/Orders/Messaging/ShipmentExternalEvent.cs)
+- Shipments: [Shipments.Messaging.ShipmentFailed](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Shipments/Shipments/Messaging/ShipmentExternalEvent.cs)

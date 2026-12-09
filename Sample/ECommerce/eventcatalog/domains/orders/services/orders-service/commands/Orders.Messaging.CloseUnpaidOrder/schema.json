@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "required": [
+    "orderId",
+    "now"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-1>"
+    },
+    "now": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-2>"
+    }
+  },
+  "x-parser-schema-id": "orders.Messaging.CloseUnpaidOrder"
+}

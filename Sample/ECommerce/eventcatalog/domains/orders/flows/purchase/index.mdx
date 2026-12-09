@@ -28,7 +28,7 @@ steps:
 
   - id: cart_checked_out
     message:
-      id: io.eventdriven.ecommerce.shoppingcarts.external.ShoppingCartExternalEvent.ShoppingCartCheckedOut
+      id: shopping_carts.shopping_cart_checked_out.v1
       version: 1.0.0
     next_step: orders_places_the_order
 
@@ -45,7 +45,7 @@ steps:
 
   - id: authorize_payment
     message:
-      id: io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment
+      id: orders.authorize_payment.v1
       version: 1.0.0
     next_step: payments_wait_for_the_customer
 
@@ -71,13 +71,13 @@ steps:
 
   - id: payment_authorized
     message:
-      id: io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentAuthorized
+      id: payments.payment_authorized.v1
       version: 1.0.0
     next_step: orders_confirms_the_order
 
   - id: reserve_stock
     message:
-      id: io.eventdriven.ecommerce.shipments.ShipmentCommand.ReserveStock
+      id: orders.reserve_stock.v1
       version: 1.0.0
     next_step: shipments_reserves_the_stock
 
@@ -94,7 +94,7 @@ steps:
 
   - id: stock_reserved
     message:
-      id: io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.StockReserved
+      id: shipments.stock_reserved.v1
       version: 1.0.0
     next_step: orders_confirms_the_order
 
@@ -109,7 +109,7 @@ steps:
 
   - id: request_fulfillment
     message:
-      id: io.eventdriven.ecommerce.shipments.ShipmentCommand.RequestFulfillment
+      id: orders.request_fulfillment.v1
       version: 1.0.0
     next_step: fulfillment_service
 
@@ -124,7 +124,7 @@ steps:
 
   - id: package_was_sent
     message:
-      id: io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.PackageWasSent
+      id: shipments.package_was_sent.v1
       version: 1.0.0
     next_step: orders_charges
 
@@ -137,13 +137,13 @@ steps:
 
   - id: capture_payment
     message:
-      id: io.eventdriven.ecommerce.payments.PaymentCommand.CapturePayment
+      id: orders.capture_payment.v1
       version: 1.0.0
     next_step: payment_captured
 
   - id: payment_captured
     message:
-      id: io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentCaptured
+      id: payments.payment_captured.v1
       version: 1.0.0
     next_step: order_completed
 
@@ -152,7 +152,7 @@ steps:
 
   - id: payment_failed
     message:
-      id: io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed
+      id: payments.payment_failed.v1
       version: 1.0.0
     next_step:
       id: orders_compensates
@@ -160,7 +160,7 @@ steps:
 
   - id: shipment_failed
     message:
-      id: io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed
+      id: shipments.shipment_failed.v1
       version: 1.0.0
     next_step:
       id: orders_compensates
@@ -179,16 +179,16 @@ steps:
 
   - id: cancel_payment
     message:
-      id: io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment
+      id: orders.cancel_payment.v1
       version: 1.0.0
 
   - id: release_stock
     message:
-      id: io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock
+      id: orders.release_stock.v1
       version: 1.0.0
 ---
 
-The purchase is a process across the four contexts. Orders runs it: its saga translates the other contexts' events into the order's commands, and the order decides the next step. The shop takes the money and the products on hold first, and charges only after the package left. When one step fails, the order undoes what the other one holds. The [README](https://github.com/oskardudycz/EventSourcing.JVM/tree/main/samples/e-commerce#cross-module-processes-with-compensation) explains each step.
+The purchase is a process across the four contexts. Orders runs it: its saga translates the other contexts' events into the order's commands, and the order decides the next step. The shop takes the money and the products on hold first, and charges only after the package left. When one step fails, the order undoes what the other one holds. The [README](https://github.com/oskardudycz/EventSourcing.NetCore/tree/main/Sample/ECommerce#cross-module-processes-with-compensation) explains each step.
 
 <NodeGraph />
 
@@ -281,4 +281,4 @@ A customer can cancel while the payment still waits, and then pay on the provide
 
 The same holds for the products. The saga asks for the payment and the reservation at once, so a customer can cancel before the warehouse answers, and `OrderCanceled` then said `NotReserved`. The reservation reaches a canceled order, which records `OrderStockReleaseRequested` with that `shipmentId`, once, and the saga sends `ReleaseStock`, so no products stay held.
 
-The [README](https://github.com/oskardudycz/EventSourcing.JVM/tree/main/samples/e-commerce#when-a-step-fails) explains the failures, paying again and the deadlines.
+The [README](https://github.com/oskardudycz/EventSourcing.NetCore/tree/main/Sample/ECommerce#when-a-step-fails) explains the failures, paying again and the deadlines.

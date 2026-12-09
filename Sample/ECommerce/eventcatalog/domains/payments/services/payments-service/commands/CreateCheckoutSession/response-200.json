@@ -1,0 +1,18 @@
+{
+  "required": [
+    "url",
+    "expiresAt"
+  ],
+  "type": "object",
+  "properties": {
+    "url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "isSchema": true
+}

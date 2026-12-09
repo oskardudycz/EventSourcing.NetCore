@@ -1,3 +1,4 @@
+using ECommerce.Tests.Grafana;
 using ECommerce.Tests.Shop;
 using Ogooreck.Kafka;
 using Ogooreck.RabbitMQ;
@@ -10,8 +11,13 @@ public sealed class ECommerceApps: IAsyncLifetime
     private readonly TestPostgres postgres = new();
     private readonly TestKafka kafka = new();
     private readonly TestRabbitMQ rabbitMQ = new();
+    private readonly TestGrafana grafana = new();
 
-    public ECommerceApps() => Gateway = new GatewayApi(this);
+    public ECommerceApps()
+    {
+        Gateway = new GatewayApi(this);
+        Grafana = new GrafanaApi(grafana);
+    }
 
     public ShopApps OnKafka { get; } = new("kafka", KafkaPlugin.Decorating<string, byte[]>());
 
@@ -27,12 +33,15 @@ public sealed class ECommerceApps: IAsyncLifetime
 
     public GatewayApi Gateway { get; }
 
+    public GrafanaApi Grafana { get; }
+
     public async ValueTask InitializeAsync()
     {
         var ct = TestContext.Current.CancellationToken;
         await postgres.InitializeAsync();
         await kafka.InitializeAsync();
         await rabbitMQ.InitializeAsync();
+        await grafana.InitializeAsync();
         await OnKafka.Start(ct);
         await OnRabbitMQ.Start(ct);
         await Gateway.Given().When(Ogooreck.API.ApiSpecification.Action(_ => Task.CompletedTask)).Then([], ct);
@@ -43,6 +52,7 @@ public sealed class ECommerceApps: IAsyncLifetime
         await Gateway.DisposeAsync();
         await OnRabbitMQ.DisposeAsync();
         await OnKafka.DisposeAsync();
+        await grafana.DisposeAsync();
         await rabbitMQ.DisposeAsync();
         await kafka.DisposeAsync();
         await postgres.DisposeAsync();

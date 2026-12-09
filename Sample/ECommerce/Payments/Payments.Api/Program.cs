@@ -6,12 +6,20 @@ using Core.Messaging;
 using Core.OpenTelemetry;
 using Core.RabbitMQ;
 using ECommerce.ServiceDefaults;
+using ECommerce.Workshop;
 using Marten.Events.Daemon;
 using Payments;
 using Payments.Api;
 using Payments.Api.CheckoutSessions;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddECommerceTelemetry(OpenTelemetryOptions.Build(options =>
+    options
+        .WithTracing(t => t.AddSource("Marten"))
+        .WithMetrics(m => m.AddMeter("Marten"))
+        .DisableConsoleExporter(true)
+));
 
 builder.Services
     .AddNpgsqlDataSource(builder.Configuration.GetRequiredConnectionString("payments"))
@@ -37,12 +45,7 @@ builder.Services
         .Queue(PaymentsMessaging.Requests, boundTo: PaymentsMessaging.Requests)
         .Queue(PaymentsMessaging.Internal, boundTo: PaymentsMessaging.Internal))
     .AddMessageBus(builder.Configuration)
-    .AddOpenTelemetry("Payments", OpenTelemetryOptions.Build(options =>
-        options
-            .WithTracing(t => t.AddSource("Marten"))
-            .WithMetrics(m => m.AddMeter("Marten"))
-            .DisableConsoleExporter(true)
-    ))
+    .AddWorkshop(builder.Configuration)
     .AddControllersWithViews();
 
 builder.AddDefaultHealthChecks();
@@ -61,6 +64,7 @@ app.UseExceptionHandler()
     {
         endpoints.MapCheckoutSessionEndpoints();
         endpoints.MapControllers();
+        endpoints.MapWorkshop();
         endpoints.MapOpenApi();
         endpoints.MapAsyncApi();
         endpoints.MapECommerceApiReference(openApiDocument: "payments", asyncApiDocument: "payments");

@@ -1,23 +1,32 @@
-// Taken from: https://github.com/davidfowl/WaitForDependenciesAspire/blob/main/WaitForDependencies.Aspire.Hosting/PostgreSqlHealthCheckExtensions.cs
-
 using Confluent.Kafka;
-using HealthChecks.Kafka;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Aspire.Hosting;
 
 public static class KafkaHealthCheckExtensions
 {
-    /// <summary>
-    /// Adds a health check to the PostgreSQL server resource.
-    /// </summary>
-    public static IResourceBuilder<KafkaServerResource> WithHealthCheck(this IResourceBuilder<KafkaServerResource> builder) =>
-        builder.WithAnnotation(HealthCheckAnnotation.Create(cs =>
-            new KafkaHealthCheck(new KafkaHealthCheckOptions
-            {
-                Configuration = new ProducerConfig
-                {
-                    BootstrapServers = cs,
-                    AllowAutoCreateTopics = true
-                }
-            })));
+    public static IResourceBuilder<KafkaServerResource> WithHealthCheck(this IResourceBuilder<KafkaServerResource> builder)
+    {
+        var producingHealthChecks = builder.Resource.Annotations
+            .OfType<ApplicationModel.HealthCheckAnnotation>()
+            .ToList();
+        foreach (var healthCheck in producingHealthChecks)
+            builder.Resource.Annotations.Remove(healthCheck);
+
+        string? bootstrapServers = null;
+        builder.ApplicationBuilder.Eventing.Subscribe<ConnectionStringAvailableEvent>(builder.Resource,
+            async (_, ct) => bootstrapServers = await builder.Resource.ConnectionStringExpression.GetValueAsync(ct));
+
+        var healthCheckKey = $"{builder.Resource.Name}_broker_check";
+        builder.ApplicationBuilder.Services.AddHealthChecks().AddCheck(healthCheckKey, () =>
+        {
+            using var admin = new AdminClientBuilder(new AdminClientConfig { BootstrapServers = bootstrapServers })
+                .Build();
+            admin.GetMetadata(TimeSpan.FromSeconds(5));
+            return HealthCheckResult.Healthy();
+        });
+
+        return builder.WithHealthCheck(healthCheckKey);
+    }
 }

@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "grafana": {
+      "type": "http",
+      "url": "http://localhost:8091/mcp"
+    },
+    "postgres": {
+      "type": "sse",
+      "url": "http://localhost:8092/sse"
+    },
+    "kafbat": {
+      "type": "sse",
+      "url": "http://localhost:8090/mcp/sse"
+    },
+    "rabbitmq": {
+      "type": "http",
+      "url": "http://localhost:8095/mcp"
+    }
+  }
+}

@@ -21,7 +21,7 @@ public class OrderMetrics
         revenue = meter.CreateHistogram<double>(
             "ecommerce.order.revenue", unit: "dollars", description: "The amounts charged for completed orders");
         leadTime = meter.CreateHistogram<double>(
-            "ecommerce.order.lead.time", unit: "s", description: "Time from placing an order to the stage");
+            "ecommerce.order.lead.time", unit: "ms", description: "Time from placing an order to the stage");
         meter.CreateObservableGauge("ecommerce.orders.in.progress",
             () => pendingOrders.Count(CancellationToken.None).GetAwaiter().GetResult(),
             description: "Orders placed and not yet completed, canceled or closed unpaid");
@@ -54,7 +54,7 @@ public class OrderMetrics
     }
 
     private void RecordLeadTime(string stage, TimeSpan duration) =>
-        leadTime.Record(duration.TotalSeconds, new KeyValuePair<string, object?>(Stage, stage));
+        leadTime.Record(duration.TotalMilliseconds, new KeyValuePair<string, object?>(Stage, stage));
 
     private static TimeSpan SincePlaced(IReadOnlyList<Messaging.OrderEvent> pastEvents,
         IReadOnlyList<Messaging.OrderEvent> appendedEvents, DateTimeOffset at) =>

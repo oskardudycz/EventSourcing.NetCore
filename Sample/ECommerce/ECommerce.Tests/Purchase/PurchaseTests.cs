@@ -1,5 +1,5 @@
 using System.Globalization;
-using Core.Testing.Messaging;
+using Core.Messaging.Faults;
 using Microsoft.Extensions.DependencyInjection;
 using Ogooreck.API;
 using Shouldly;
@@ -161,11 +161,29 @@ public abstract class PurchaseTests: IAsyncDisposable
                         Span(
                             "handle PlaceOrder",
                             Span(
+                                "command.handle",
+                                new Dictionary<string, string>
+                                {
+                                    ["eventdriven.command.type"] = "PlaceOrder",
+                                    ["eventdriven.command.status"] = "success",
+                                    ["eventdriven.command.event_types"] = "OrderPlaced",
+                                    ["eventdriven.stream.name"] = OrderMessages.OrderFacade.MapToStreamId(orderId),
+                                    ["eventdriven.stream.version.after"] = "1"
+                                },
+                                Span(
+                                    "eventStore.appendToStream",
+                                    new Dictionary<string, string>
+                                    {
+                                        ["eventdriven.eventstore.append.status"] = "success"
+                                    })),
+                            Span(
                                 "handle OrderPlaced",
                                 Span("process OrderSaga"),
                                 Span("handle AuthorizePayment"),
                                 Span("handle ReserveStock")))))),
-                ExpectCorrelatedTrace()
+                ExpectCorrelatedTrace(),
+                ExpectMetric("eventdriven.command.handle",
+                    new Dictionary<string, string> { ["eventdriven.command.type"] = "PlaceOrder" }, 1)
             ], ct);
 
         PaymentGateway.CallsFor(paymentId).ShouldBeEmpty();
@@ -235,6 +253,12 @@ public abstract class PurchaseTests: IAsyncDisposable
                                 Span("process OrderSaga"),
                                 Span("handle AuthorizePayment"),
                                 Span("handle ReserveStock")))))),
+                ExpectMetric("eventdriven.command.handle",
+                    new Dictionary<string, string> { ["eventdriven.command.type"] = "CheckOutShoppingCart" }, 1),
+                ExpectMetric("eventdriven.command.handle",
+                    new Dictionary<string, string> { ["eventdriven.command.type"] = "AuthorizePayment" }, 1),
+                ExpectMetric("eventdriven.command.handle",
+                    new Dictionary<string, string> { ["eventdriven.command.type"] = "ReserveStock" }, 1),
                 ExpectMetric("ecommerce.order.revenue", new Dictionary<string, string>(), 0),
                 ExpectMetric("ecommerce.order.lead.time", new Dictionary<string, string>(), 0)
             ], ct);
@@ -373,7 +397,12 @@ public abstract class PurchaseTests: IAsyncDisposable
                     new PaymentMessages.TimeOutPayment(paymentId.Value, timedOutAt),
                     new PaymentMessages.PaymentFailed(orderReference, paymentId.Value, timedOutAt),
                     new OrderMessages.RecordOrderPaymentFailure(orderId.Value, paymentId.Value, timedOutAt, null)),
-                ExpectTrace(Span("handle TimeOutPayment", Span("handle RecordOrderPaymentFailure"))),
+                ExpectTrace(Span(
+                    "POST /customers/{customerId}/orders/{orderId}/payments/{paymentId}/checkout-session",
+                    Span(
+                        "handle TimeOutPayment",
+                        Handled("TimeOutPayment"),
+                        Span("handle RecordOrderPaymentFailure", Handled("RecordOrderPaymentFailure"))))),
                 ExpectCorrelatedTrace()
             ], ct);
 
@@ -417,7 +446,14 @@ public abstract class PurchaseTests: IAsyncDisposable
             .Then([
                 ExpectPublished(
                     new OrderMessages.CloseUnpaidOrder(orderId.Value, null),
-                    new OrderMessages.ReleaseStock(shipmentId.Value, null))
+                    new OrderMessages.ReleaseStock(shipmentId.Value, null)),
+                ExpectTrace(Span(
+                    "handle RecordOrderPaymentFailure",
+                    Span(
+                        "handle CloseUnpaidOrder",
+                        Handled("CloseUnpaidOrder"),
+                        Span("handle ReleaseStock", Handled("ReleaseStock"))))),
+                ExpectCorrelatedTrace()
             ], ct);
 
     [Fact]
@@ -611,6 +647,14 @@ public abstract class PurchaseTests: IAsyncDisposable
 
     private bool IsAbout(object message) =>
         message.ToString()!.Contains(customerId.ToString(), StringComparison.Ordinal);
+
+    private static ExpectedSpan Handled(string commandType) =>
+        Span("command.handle",
+            new Dictionary<string, string>
+            {
+                ["eventdriven.command.type"] = commandType,
+                ["eventdriven.command.status"] = "success"
+            });
 
     private static string Capture(double amount) =>
         string.Create(CultureInfo.InvariantCulture, $"capture:{amount}");

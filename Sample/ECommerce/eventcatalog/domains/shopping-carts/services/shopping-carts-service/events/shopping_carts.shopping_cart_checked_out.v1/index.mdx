@@ -1,0 +1,35 @@
+---
+id: shopping_carts.shopping_cart_checked_out.v1
+version: 1.0.0
+name: ShoppingCartCheckedOut
+summary: >-
+  The customer checked out the shopping cart. It carries the customer, the
+  products, their prices and the total.
+badges: []
+schemaPath: schema.json
+owners:
+  - shopping-carts
+---
+## Architecture
+<NodeGraph />
+
+
+## Schema
+<SchemaViewer file="schema.json" title="Message Schema" maxHeight="500" />
+
+
+
+## Bindings
+
+### x-in-memory
+
+
+
+
+
+
+## Classes in the code
+On the bus as `shopping_carts:shopping_cart_checked_out:v1`.
+
+- Shopping carts: [Carts.Messaging.ShoppingCartCheckedOut](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Carts/Carts/Messaging/ShoppingCartCheckedOut.cs)
+- Orders: [Orders.Messaging.ShoppingCartCheckedOut](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Orders/Orders/Messaging/ShoppingCartCheckedOut.cs)

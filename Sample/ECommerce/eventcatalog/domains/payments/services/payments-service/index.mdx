@@ -20,7 +20,33 @@ sends:
     version: 1.0.0
     to:
       - id: payments-responses
+  - id: paymentAuthorized
+    version: 1.0.0
+    to:
+      - id: payments-responses
+  - id: paymentCaptured
+    version: 1.0.0
+    to:
+      - id: payments-responses
+  - id: paymentFailed
+    version: 1.0.0
+    to:
+      - id: payments-responses
+  - id: payments.payment_authorized.v1
+    version: 1.0.0
+    to:
+      - id: payments-responses
+  - id: payments.payment_captured.v1
+    version: 1.0.0
+    to:
+      - id: payments-responses
+  - id: payments.payment_failed.v1
+    version: 1.0.0
+    to:
+      - id: payments-responses
 receives:
+  - id: payments-service-CreateCheckoutSession
+    version: 1.0.0
   - id: >-
       io.eventdriven.ecommerce.payments.PaymentCommand.ConfirmPaymentAuthorization
     version: 1.0.0
@@ -55,9 +81,77 @@ receives:
     version: 1.0.0
     from:
       - id: payments-requests
+  - id: authorizePayment
+    version: 1.0.0
+    from:
+      - id: payments-requests
+  - id: capturePayment
+    version: 1.0.0
+    from:
+      - id: payments-requests
+  - id: cancelPayment
+    version: 1.0.0
+    from:
+      - id: payments-requests
+  - id: confirmPaymentAuthorization
+    version: 1.0.0
+    from:
+      - id: payments-internal
+  - id: confirmPaymentCapture
+    version: 1.0.0
+    from:
+      - id: payments-internal
+  - id: failPaymentCapture
+    version: 1.0.0
+    from:
+      - id: payments-internal
+  - id: timeOutPayment
+    version: 1.0.0
+    from:
+      - id: payments-internal
+  - id: expirePaymentAuthorization
+    version: 1.0.0
+    from:
+      - id: payments-internal
+  - id: orders.authorize_payment.v1
+    version: 1.0.0
+    from:
+      - id: payments-requests
+  - id: orders.capture_payment.v1
+    version: 1.0.0
+    from:
+      - id: payments-requests
+  - id: orders.cancel_payment.v1
+    version: 1.0.0
+    from:
+      - id: payments-requests
+  - id: Payments.Messaging.ConfirmPaymentAuthorization
+    version: 1.0.0
+    from:
+      - id: payments-internal
+  - id: Payments.Messaging.ConfirmPaymentCapture
+    version: 1.0.0
+    from:
+      - id: payments-internal
+  - id: Payments.Messaging.FailPaymentCapture
+    version: 1.0.0
+    from:
+      - id: payments-internal
+  - id: Payments.Messaging.TimeOutPayment
+    version: 1.0.0
+    from:
+      - id: payments-internal
+  - id: Payments.Messaging.ExpirePaymentAuthorization
+    version: 1.0.0
+    from:
+      - id: payments-internal
 schemaPath: asyncapi-payments.json
 specifications:
-  asyncapiPath: asyncapi-payments.json
+  - type: openapi
+    path: openapi-payments.json
+    name: E-Commerce
+  - type: asyncapi
+    path: asyncapi-payments.json
 owners:
   - payments
 writesTo:

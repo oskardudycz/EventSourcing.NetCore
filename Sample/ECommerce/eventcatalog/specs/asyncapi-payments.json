@@ -3,769 +3,702 @@
   "info": {
     "title": "E-commerce",
     "version": "1.0.0",
-    "description": "Payments through a payment provider. The customer authorizes a payment on the provider\u0027s page. The shop charges the customer later, or cancels the payment. It answers on payments-responses.",
-    "x-generator": "springwolf"
+    "description": "Payments through a payment provider. The customer authorizes a payment on the provider\u0027s page. The shop charges the customer later, or cancels the payment. It answers on payments-responses."
   },
-  "defaultContentType": "application/json",
+  "id": "urn:payments",
   "servers": {
     "in-memory": {
       "host": "localhost",
-      "protocol": "in-memory",
-      "description": "The message bus inside the application. Each channel delivers a message to the queues bound to it with a matching routing key, as a RabbitMQ topic exchange does."
+      "protocol": "in-memory"
     },
     "kafka": {
       "host": "localhost:9092",
-      "protocol": "kafka",
-      "description": "Apache Kafka, with messaging.bus\u003dkafka. Each channel is a topic. A queue is a consumer group."
+      "protocol": "kafka"
     },
     "rabbitmq": {
       "host": "localhost:5672",
-      "protocol": "amqp",
-      "description": "RabbitMQ, with messaging.bus\u003drabbitmq. Each channel is a topic exchange. A queue is a quorum queue bound to it with a routing key pattern."
+      "protocol": "amqp"
     }
   },
   "channels": {
-    "payments-internal": {
-      "address": "payments-internal",
-      "messages": {
-        "io.eventdriven.ecommerce.payments.PaymentCommand.ConfirmPaymentAuthorization": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.PaymentCommand.ConfirmPaymentAuthorization"
-        },
-        "io.eventdriven.ecommerce.payments.PaymentCommand.ConfirmPaymentCapture": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.PaymentCommand.ConfirmPaymentCapture"
-        },
-        "io.eventdriven.ecommerce.payments.PaymentCommand.ExpirePaymentAuthorization": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.PaymentCommand.ExpirePaymentAuthorization"
-        },
-        "io.eventdriven.ecommerce.payments.PaymentCommand.FailPaymentCapture": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.PaymentCommand.FailPaymentCapture"
-        },
-        "io.eventdriven.ecommerce.payments.PaymentCommand.TimeOutPayment": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.PaymentCommand.TimeOutPayment"
-        }
-      },
-      "bindings": {}
-    },
     "payments-requests": {
       "address": "payments-requests",
       "messages": {
-        "io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment"
+        "orders.authorize_payment.v1": {
+          "$ref": "#/components/messages/orders.authorize_payment.v1"
         },
-        "io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment"
+        "orders.capture_payment.v1": {
+          "$ref": "#/components/messages/orders.capture_payment.v1"
         },
-        "io.eventdriven.ecommerce.payments.PaymentCommand.CapturePayment": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.PaymentCommand.CapturePayment"
+        "orders.cancel_payment.v1": {
+          "$ref": "#/components/messages/orders.cancel_payment.v1"
         }
       },
-      "bindings": {}
+      "description": ""
+    },
+    "payments-internal": {
+      "address": "payments-internal",
+      "messages": {
+        "Payments.Messaging.ConfirmPaymentAuthorization": {
+          "$ref": "#/components/messages/Payments.Messaging.ConfirmPaymentAuthorization"
+        },
+        "Payments.Messaging.ConfirmPaymentCapture": {
+          "$ref": "#/components/messages/Payments.Messaging.ConfirmPaymentCapture"
+        },
+        "Payments.Messaging.FailPaymentCapture": {
+          "$ref": "#/components/messages/Payments.Messaging.FailPaymentCapture"
+        },
+        "Payments.Messaging.TimeOutPayment": {
+          "$ref": "#/components/messages/Payments.Messaging.TimeOutPayment"
+        },
+        "Payments.Messaging.ExpirePaymentAuthorization": {
+          "$ref": "#/components/messages/Payments.Messaging.ExpirePaymentAuthorization"
+        }
+      },
+      "description": ""
     },
     "payments-responses": {
       "address": "payments-responses",
       "messages": {
-        "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentAuthorized": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentAuthorized"
+        "payments.payment_authorized.v1": {
+          "$ref": "#/components/messages/payments.payment_authorized.v1"
         },
-        "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentCaptured": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentCaptured"
+        "payments.payment_captured.v1": {
+          "$ref": "#/components/messages/payments.payment_captured.v1"
         },
-        "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed"
+        "payments.payment_failed.v1": {
+          "$ref": "#/components/messages/payments.payment_failed.v1"
         }
       },
-      "bindings": {}
-    }
-  },
-  "components": {
-    "schemas": {
-      "HeadersNotDocumented": {
-        "title": "HeadersNotDocumented",
-        "type": "object",
-        "properties": {},
-        "description": "There can be headers, but they are not explicitly documented.",
-        "examples": [
-          {}
-        ]
-      },
-      "io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment": {
-        "title": "AuthorizePayment",
-        "type": "object",
-        "properties": {
-          "amount": {
-            "type": "number",
-            "format": "double"
-          },
-          "now": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "paymentId": {
-            "title": "Id",
-            "type": "string"
-          },
-          "referenceId": {
-            "type": "string"
-          },
-          "timesOutAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "description": "Asks for a payment of the amount. The payment waits until the customer authorizes it on the payment provider\u0027s page.",
-        "examples": [
-          {
-            "amount": 1.1,
-            "now": "2015-07-20T15:49:04-07:00",
-            "paymentId": "string",
-            "referenceId": "string",
-            "timesOutAt": "2015-07-20T15:49:04-07:00"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment": {
-        "title": "CancelPayment",
-        "type": "object",
-        "properties": {
-          "now": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "paymentId": {
-            "title": "Id",
-            "type": "string"
-          }
-        },
-        "description": "Cancels an authorized payment before the customer is charged.",
-        "examples": [
-          {
-            "now": "2015-07-20T15:49:04-07:00",
-            "paymentId": "string"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.payments.PaymentCommand.CapturePayment": {
-        "title": "CapturePayment",
-        "type": "object",
-        "properties": {
-          "now": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "paymentId": {
-            "title": "Id",
-            "type": "string"
-          }
-        },
-        "description": "Asks to charge the customer the authorized amount.",
-        "examples": [
-          {
-            "now": "2015-07-20T15:49:04-07:00",
-            "paymentId": "string"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.payments.PaymentCommand.ConfirmPaymentAuthorization": {
-        "title": "ConfirmPaymentAuthorization",
-        "type": "object",
-        "properties": {
-          "captureBefore": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "now": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "paymentId": {
-            "title": "Id",
-            "type": "string"
-          }
-        },
-        "description": "The payment provider\u0027s answer: the payment is authorized. The provider keeps the amount for the shop until the date by which the shop must charge the customer.",
-        "examples": [
-          {
-            "captureBefore": "2015-07-20T15:49:04-07:00",
-            "now": "2015-07-20T15:49:04-07:00",
-            "paymentId": "string"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.payments.PaymentCommand.ConfirmPaymentCapture": {
-        "title": "ConfirmPaymentCapture",
-        "type": "object",
-        "properties": {
-          "now": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "paymentId": {
-            "title": "Id",
-            "type": "string"
-          }
-        },
-        "description": "The payment provider\u0027s answer: the customer was charged.",
-        "examples": [
-          {
-            "now": "2015-07-20T15:49:04-07:00",
-            "paymentId": "string"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.payments.PaymentCommand.ExpirePaymentAuthorization": {
-        "title": "ExpirePaymentAuthorization",
-        "type": "object",
-        "properties": {
-          "expiredAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "paymentId": {
-            "title": "Id",
-            "type": "string"
-          }
-        },
-        "description": "Fails a payment whose authorization ran out before the shop charged the customer.",
-        "examples": [
-          {
-            "expiredAt": "2015-07-20T15:49:04-07:00",
-            "paymentId": "string"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.payments.PaymentCommand.FailPaymentCapture": {
-        "title": "FailPaymentCapture",
-        "type": "object",
-        "properties": {
-          "now": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "paymentId": {
-            "title": "Id",
-            "type": "string"
-          },
-          "reason": {
-            "title": "CaptureFailureReason",
-            "type": "string",
-            "const": "UnexpectedError"
-          }
-        },
-        "description": "Records that charging the customer failed, and why.",
-        "examples": [
-          {
-            "now": "2015-07-20T15:49:04-07:00",
-            "paymentId": "string",
-            "reason": "UnexpectedError"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.payments.PaymentCommand.TimeOutPayment": {
-        "title": "TimeOutPayment",
-        "type": "object",
-        "properties": {
-          "paymentId": {
-            "title": "Id",
-            "type": "string"
-          },
-          "timedOutAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "description": "Fails a payment that the customer did not pay in time.",
-        "examples": [
-          {
-            "paymentId": "string",
-            "timedOutAt": "2015-07-20T15:49:04-07:00"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentAuthorized": {
-        "title": "PaymentAuthorized",
-        "type": "object",
-        "properties": {
-          "authorizedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "paymentId": {
-            "title": "Id",
-            "type": "string"
-          },
-          "referenceId": {
-            "type": "string"
-          }
-        },
-        "description": "The payment is authorized: the payment provider keeps the amount for the requester. The customer is not charged yet.",
-        "examples": [
-          {
-            "authorizedAt": "2015-07-20T15:49:04-07:00",
-            "paymentId": "string",
-            "referenceId": "string"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentCaptured": {
-        "title": "PaymentCaptured",
-        "type": "object",
-        "properties": {
-          "capturedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "paymentId": {
-            "title": "Id",
-            "type": "string"
-          },
-          "referenceId": {
-            "type": "string"
-          }
-        },
-        "description": "The customer was charged.",
-        "examples": [
-          {
-            "capturedAt": "2015-07-20T15:49:04-07:00",
-            "paymentId": "string",
-            "referenceId": "string"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed": {
-        "title": "PaymentFailed",
-        "type": "object",
-        "properties": {
-          "failedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "paymentId": {
-            "title": "Id",
-            "type": "string"
-          },
-          "referenceId": {
-            "type": "string"
-          }
-        },
-        "description": "The payment failed: the customer did not authorize it in time, the authorization ran out, or charging the customer failed.",
-        "examples": [
-          {
-            "failedAt": "2015-07-20T15:49:04-07:00",
-            "paymentId": "string",
-            "referenceId": "string"
-          }
-        ]
-      }
-    },
-    "messages": {
-      "io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment",
-        "title": "AuthorizePayment",
-        "description": "Asks for a payment of the amount. The payment waits until the customer authorizes it on the payment provider\u0027s page.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "command"
-      },
-      "io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment",
-        "title": "CancelPayment",
-        "description": "Cancels an authorized payment before the customer is charged.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "command"
-      },
-      "io.eventdriven.ecommerce.payments.PaymentCommand.CapturePayment": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.PaymentCommand.CapturePayment"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.payments.PaymentCommand.CapturePayment",
-        "title": "CapturePayment",
-        "description": "Asks to charge the customer the authorized amount.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "command"
-      },
-      "io.eventdriven.ecommerce.payments.PaymentCommand.ConfirmPaymentAuthorization": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.PaymentCommand.ConfirmPaymentAuthorization"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.payments.PaymentCommand.ConfirmPaymentAuthorization",
-        "title": "ConfirmPaymentAuthorization",
-        "description": "The payment provider\u0027s answer: the payment is authorized. The provider keeps the amount for the shop until the date by which the shop must charge the customer.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "command"
-      },
-      "io.eventdriven.ecommerce.payments.PaymentCommand.ConfirmPaymentCapture": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.PaymentCommand.ConfirmPaymentCapture"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.payments.PaymentCommand.ConfirmPaymentCapture",
-        "title": "ConfirmPaymentCapture",
-        "description": "The payment provider\u0027s answer: the customer was charged.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "command"
-      },
-      "io.eventdriven.ecommerce.payments.PaymentCommand.ExpirePaymentAuthorization": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.PaymentCommand.ExpirePaymentAuthorization"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.payments.PaymentCommand.ExpirePaymentAuthorization",
-        "title": "ExpirePaymentAuthorization",
-        "description": "Fails a payment whose authorization ran out before the shop charged the customer.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "command"
-      },
-      "io.eventdriven.ecommerce.payments.PaymentCommand.FailPaymentCapture": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.PaymentCommand.FailPaymentCapture"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.payments.PaymentCommand.FailPaymentCapture",
-        "title": "FailPaymentCapture",
-        "description": "Records that charging the customer failed, and why.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "command"
-      },
-      "io.eventdriven.ecommerce.payments.PaymentCommand.TimeOutPayment": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.PaymentCommand.TimeOutPayment"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.payments.PaymentCommand.TimeOutPayment",
-        "title": "TimeOutPayment",
-        "description": "Fails a payment that the customer did not pay in time.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "command"
-      },
-      "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentAuthorized": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentAuthorized"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentAuthorized",
-        "title": "PaymentAuthorized",
-        "description": "The payment is authorized: the payment provider keeps the amount for the requester. The customer is not charged yet.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "event"
-      },
-      "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentCaptured": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentCaptured"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentCaptured",
-        "title": "PaymentCaptured",
-        "description": "The customer was charged.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "event"
-      },
-      "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed",
-        "title": "PaymentFailed",
-        "description": "The payment failed: the customer did not authorize it in time, the authorization ran out, or charging the customer failed.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "event"
-      }
+      "description": ""
     }
   },
   "operations": {
-    "payments-internal_receive_confirmPaymentAuthorization": {
-      "action": "receive",
-      "channel": {
-        "$ref": "#/channels/payments-internal"
-      },
-      "title": "payments-internal_receive",
-      "description": "Records that the payment is authorized, and the date by which the shop must charge the customer.",
-      "bindings": {
-        "x-in-memory": {}
-      },
-      "messages": [
-        {
-          "$ref": "#/channels/payments-internal/messages/io.eventdriven.ecommerce.payments.PaymentCommand.ConfirmPaymentAuthorization"
-        }
-      ]
-    },
-    "payments-internal_receive_confirmPaymentCapture": {
-      "action": "receive",
-      "channel": {
-        "$ref": "#/channels/payments-internal"
-      },
-      "title": "payments-internal_receive",
-      "description": "Records that the customer was charged.",
-      "bindings": {
-        "x-in-memory": {}
-      },
-      "messages": [
-        {
-          "$ref": "#/channels/payments-internal/messages/io.eventdriven.ecommerce.payments.PaymentCommand.ConfirmPaymentCapture"
-        }
-      ]
-    },
-    "payments-internal_receive_expirePaymentAuthorization": {
-      "action": "receive",
-      "channel": {
-        "$ref": "#/channels/payments-internal"
-      },
-      "title": "payments-internal_receive",
-      "description": "Fails the payment, because its authorization ran out before the shop charged the customer.",
-      "bindings": {
-        "x-in-memory": {}
-      },
-      "messages": [
-        {
-          "$ref": "#/channels/payments-internal/messages/io.eventdriven.ecommerce.payments.PaymentCommand.ExpirePaymentAuthorization"
-        }
-      ]
-    },
-    "payments-internal_receive_failPaymentCapture": {
-      "action": "receive",
-      "channel": {
-        "$ref": "#/channels/payments-internal"
-      },
-      "title": "payments-internal_receive",
-      "description": "Records that charging the customer failed.",
-      "bindings": {
-        "x-in-memory": {}
-      },
-      "messages": [
-        {
-          "$ref": "#/channels/payments-internal/messages/io.eventdriven.ecommerce.payments.PaymentCommand.FailPaymentCapture"
-        }
-      ]
-    },
-    "payments-internal_receive_timeOutPayment": {
-      "action": "receive",
-      "channel": {
-        "$ref": "#/channels/payments-internal"
-      },
-      "title": "payments-internal_receive",
-      "description": "Fails the payment, because the customer did not pay in time.",
-      "bindings": {
-        "x-in-memory": {}
-      },
-      "messages": [
-        {
-          "$ref": "#/channels/payments-internal/messages/io.eventdriven.ecommerce.payments.PaymentCommand.TimeOutPayment"
-        }
-      ]
-    },
     "payments-requests_receive_authorizePayment": {
       "action": "receive",
       "channel": {
         "$ref": "#/channels/payments-requests"
       },
-      "title": "payments-requests_receive",
+      "title": "payments-requests_receive_authorizePayment",
       "description": "Records a payment that waits for the customer to authorize it on the payment provider\u0027s page.",
-      "bindings": {
-        "x-in-memory": {}
-      },
       "messages": [
         {
-          "$ref": "#/channels/payments-requests/messages/io.eventdriven.ecommerce.payments.PaymentCommand.AuthorizePayment"
+          "$ref": "#/channels/payments-requests/messages/orders.authorize_payment.v1"
         }
-      ]
-    },
-    "payments-requests_receive_cancelPayment": {
-      "action": "receive",
-      "channel": {
-        "$ref": "#/channels/payments-requests"
-      },
-      "title": "payments-requests_receive",
-      "description": "Cancels the authorized payment, so the customer is never charged.",
+      ],
       "bindings": {
         "x-in-memory": {}
-      },
-      "messages": [
-        {
-          "$ref": "#/channels/payments-requests/messages/io.eventdriven.ecommerce.payments.PaymentCommand.CancelPayment"
-        }
-      ]
+      }
     },
     "payments-requests_receive_capturePayment": {
       "action": "receive",
       "channel": {
         "$ref": "#/channels/payments-requests"
       },
-      "title": "payments-requests_receive",
+      "title": "payments-requests_receive_capturePayment",
       "description": "Asks the payment provider to charge the customer.",
-      "bindings": {
-        "x-in-memory": {}
-      },
       "messages": [
         {
-          "$ref": "#/channels/payments-requests/messages/io.eventdriven.ecommerce.payments.PaymentCommand.CapturePayment"
+          "$ref": "#/channels/payments-requests/messages/orders.capture_payment.v1"
         }
-      ]
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
     },
-    "payments-responses_send_onAuthorizationExpired": {
-      "action": "send",
+    "payments-requests_receive_cancelPayment": {
+      "action": "receive",
       "channel": {
-        "$ref": "#/channels/payments-responses"
+        "$ref": "#/channels/payments-requests"
       },
-      "title": "payments-responses_send",
-      "description": "Tells the requester that the payment failed.",
-      "bindings": {
-        "x-in-memory": {}
-      },
+      "title": "payments-requests_receive_cancelPayment",
+      "description": "Cancels the authorized payment, so the customer is never charged.",
       "messages": [
         {
-          "$ref": "#/channels/payments-responses/messages/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed"
+          "$ref": "#/channels/payments-requests/messages/orders.cancel_payment.v1"
         }
-      ]
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
+    },
+    "payments-internal_receive_confirmPaymentAuthorization": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/payments-internal"
+      },
+      "title": "payments-internal_receive_confirmPaymentAuthorization",
+      "description": "Records that the payment is authorized, and the date by which the shop must charge the customer.",
+      "messages": [
+        {
+          "$ref": "#/channels/payments-internal/messages/Payments.Messaging.ConfirmPaymentAuthorization"
+        }
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
+    },
+    "payments-internal_receive_confirmPaymentCapture": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/payments-internal"
+      },
+      "title": "payments-internal_receive_confirmPaymentCapture",
+      "description": "Records that the customer was charged.",
+      "messages": [
+        {
+          "$ref": "#/channels/payments-internal/messages/Payments.Messaging.ConfirmPaymentCapture"
+        }
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
+    },
+    "payments-internal_receive_failPaymentCapture": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/payments-internal"
+      },
+      "title": "payments-internal_receive_failPaymentCapture",
+      "description": "Records that charging the customer failed.",
+      "messages": [
+        {
+          "$ref": "#/channels/payments-internal/messages/Payments.Messaging.FailPaymentCapture"
+        }
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
+    },
+    "payments-internal_receive_timeOutPayment": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/payments-internal"
+      },
+      "title": "payments-internal_receive_timeOutPayment",
+      "description": "Fails the payment, because the customer did not pay in time.",
+      "messages": [
+        {
+          "$ref": "#/channels/payments-internal/messages/Payments.Messaging.TimeOutPayment"
+        }
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
+    },
+    "payments-internal_receive_expirePaymentAuthorization": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/payments-internal"
+      },
+      "title": "payments-internal_receive_expirePaymentAuthorization",
+      "description": "Fails the payment, because its authorization ran out before the shop charged the customer.",
+      "messages": [
+        {
+          "$ref": "#/channels/payments-internal/messages/Payments.Messaging.ExpirePaymentAuthorization"
+        }
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
     },
     "payments-responses_send_onAuthorized": {
       "action": "send",
       "channel": {
         "$ref": "#/channels/payments-responses"
       },
-      "title": "payments-responses_send",
+      "title": "payments-responses_send_onAuthorized",
       "description": "Tells the requester that the payment is authorized.",
-      "bindings": {
-        "x-in-memory": {}
-      },
       "messages": [
         {
-          "$ref": "#/channels/payments-responses/messages/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentAuthorized"
+          "$ref": "#/channels/payments-responses/messages/payments.payment_authorized.v1"
         }
-      ]
-    },
-    "payments-responses_send_onCaptureFailed": {
-      "action": "send",
-      "channel": {
-        "$ref": "#/channels/payments-responses"
-      },
-      "title": "payments-responses_send",
-      "description": "Tells the requester that the payment failed.",
+      ],
       "bindings": {
         "x-in-memory": {}
-      },
-      "messages": [
-        {
-          "$ref": "#/channels/payments-responses/messages/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed"
-        }
-      ]
+      }
     },
     "payments-responses_send_onCaptured": {
       "action": "send",
       "channel": {
         "$ref": "#/channels/payments-responses"
       },
-      "title": "payments-responses_send",
+      "title": "payments-responses_send_onCaptured",
       "description": "Tells the requester that the customer was charged.",
-      "bindings": {
-        "x-in-memory": {}
-      },
       "messages": [
         {
-          "$ref": "#/channels/payments-responses/messages/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentCaptured"
+          "$ref": "#/channels/payments-responses/messages/payments.payment_captured.v1"
         }
-      ]
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
+    },
+    "payments-responses_send_onCaptureFailed": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/payments-responses"
+      },
+      "title": "payments-responses_send_onCaptureFailed",
+      "description": "Tells the requester that the payment failed.",
+      "messages": [
+        {
+          "$ref": "#/channels/payments-responses/messages/payments.payment_failed.v1"
+        }
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
     },
     "payments-responses_send_onTimedOut": {
       "action": "send",
       "channel": {
         "$ref": "#/channels/payments-responses"
       },
-      "title": "payments-responses_send",
+      "title": "payments-responses_send_onTimedOut",
       "description": "Tells the requester that the payment failed.",
-      "bindings": {
-        "x-in-memory": {}
-      },
       "messages": [
         {
-          "$ref": "#/channels/payments-responses/messages/io.eventdriven.ecommerce.payments.external.PaymentExternalEvent.PaymentFailed"
+          "$ref": "#/channels/payments-responses/messages/payments.payment_failed.v1"
         }
-      ]
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
+    },
+    "payments-responses_send_onAuthorizationExpired": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/payments-responses"
+      },
+      "title": "payments-responses_send_onAuthorizationExpired",
+      "description": "Tells the requester that the payment failed.",
+      "messages": [
+        {
+          "$ref": "#/channels/payments-responses/messages/payments.payment_failed.v1"
+        }
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
     }
-  }
+  },
+  "components": {
+    "schemas": {
+      "payments.Messaging.AuthorizePayment": {
+        "type": "object",
+        "required": [
+          "paymentId",
+          "referenceId",
+          "amount",
+          "now",
+          "timesOutAt"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "now": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "timesOutAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "payments.Messaging.CancelPayment": {
+        "type": "object",
+        "required": [
+          "paymentId",
+          "now"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "now": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "payments.Messaging.CapturePayment": {
+        "type": "object",
+        "required": [
+          "paymentId",
+          "now"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "now": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "payments.Messaging.ConfirmPaymentAuthorization": {
+        "type": "object",
+        "required": [
+          "paymentId",
+          "captureBefore",
+          "now"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "captureBefore": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "now": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "payments.Messaging.ConfirmPaymentCapture": {
+        "type": "object",
+        "required": [
+          "paymentId",
+          "now"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "now": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "payments.Messaging.ExpirePaymentAuthorization": {
+        "type": "object",
+        "required": [
+          "paymentId",
+          "expiredAt"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "expiredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "payments.Messaging.FailPaymentCapture": {
+        "type": "object",
+        "required": [
+          "paymentId",
+          "reason",
+          "now"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "UnexpectedError"
+            ],
+            "type": "string"
+          },
+          "now": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "payments.Messaging.PaymentAuthorized": {
+        "type": "object",
+        "required": [
+          "referenceId",
+          "paymentId",
+          "authorizedAt"
+        ],
+        "properties": {
+          "referenceId": {
+            "type": "string"
+          },
+          "paymentId": {
+            "type": "string"
+          },
+          "authorizedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "payments.Messaging.PaymentCaptured": {
+        "type": "object",
+        "required": [
+          "referenceId",
+          "paymentId",
+          "capturedAt"
+        ],
+        "properties": {
+          "referenceId": {
+            "type": "string"
+          },
+          "paymentId": {
+            "type": "string"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "payments.Messaging.PaymentFailed": {
+        "type": "object",
+        "required": [
+          "referenceId",
+          "paymentId",
+          "failedAt"
+        ],
+        "properties": {
+          "referenceId": {
+            "type": "string"
+          },
+          "paymentId": {
+            "type": "string"
+          },
+          "failedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "payments.Messaging.TimeOutPayment": {
+        "type": "object",
+        "required": [
+          "paymentId",
+          "timedOutAt"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "timedOutAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "messages": {
+      "orders.authorize_payment.v1": {
+        "payload": {
+          "$ref": "#/components/schemas/payments.Messaging.AuthorizePayment"
+        },
+        "name": "orders:authorize_payment:v1",
+        "title": "AuthorizePayment",
+        "description": "Asks for a payment of the amount. The payment waits until the customer authorizes it on the payment provider\u0027s page.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command",
+        "externalDocs": {
+          "description": "Payments.Messaging.AuthorizePayment",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Messaging/PaymentCommand.cs"
+        }
+      },
+      "orders.capture_payment.v1": {
+        "payload": {
+          "$ref": "#/components/schemas/payments.Messaging.CapturePayment"
+        },
+        "name": "orders:capture_payment:v1",
+        "title": "CapturePayment",
+        "description": "Asks to charge the customer the authorized amount.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command",
+        "externalDocs": {
+          "description": "Payments.Messaging.CapturePayment",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Messaging/PaymentCommand.cs"
+        }
+      },
+      "orders.cancel_payment.v1": {
+        "payload": {
+          "$ref": "#/components/schemas/payments.Messaging.CancelPayment"
+        },
+        "name": "orders:cancel_payment:v1",
+        "title": "CancelPayment",
+        "description": "Cancels an authorized payment before the customer is charged.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command",
+        "externalDocs": {
+          "description": "Payments.Messaging.CancelPayment",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Messaging/PaymentCommand.cs"
+        }
+      },
+      "Payments.Messaging.ConfirmPaymentAuthorization": {
+        "payload": {
+          "$ref": "#/components/schemas/payments.Messaging.ConfirmPaymentAuthorization"
+        },
+        "name": "Payments.Messaging.ConfirmPaymentAuthorization",
+        "title": "ConfirmPaymentAuthorization",
+        "description": "The payment provider\u0027s answer: the payment is authorized. The provider keeps the amount for the shop until the date by which the shop must charge the customer.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command",
+        "externalDocs": {
+          "description": "Payments.Messaging.ConfirmPaymentAuthorization",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Messaging/PaymentCommand.cs"
+        }
+      },
+      "Payments.Messaging.ConfirmPaymentCapture": {
+        "payload": {
+          "$ref": "#/components/schemas/payments.Messaging.ConfirmPaymentCapture"
+        },
+        "name": "Payments.Messaging.ConfirmPaymentCapture",
+        "title": "ConfirmPaymentCapture",
+        "description": "The payment provider\u0027s answer: the customer was charged.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command",
+        "externalDocs": {
+          "description": "Payments.Messaging.ConfirmPaymentCapture",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Messaging/PaymentCommand.cs"
+        }
+      },
+      "Payments.Messaging.FailPaymentCapture": {
+        "payload": {
+          "$ref": "#/components/schemas/payments.Messaging.FailPaymentCapture"
+        },
+        "name": "Payments.Messaging.FailPaymentCapture",
+        "title": "FailPaymentCapture",
+        "description": "Records that charging the customer failed, and why.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command",
+        "externalDocs": {
+          "description": "Payments.Messaging.FailPaymentCapture",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Messaging/PaymentCommand.cs"
+        }
+      },
+      "Payments.Messaging.TimeOutPayment": {
+        "payload": {
+          "$ref": "#/components/schemas/payments.Messaging.TimeOutPayment"
+        },
+        "name": "Payments.Messaging.TimeOutPayment",
+        "title": "TimeOutPayment",
+        "description": "Fails a payment that the customer did not pay in time.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command",
+        "externalDocs": {
+          "description": "Payments.Messaging.TimeOutPayment",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Messaging/PaymentCommand.cs"
+        }
+      },
+      "Payments.Messaging.ExpirePaymentAuthorization": {
+        "payload": {
+          "$ref": "#/components/schemas/payments.Messaging.ExpirePaymentAuthorization"
+        },
+        "name": "Payments.Messaging.ExpirePaymentAuthorization",
+        "title": "ExpirePaymentAuthorization",
+        "description": "Fails a payment whose authorization ran out before the shop charged the customer.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command",
+        "externalDocs": {
+          "description": "Payments.Messaging.ExpirePaymentAuthorization",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Messaging/PaymentCommand.cs"
+        }
+      },
+      "payments.payment_authorized.v1": {
+        "payload": {
+          "$ref": "#/components/schemas/payments.Messaging.PaymentAuthorized"
+        },
+        "name": "payments:payment_authorized:v1",
+        "title": "PaymentAuthorized",
+        "description": "The payment is authorized: the payment provider keeps the amount for the requester. The customer is not charged yet.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "event",
+        "externalDocs": {
+          "description": "Payments.Messaging.PaymentAuthorized",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Messaging/PaymentExternalEvent.cs"
+        }
+      },
+      "payments.payment_captured.v1": {
+        "payload": {
+          "$ref": "#/components/schemas/payments.Messaging.PaymentCaptured"
+        },
+        "name": "payments:payment_captured:v1",
+        "title": "PaymentCaptured",
+        "description": "The customer was charged.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "event",
+        "externalDocs": {
+          "description": "Payments.Messaging.PaymentCaptured",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Messaging/PaymentExternalEvent.cs"
+        }
+      },
+      "payments.payment_failed.v1": {
+        "payload": {
+          "$ref": "#/components/schemas/payments.Messaging.PaymentFailed"
+        },
+        "name": "payments:payment_failed:v1",
+        "title": "PaymentFailed",
+        "description": "The payment failed: the customer did not authorize it in time, the authorization ran out, or charging the customer failed.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "event",
+        "externalDocs": {
+          "description": "Payments.Messaging.PaymentFailed",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Messaging/PaymentExternalEvent.cs"
+        }
+      }
+    }
+  },
+  "defaultContentType": "application/json"
 }

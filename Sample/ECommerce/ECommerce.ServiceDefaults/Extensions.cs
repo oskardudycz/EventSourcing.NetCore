@@ -2,8 +2,15 @@ using Core.OpenTelemetry;
 using ECommerce.ServiceDefaults;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Logging;
+using OpenTelemetry.Exporter;
+using OpenTelemetry.Logs;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 namespace Microsoft.Extensions.Hosting;
 
@@ -14,7 +21,7 @@ public static class Extensions
         OpenTelemetryOptions? options = null
     )
     {
-        builder.ConfigureOpenTelemetry(null!, options);
+        builder.AddECommerceTelemetry(options);
 
         builder.AddDefaultHealthChecks();
 
@@ -30,6 +37,64 @@ public static class Extensions
         });
 
         return builder;
+    }
+
+    public static IHostApplicationBuilder AddECommerceTelemetry(
+        this IHostApplicationBuilder builder,
+        OpenTelemetryOptions? options = null
+    )
+    {
+        builder.Logging.AddOpenTelemetry(logging =>
+        {
+            logging.IncludeFormattedMessage = true;
+            logging.IncludeScopes = true;
+        });
+
+        builder.Services.AddOpenTelemetry(builder.Environment.ApplicationName, options ?? OpenTelemetryOptions.Default);
+
+        var telemetry = builder.Services.AddOpenTelemetry()
+            .ConfigureResource(resource =>
+            {
+                if (string.IsNullOrWhiteSpace(builder.Configuration["OTEL_SERVICE_NAME"]))
+                    resource.AddService(builder.Environment.ApplicationName);
+            })
+            .WithTracing(tracing => tracing
+                .AddSource(ActivitySourceProvider.DefaultSourceName)
+                .AddProcessor(new BaggageSpanTags()))
+            .WithMetrics(metrics => metrics.AddMeter(ActivitySourceProvider.DefaultSourceName))
+            .WithLogging(logging => logging.AddProcessor(new BaggageLogAttributes()));
+
+        if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+            telemetry
+                .WithTracing(tracing => tracing.AddOtlpExporter())
+                .WithMetrics(metrics => metrics.AddOtlpExporter())
+                .WithLogging(logging => logging.AddOtlpExporter());
+
+        if (builder.Configuration["Grafana:OtlpEndpoint"] is { Length: > 0 } grafana)
+        {
+            var exportInterval = builder.Configuration.GetValue("Grafana:MetricsExportInterval", TimeSpan.FromSeconds(5));
+
+            telemetry
+                .WithTracing(tracing => tracing.AddOtlpExporter("grafana-traces", exporter =>
+                    ExportingTo(exporter, grafana, "v1/traces")))
+                .WithMetrics(metrics => metrics.AddOtlpExporter("grafana-metrics", (exporter, reader) =>
+                {
+                    ExportingTo(exporter, grafana, "v1/metrics");
+                    reader.PeriodicExportingMetricReaderOptions.ExportIntervalMilliseconds =
+                        (int)exportInterval.TotalMilliseconds;
+                }))
+                .WithLogging(logging => logging.AddOtlpExporter("grafana-logs", exporter =>
+                    ExportingTo(exporter, grafana, "v1/logs")));
+        }
+
+        return builder;
+    }
+
+    private static void ExportingTo(OtlpExporterOptions exporter, string endpoint, string signalPath)
+    {
+        exporter.Protocol = OtlpExportProtocol.HttpProtobuf;
+        exporter.Endpoint = new Uri(new Uri(endpoint.TrimEnd('/') + "/"), signalPath);
+        exporter.HttpClientFactory = () => new HttpClient();
     }
 
     public static IHostApplicationBuilder AddDefaultHealthChecks(this IHostApplicationBuilder builder)
@@ -49,7 +114,7 @@ public static class Extensions
 
         // Adding health checks endpoints to applications in non-development environments has security implications.
         // See https://aka.ms/dotnet/aspire/healthchecks for details before enabling these endpoints in non-development environments.
-        if (app.Environment.IsDevelopment())
+        if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Workshop"))
         {
             // All health checks must pass for app to be considered ready to accept traffic after starting
             app.MapHealthChecks("/healthz/ready");

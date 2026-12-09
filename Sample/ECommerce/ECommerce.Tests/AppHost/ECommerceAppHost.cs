@@ -1,0 +1,94 @@
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Testing;
+using Ogooreck.API;
+using Xunit;
+
+namespace ECommerce.Tests.AppHost;
+
+public abstract class ECommerceAppHost: IAsyncLifetime
+{
+    private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(5);
+
+    private readonly string bus;
+    private readonly OtlpReceiver otlp = OtlpReceiver.Start();
+    private DistributedApplication? app;
+
+    protected ECommerceAppHost(string bus)
+    {
+        this.bus = bus;
+        Carts = Api("api-shopping-carts");
+        Orders = Api("api-orders");
+        Payments = Api("paymentsapi");
+        Shipments = Api("api-shipments");
+        Gateway = Api("gateway");
+    }
+
+    public DistributedApplication App =>
+        app ?? throw new InvalidOperationException("The AppHost has not started yet.");
+
+    public AppHostApi Carts { get; }
+
+    public AppHostApi Orders { get; }
+
+    public AppHostApi Payments { get; }
+
+    public AppHostApi Shipments { get; }
+
+    public AppHostApi Gateway { get; }
+
+    public async ValueTask InitializeAsync()
+    {
+        Environment.SetEnvironmentVariable("ASPIRE_ALLOW_UNSECURED_TRANSPORT", "true");
+        var ct = TestContext.Current.CancellationToken;
+        var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.ECommerce_AppHost>(
+            [$"--Parameters:messaging-bus={bus}", "--UseVolumes=false"], ct);
+
+        foreach (var project in builder.Resources.OfType<ProjectResource>().ToList())
+            builder.CreateResourceBuilder<ProjectResource>(project.Name)
+                .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", otlp.Endpoint.ToString())
+                .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
+                .WithEnvironment("OTEL_BSP_SCHEDULE_DELAY", "200")
+                .WithEnvironment("OTEL_METRIC_EXPORT_INTERVAL", "500");
+
+        app = await builder.BuildAsync(ct);
+        await app.StartAsync(ct).WaitAsync(StartTimeout, ct);
+
+        foreach (var project in builder.Resources.OfType<ProjectResource>())
+            await app.ResourceNotifications.WaitForResourceHealthyAsync(project.Name, ct).WaitAsync(StartTimeout, ct);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await Gateway.DisposeAsync();
+        await Shipments.DisposeAsync();
+        await Payments.DisposeAsync();
+        await Orders.DisposeAsync();
+        await Carts.DisposeAsync();
+        if (app is not null)
+            await app.DisposeAsync();
+        await otlp.DisposeAsync();
+    }
+
+    private AppHostApi Api(string resource) =>
+        new(() => Task.FromResult(App.GetEndpoint(resource, "http")), otlp);
+}
+
+public sealed class AppHostApi(Func<Task<Uri>> host, OtlpReceiver otlp)
+    : ApiSpecification(host, spec => spec.Telemetry(otlp));
+
+public sealed class AppHostOnKafka(): ECommerceAppHost("kafka");
+
+public sealed class AppHostOnRabbitMQ(): ECommerceAppHost("rabbitmq");
+
+[CollectionDefinition(Name)]
+public class AppHostOnKafkaCollection: ICollectionFixture<AppHostOnKafka>
+{
+    public const string Name = "AppHost on Kafka";
+}
+
+[CollectionDefinition(Name)]
+public class AppHostOnRabbitMQCollection: ICollectionFixture<AppHostOnRabbitMQ>
+{
+    public const string Name = "AppHost on RabbitMQ";
+}

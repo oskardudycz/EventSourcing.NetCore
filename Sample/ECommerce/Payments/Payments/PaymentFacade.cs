@@ -92,11 +92,11 @@ public class PaymentFacade(
             PaymentDecider.RequestCapture, ct);
 
     public Task Handle(ConfirmPaymentCapture command, CancellationToken ct) =>
-        commandHandler.Handle(command.PaymentId, command with { Now = timeProvider.GetUtcNow() },
+        commandHandler.HandleForTheCustomerOfTheStream(command.PaymentId, command with { Now = timeProvider.GetUtcNow() },
             PaymentDecider.ConfirmCapture, ct);
 
     public Task Handle(FailPaymentCapture command, CancellationToken ct) =>
-        commandHandler.Handle(command.PaymentId, command with { Now = timeProvider.GetUtcNow() },
+        commandHandler.HandleForTheCustomerOfTheStream(command.PaymentId, command with { Now = timeProvider.GetUtcNow() },
             PaymentDecider.FailCapture, ct);
 
     public Task Handle(CancelPayment command, CancellationToken ct) =>
@@ -104,10 +104,12 @@ public class PaymentFacade(
             PaymentDecider.Cancel, ct);
 
     public Task Handle(TimeOutPayment command, CancellationToken ct) =>
-        commandHandler.Handle(command.PaymentId, command, PaymentDecider.TimeOut, ct);
+        commandHandler.HandleForTheCustomerOfTheStream(command.PaymentId, command,
+            PaymentDecider.TimeOut, ct);
 
     public Task Handle(ExpirePaymentAuthorization command, CancellationToken ct) =>
-        commandHandler.Handle(command.PaymentId, command, PaymentDecider.ExpireAuthorization, ct);
+        commandHandler.HandleForTheCustomerOfTheStream(command.PaymentId, command,
+            PaymentDecider.ExpireAuthorization, ct);
 }
 
 public record CreateCheckoutSession(PaymentId PaymentId, string ReferenceId, Uri SuccessUrl, Uri CancelUrl);

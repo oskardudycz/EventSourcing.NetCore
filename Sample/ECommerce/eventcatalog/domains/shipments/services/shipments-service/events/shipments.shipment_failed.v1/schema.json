@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "required": [
+    "shipmentId",
+    "referenceId",
+    "reason",
+    "failedAt"
+  ],
+  "properties": {
+    "shipmentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-28>"
+    },
+    "referenceId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-29>"
+    },
+    "reason": {
+      "enum": [
+        "ProductsOutOfStock",
+        "FulfillmentRejected"
+      ],
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-30>"
+    },
+    "failedAt": {
+      "type": "string",
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-31>"
+    }
+  },
+  "x-parser-schema-id": "shipments.Messaging.ShipmentFailed"
+}

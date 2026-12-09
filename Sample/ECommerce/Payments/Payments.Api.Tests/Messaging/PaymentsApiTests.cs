@@ -218,7 +218,18 @@ public abstract class PaymentsApiTests
                     ExpectAppended(new PaymentEvent.PaymentAuthorizationExpired(paymentId.Value, captureBefore)),
                     ExpectPublished(
                         new ExpirePaymentAuthorization(paymentId.Value, captureBefore),
-                        new PaymentFailed(referenceId, paymentId.Value, captureBefore))
+                        new PaymentFailed(referenceId, paymentId.Value, captureBefore)),
+                    ExpectTrace(Span(
+                        "handle ConfirmPaymentAuthorization",
+                        Span(
+                            "handle ExpirePaymentAuthorization",
+                            Span("command.handle",
+                                new Dictionary<string, string>
+                                {
+                                    ["eventdriven.command.type"] = "ExpirePaymentAuthorization",
+                                    ["eventdriven.command.status"] = "success"
+                                })))),
+                    ExpectCorrelatedTrace()
                 ], ct);
 
         [Fact]

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using ECommerce.Tests.Grafana;
 using Xunit;
 using static Microsoft.Playwright.Assertions;
 
@@ -6,14 +7,15 @@ namespace ECommerce.Tests.Shop;
 
 public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetime
 {
-    private const string GrafanaNotSetUp = "Grafana not set up yet";
-
+    private readonly ECommerceApps apps;
     private readonly ShopInBrowser shop;
     private readonly Customer customer;
     private readonly WarehouseKeeper warehouse;
+    private readonly CancellationToken ct = TestContext.Current.CancellationToken;
 
     public ShopTelemetryInBrowserTests(ECommerceApps apps, Chromium chromium)
     {
+        this.apps = apps;
         shop = new ShopInBrowser(apps, chromium);
         customer = new Customer(shop);
         warehouse = new WarehouseKeeper(shop);
@@ -21,7 +23,7 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
 
     public ValueTask InitializeAsync() => new(shop.Open());
 
-    [Fact(Skip = GrafanaNotSetUp)]
+    [Fact]
     public async Task CheckingOutShowsTheOrderAwaitingPaymentOnceTheSagaPlacedIt()
     {
         await CartWithTwoProducts();
@@ -33,7 +35,7 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
         shop.ExpectNoFailedResponses();
     }
 
-    [Fact(Skip = GrafanaNotSetUp)]
+    [Fact]
     public async Task PayingReturnsToTheOrderWhichWaitsForTheWarehouseToSendThePackage()
     {
         await PaymentPage();
@@ -45,7 +47,7 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
         shop.ExpectNoFailedResponses();
     }
 
-    [Fact(Skip = GrafanaNotSetUp)]
+    [Fact]
     public async Task TheWarehouseSendingThePackageCompletesTheOrderOnTheCustomersPageInPlace()
     {
         await PaidOrder();
@@ -59,7 +61,7 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
         shop.ExpectNoFailedResponses();
     }
 
-    [Fact(Skip = GrafanaNotSetUp)]
+    [Fact]
     public async Task TheWarehouseRejectingThePackageCancelsTheOrder()
     {
         await PaidOrder();
@@ -70,7 +72,7 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
         shop.ExpectNoFailedResponses();
     }
 
-    [Fact(Skip = GrafanaNotSetUp)]
+    [Fact]
     public async Task TheSoldOutProductLeavesTheOrderOutOfStockWithOnlyTheWayToCancelIt()
     {
         await customer.LogsIn();
@@ -83,7 +85,7 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
         shop.ExpectNoFailedResponses();
     }
 
-    [Fact(Skip = GrafanaNotSetUp)]
+    [Fact]
     public async Task TheOrdersPageListsTheCompletedOrder()
     {
         await PaidOrder();
@@ -96,7 +98,7 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
         await shop.ExpectPageShowing("Completed");
     }
 
-    [Fact(Skip = GrafanaNotSetUp)]
+    [Fact]
     public async Task APurchaseReachesGrafanaAsOneTraceAsMetricsAndAsLogs()
     {
         await PaidOrder();
@@ -104,7 +106,29 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
         await warehouse.SendsThePackageOf(customer);
 
         await shop.ExpectPageShowing("Completed");
-        throw new NotImplementedException("The trace, metrics and logs in Grafana are checked once Grafana is set up");
+        GrafanaApi.Flushed(apps.Carts.Services, apps.Orders.Services, apps.Payments.Services, apps.Shipments.Services);
+        await apps.Grafana.ExpectTraceInTempo(
+            GrafanaApi.TraceWith(new Dictionary<string, string>
+            {
+                ["eventdriven.command.type"] = "PlaceOrder",
+                ["eventdriven.stream.name"] = "Order-" + customer.OrderTail
+            }),
+            new TempoSpan(
+                "POST shop/customers/{customerId:guid}/cart/checkout",
+                new TempoSpan(
+                    "handle ShoppingCartCheckedOut",
+                    new TempoSpan("handle PlaceOrder", new TempoSpan("command.handle")))),
+            ct);
+        await apps.Grafana.ExpectCommandsHandled("PlaceOrder", ct);
+        await apps.Grafana.ExpectEventsAppended("OrderCompleted", ct);
+        await apps.Grafana.ExpectLogsOf("Orders.Api", ct);
+        await apps.Grafana.ExpectLogsInLoki(
+            $"{{service_name=\"Orders.Api\"}} | customerId=\"{customer.CustomerId}\"", ct);
+        await apps.Grafana.ExpectMetricInPrometheus(
+            "increase(ecommerce_order_lead_time_milliseconds_count{ecommerce_order_stage=\"completed\"}[5m])", ct);
+        await apps.Grafana.ExpectMetricInPrometheus("sum(eventdriven_processor_handle_milliseconds_count)", ct);
+        await apps.Grafana.ExpectMetricInPrometheus("sum(eventdriven_subscription_lag_milliseconds_count)", ct);
+        await apps.Grafana.ExpectMetricInPrometheus("max(eventdriven_subscription_lag_max_milliseconds)", ct);
     }
 
     public ValueTask DisposeAsync() => shop.DisposeAsync();

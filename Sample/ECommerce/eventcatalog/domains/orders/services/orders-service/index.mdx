@@ -61,16 +61,120 @@ sends:
     version: 1.0.0
     to:
       - id: shipments-requests
+  - id: recordOrderPackageSent
+    version: 1.0.0
+    to:
+      - id: orders-internal
+  - id: recordOrderPaymentAuthorization
+    version: 1.0.0
+    to:
+      - id: orders-internal
+  - id: recordOrderPaymentCapture
+    version: 1.0.0
+    to:
+      - id: orders-internal
+  - id: recordOrderPaymentFailure
+    version: 1.0.0
+    to:
+      - id: orders-internal
+  - id: recordOrderShipmentFailure
+    version: 1.0.0
+    to:
+      - id: orders-internal
+  - id: placeOrder
+    version: 1.0.0
+    to:
+      - id: orders-internal
+  - id: recordOrderStockReservation
+    version: 1.0.0
+    to:
+      - id: orders-internal
+  - id: cancelPayment
+    version: 1.0.0
+    to:
+      - id: payments-requests
+  - id: capturePayment
+    version: 1.0.0
+    to:
+      - id: payments-requests
+  - id: authorizePayment
+    version: 1.0.0
+    to:
+      - id: payments-requests
+  - id: releaseStock
+    version: 1.0.0
+    to:
+      - id: shipments-requests
+  - id: requestFulfillment
+    version: 1.0.0
+    to:
+      - id: shipments-requests
+  - id: reserveStock
+    version: 1.0.0
+    to:
+      - id: shipments-requests
+  - id: Orders.Messaging.RecordOrderPackageSent
+    version: 1.0.0
+    to:
+      - id: orders-internal
+  - id: Orders.Messaging.RecordOrderPaymentAuthorization
+    version: 1.0.0
+    to:
+      - id: orders-internal
+  - id: Orders.Messaging.RecordOrderPaymentCapture
+    version: 1.0.0
+    to:
+      - id: orders-internal
+  - id: Orders.Messaging.RecordOrderPaymentFailure
+    version: 1.0.0
+    to:
+      - id: orders-internal
+  - id: Orders.Messaging.RecordOrderShipmentFailure
+    version: 1.0.0
+    to:
+      - id: orders-internal
+  - id: Orders.Messaging.PlaceOrder
+    version: 1.0.0
+    to:
+      - id: orders-internal
+  - id: Orders.Messaging.RecordOrderStockReservation
+    version: 1.0.0
+    to:
+      - id: orders-internal
+  - id: orders.cancel_payment.v1
+    version: 1.0.0
+    to:
+      - id: payments-requests
+  - id: orders.capture_payment.v1
+    version: 1.0.0
+    to:
+      - id: payments-requests
+  - id: orders.authorize_payment.v1
+    version: 1.0.0
+    to:
+      - id: payments-requests
+  - id: orders.release_stock.v1
+    version: 1.0.0
+    to:
+      - id: shipments-requests
+  - id: orders.request_fulfillment.v1
+    version: 1.0.0
+    to:
+      - id: shipments-requests
+  - id: orders.reserve_stock.v1
+    version: 1.0.0
+    to:
+      - id: shipments-requests
 receives:
-  - id: RetryOrderPayment
-    version: 1.0.0
-  - id: CreateCheckoutSession
-    version: 1.0.0
-  - id: CancelOrder
-    version: 1.0.0
   - id: CustomerOrders
     version: 1.0.0
   - id: OrderStatus
+    version: 1.0.0
+  - id: CancelOrder
+    version: 1.0.0
+  - id: RetryOrderPayment
+    version: 1.0.0
+  - id: CreateCheckoutSession
     version: 1.0.0
   - id: io.eventdriven.ecommerce.orders.OrderCommand.CloseUnpaidOrder
     version: 1.0.0
@@ -140,6 +244,126 @@ receives:
     version: 1.0.0
     from:
       - id: orders-shopping_carts-external
+  - id: closeUnpaidOrder
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: placeOrder
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: recordOrderPackageSent
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: recordOrderPaymentAuthorization
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: recordOrderPaymentCapture
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: recordOrderPaymentFailure
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: recordOrderShipmentFailure
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: recordOrderStockReservation
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: shoppingCartCheckedOut
+    version: 1.0.0
+    from:
+      - id: orders-shopping_carts-external
+  - id: paymentAuthorized
+    version: 1.0.0
+    from:
+      - id: orders-payments-responses
+  - id: paymentCaptured
+    version: 1.0.0
+    from:
+      - id: orders-payments-responses
+  - id: paymentFailed
+    version: 1.0.0
+    from:
+      - id: orders-payments-responses
+  - id: packageWasSent
+    version: 1.0.0
+    from:
+      - id: orders-shipments-responses
+  - id: shipmentFailed
+    version: 1.0.0
+    from:
+      - id: orders-shipments-responses
+  - id: stockReserved
+    version: 1.0.0
+    from:
+      - id: orders-shipments-responses
+  - id: Orders.Messaging.CloseUnpaidOrder
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: Orders.Messaging.PlaceOrder
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: Orders.Messaging.RecordOrderPackageSent
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: Orders.Messaging.RecordOrderPaymentAuthorization
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: Orders.Messaging.RecordOrderPaymentCapture
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: Orders.Messaging.RecordOrderPaymentFailure
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: Orders.Messaging.RecordOrderShipmentFailure
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: Orders.Messaging.RecordOrderStockReservation
+    version: 1.0.0
+    from:
+      - id: orders-internal
+  - id: shopping_carts.shopping_cart_checked_out.v1
+    version: 1.0.0
+    from:
+      - id: orders-shopping_carts-external
+  - id: payments.payment_authorized.v1
+    version: 1.0.0
+    from:
+      - id: orders-payments-responses
+  - id: payments.payment_captured.v1
+    version: 1.0.0
+    from:
+      - id: orders-payments-responses
+  - id: payments.payment_failed.v1
+    version: 1.0.0
+    from:
+      - id: orders-payments-responses
+  - id: shipments.package_was_sent.v1
+    version: 1.0.0
+    from:
+      - id: orders-shipments-responses
+  - id: shipments.shipment_failed.v1
+    version: 1.0.0
+    from:
+      - id: orders-shipments-responses
+  - id: shipments.stock_reserved.v1
+    version: 1.0.0
+    from:
+      - id: orders-shipments-responses
 schemaPath: asyncapi-orders.json
 specifications:
   - type: openapi

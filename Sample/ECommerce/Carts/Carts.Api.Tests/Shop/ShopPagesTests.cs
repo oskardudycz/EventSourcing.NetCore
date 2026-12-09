@@ -105,8 +105,10 @@ public abstract class ShopPagesTests(ApiFixture fixture): ApiTest(fixture)
                             $"/shop/customers/{ShopVisitor.CustomerId(ctx)}/orders",
                             "Developer tools",
                             "href=\"http://localhost:3000\"",
-                            "href=\"/swagger-ui/index.html\"",
-                            "href=\"/springwolf/asyncapi-ui.html\"",
+                            "href=\"/carts/scalar/\"",
+                            "href=\"/orders/scalar/\"",
+                            "href=\"/payments/scalar/\"",
+                            "href=\"/shipments/scalar/\"",
                             "href=\"http://localhost:3001\"",
                             "href=\"/sandbox/warehouse\"",
                             "href=\"/sandbox/payments\""

@@ -3,158 +3,32 @@
   "info": {
     "title": "E-commerce",
     "version": "1.0.0",
-    "description": "The customer\u0027s shopping cart. When the customer checks out, it publishes ShoppingCartCheckedOut for other modules.",
-    "x-generator": "springwolf"
+    "description": "The customer\u0027s shopping cart. When the customer checks out, it publishes ShoppingCartCheckedOut for other modules."
   },
-  "defaultContentType": "application/json",
+  "id": "urn:shopping_carts",
   "servers": {
     "in-memory": {
       "host": "localhost",
-      "protocol": "in-memory",
-      "description": "The message bus inside the application. Each channel delivers a message to the queues bound to it with a matching routing key, as a RabbitMQ topic exchange does."
+      "protocol": "in-memory"
     },
     "kafka": {
       "host": "localhost:9092",
-      "protocol": "kafka",
-      "description": "Apache Kafka, with messaging.bus\u003dkafka. Each channel is a topic. A queue is a consumer group."
+      "protocol": "kafka"
     },
     "rabbitmq": {
       "host": "localhost:5672",
-      "protocol": "amqp",
-      "description": "RabbitMQ, with messaging.bus\u003drabbitmq. Each channel is a topic exchange. A queue is a quorum queue bound to it with a routing key pattern."
+      "protocol": "amqp"
     }
   },
   "channels": {
     "shopping_carts-external": {
       "address": "shopping_carts-external",
       "messages": {
-        "io.eventdriven.ecommerce.shoppingcarts.external.ShoppingCartExternalEvent.ShoppingCartCheckedOut": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.shoppingcarts.external.ShoppingCartExternalEvent.ShoppingCartCheckedOut"
+        "shopping_carts.shopping_cart_checked_out.v1": {
+          "$ref": "#/components/messages/shopping_carts.shopping_cart_checked_out.v1"
         }
       },
-      "bindings": {}
-    }
-  },
-  "components": {
-    "schemas": {
-      "HeadersNotDocumented": {
-        "title": "HeadersNotDocumented",
-        "type": "object",
-        "properties": {},
-        "description": "There can be headers, but they are not explicitly documented.",
-        "examples": [
-          {}
-        ]
-      },
-      "io.eventdriven.ecommerce.shoppingcarts.external.ShoppingCartExternalEvent.ShoppingCartCheckedOut": {
-        "title": "ShoppingCartCheckedOut",
-        "type": "object",
-        "properties": {
-          "cartId": {
-            "title": "Id",
-            "type": "string"
-          },
-          "checkedOutAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "customerId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "productItems": {
-            "title": "PricedProductItem[]",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/io.eventdriven.ecommerce.shoppingcarts.productitems.PricedProductItem"
-            }
-          },
-          "totalPrice": {
-            "type": "number",
-            "format": "double"
-          }
-        },
-        "description": "The customer checked out the shopping cart. It carries the customer, the products, their prices and the total.",
-        "examples": [
-          {
-            "cartId": "string",
-            "checkedOutAt": "2015-07-20T15:49:04-07:00",
-            "customerId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-            "productItems": [
-              {
-                "productItem": {
-                  "productId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-                  "quantity": 0
-                },
-                "unitPrice": 1.1
-              }
-            ],
-            "totalPrice": 1.1
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.shoppingcarts.productitems.PricedProductItem": {
-        "title": "PricedProductItem",
-        "type": "object",
-        "properties": {
-          "productItem": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shoppingcarts.productitems.ProductItem"
-          },
-          "unitPrice": {
-            "type": "number",
-            "format": "double"
-          }
-        },
-        "examples": [
-          {
-            "productItem": {
-              "productId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-              "quantity": 0
-            },
-            "unitPrice": 1.1
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.shoppingcarts.productitems.ProductItem": {
-        "title": "ProductItem",
-        "type": "object",
-        "properties": {
-          "productId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "quantity": {
-            "type": "integer",
-            "format": "int32"
-          }
-        },
-        "examples": [
-          {
-            "productId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-            "quantity": 0
-          }
-        ]
-      }
-    },
-    "messages": {
-      "io.eventdriven.ecommerce.shoppingcarts.external.ShoppingCartExternalEvent.ShoppingCartCheckedOut": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version\u003d3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shoppingcarts.external.ShoppingCartExternalEvent.ShoppingCartCheckedOut"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.shoppingcarts.external.ShoppingCartExternalEvent.ShoppingCartCheckedOut",
-        "title": "ShoppingCartCheckedOut",
-        "description": "The customer checked out the shopping cart. It carries the customer, the products, their prices and the total.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "event"
-      }
+      "description": ""
     }
   },
   "operations": {
@@ -163,16 +37,99 @@
       "channel": {
         "$ref": "#/channels/shopping_carts-external"
       },
-      "title": "shopping_carts-external_send",
+      "title": "shopping_carts-external_send_onCheckedOut",
       "description": "Tells other modules that the customer checked out a shopping cart.",
-      "bindings": {
-        "x-in-memory": {}
-      },
       "messages": [
         {
-          "$ref": "#/channels/shopping_carts-external/messages/io.eventdriven.ecommerce.shoppingcarts.external.ShoppingCartExternalEvent.ShoppingCartCheckedOut"
+          "$ref": "#/channels/shopping_carts-external/messages/shopping_carts.shopping_cart_checked_out.v1"
         }
-      ]
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
     }
-  }
+  },
+  "components": {
+    "schemas": {
+      "carts.Messaging.ShoppingCartCheckedOut": {
+        "type": "object",
+        "required": [
+          "cartId",
+          "customerId",
+          "productItems",
+          "totalPrice",
+          "checkedOutAt"
+        ],
+        "properties": {
+          "cartId": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productItems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "productItem",
+                "unitPrice"
+              ],
+              "properties": {
+                "productItem": {
+                  "type": "object",
+                  "required": [
+                    "productId",
+                    "quantity"
+                  ],
+                  "properties": {
+                    "productId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "format": "int32"
+                    }
+                  }
+                },
+                "unitPrice": {
+                  "type": "number",
+                  "format": "double"
+                }
+              }
+            }
+          },
+          "totalPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "checkedOutAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "messages": {
+      "shopping_carts.shopping_cart_checked_out.v1": {
+        "payload": {
+          "$ref": "#/components/schemas/carts.Messaging.ShoppingCartCheckedOut"
+        },
+        "name": "shopping_carts:shopping_cart_checked_out:v1",
+        "title": "ShoppingCartCheckedOut",
+        "description": "The customer checked out the shopping cart. It carries the customer, the products, their prices and the total.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "event",
+        "externalDocs": {
+          "description": "Carts.Messaging.ShoppingCartCheckedOut",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Carts/Carts/Messaging/ShoppingCartCheckedOut.cs"
+        }
+      }
+    }
+  },
+  "defaultContentType": "application/json"
 }

@@ -1,0 +1,33 @@
+---
+id: orders.release_stock.v1
+version: 1.0.0
+name: ReleaseStock
+summary: Puts the products that are set aside back on sale.
+badges: []
+schemaPath: schema.json
+owners:
+  - orders
+---
+## Architecture
+<NodeGraph />
+
+
+## Schema
+<SchemaViewer file="schema.json" title="Message Schema" maxHeight="500" />
+
+
+
+## Bindings
+
+### x-in-memory
+
+
+
+
+
+
+## Classes in the code
+On the bus as `orders:release_stock:v1`.
+
+- Orders: [Orders.Messaging.ReleaseStock](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Orders/Orders/Messaging/ShipmentCommand.cs)
+- Shipments: [Shipments.Messaging.ReleaseStock](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Shipments/Shipments/Messaging/ShipmentCommand.cs)

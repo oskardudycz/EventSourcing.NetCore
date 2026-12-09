@@ -1,22 +1,158 @@
 {
-  "openapi": "3.1.0",
+  "openapi": "3.1.1",
   "info": {
     "title": "E-Commerce",
     "version": "1.0.0"
   },
   "servers": [
     {
-      "url": "http://localhost:18086",
-      "description": "Generated server url"
-    }
-  ],
-  "tags": [
-    {
-      "name": "Orders",
-      "description": "The customer's orders: their status, canceling, paying again and the checkout page of a payment"
+      "url": "http://localhost/"
     }
   ],
   "paths": {
+    "/customers/{customerId}/orders": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "operationId": "CustomerOrders",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerOrder"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-eventcatalog-message-type": "query"
+      }
+    },
+    "/customers/{customerId}/orders/{orderId}": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "operationId": "OrderStatus",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The order's version, such as W/\"2\"",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderStatus"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-eventcatalog-message-type": "query"
+      }
+    },
+    "/customers/{customerId}/orders/{orderId}/cancel": {
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "operationId": "CancelOrder",
+        "parameters": [
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          }
+        },
+        "x-eventcatalog-message-type": "command"
+      }
+    },
     "/customers/{customerId}/orders/{orderId}/retry-payment": {
       "post": {
         "tags": [
@@ -44,7 +180,7 @@
         ],
         "responses": {
           "202": {
-            "description": "Accepted. The order decides whether it can start a new payment, and the order page shows the result."
+            "description": "Accepted"
           }
         },
         "x-eventcatalog-message-type": "command"
@@ -84,190 +220,29 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "303": {
+            "description": "See Other"
           }
         },
         "x-eventcatalog-message-type": "command"
-      }
-    },
-    "/customers/{customerId}/orders/{orderId}/cancel": {
-      "post": {
-        "tags": [
-          "Orders"
-        ],
-        "operationId": "CancelOrder",
-        "parameters": [
-          {
-            "name": "customerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "orderId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Accepted. The order decides whether it can still be canceled, and the order page shows the result."
-          }
-        },
-        "x-eventcatalog-message-type": "command"
-      }
-    },
-    "/customers/{customerId}/orders": {
-      "get": {
-        "tags": [
-          "Orders"
-        ],
-        "operationId": "CustomerOrders",
-        "parameters": [
-          {
-            "name": "customerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/CustomerOrder"
-                  },
-                  "title": "List"
-                }
-              }
-            }
-          }
-        },
-        "x-eventcatalog-message-type": "query"
-      }
-    },
-    "/customers/{customerId}/orders/{orderId}": {
-      "get": {
-        "tags": [
-          "Orders"
-        ],
-        "operationId": "OrderStatus",
-        "parameters": [
-          {
-            "name": "customerId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "orderId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-None-Match",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The order's status.",
-            "headers": {
-              "ETag": {
-                "description": "The order's version, such as W/\"2\"",
-                "style": "simple",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderStatus"
-                }
-              }
-            }
-          },
-          "304": {
-            "description": "No version newer than the one in If-None-Match arrived within a second.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderStatus"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The customer has no such order yet. Right after a checkout, the order may still be on its way: ask again for a few seconds.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "The order is stored, but its status isn't there yet after waiting a second. Ask again after Retry-After.",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait before asking again",
-                "style": "simple",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          }
-        },
-        "x-eventcatalog-message-type": "query"
       }
     }
   },
   "components": {
     "schemas": {
       "CustomerOrder": {
+        "required": [
+          "orderId",
+          "customerId",
+          "placedAt",
+          "totalPrice",
+          "progress",
+          "version"
+        ],
         "type": "object",
         "properties": {
           "orderId": {
-            "type": "string",
-            "title": "Id"
+            "type": "string"
           },
           "customerId": {
             "type": "string",
@@ -282,61 +257,40 @@
             "format": "double"
           },
           "progress": {
-            "type": "string",
-            "enum": [
-              "AwaitingPayment",
-              "PaymentFailed",
-              "OutOfStock",
-              "Processing",
-              "Shipped",
-              "Completed",
-              "Canceled",
-              "ClosedUnpaid"
-            ],
-            "title": "Progress"
+            "$ref": "#/components/schemas/Progress"
           },
           "version": {
             "type": "integer",
             "format": "int64"
           }
-        },
-        "title": "CustomerOrder"
+        }
       },
-      "ProblemDetail": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "format": "uri"
-          },
-          "title": {
-            "type": "string"
-          },
-          "status": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "detail": {
-            "type": "string"
-          },
-          "instance": {
-            "type": "string",
-            "format": "uri"
-          },
-          "properties": {
-            "type": "object",
-            "additionalProperties": {},
-            "title": "Map"
-          }
-        },
-        "title": "ProblemDetail"
+      "OrderAction": {
+        "enum": [
+          "PayNow",
+          "RetryPayment",
+          "CancelOrder"
+        ],
+        "type": "string"
       },
       "OrderStatus": {
+        "required": [
+          "orderId",
+          "customerId",
+          "productItems",
+          "totalPrice",
+          "placedAt",
+          "paymentId",
+          "carrier",
+          "trackingNumber",
+          "progress",
+          "version",
+          "actions"
+        ],
         "type": "object",
         "properties": {
           "orderId": {
-            "type": "string",
-            "title": "Id"
+            "type": "string"
           },
           "customerId": {
             "type": "string",
@@ -346,8 +300,7 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PricedProductItem"
-            },
-            "title": "PricedProductItem[]"
+            }
           },
           "totalPrice": {
             "type": "number",
@@ -358,28 +311,22 @@
             "format": "date-time"
           },
           "paymentId": {
-            "type": "string",
-            "title": "Id"
+            "type": "string"
           },
           "carrier": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "trackingNumber": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "progress": {
-            "type": "string",
-            "enum": [
-              "AwaitingPayment",
-              "PaymentFailed",
-              "OutOfStock",
-              "Processing",
-              "Shipped",
-              "Completed",
-              "Canceled",
-              "ClosedUnpaid"
-            ],
-            "title": "Progress"
+            "$ref": "#/components/schemas/Progress"
           },
           "version": {
             "type": "integer",
@@ -388,20 +335,17 @@
           "actions": {
             "type": "array",
             "items": {
-              "type": "string",
-              "enum": [
-                "PayNow",
-                "RetryPayment",
-                "CancelOrder"
-              ],
-              "title": "OrderAction"
-            },
-            "title": "List"
+              "$ref": "#/components/schemas/OrderAction"
+            }
           }
-        },
-        "title": "OrderStatus"
+        }
       },
       "PricedProductItem": {
+        "required": [
+          "productId",
+          "quantity",
+          "unitPrice"
+        ],
         "type": "object",
         "properties": {
           "productId": {
@@ -416,9 +360,63 @@
             "type": "number",
             "format": "double"
           }
-        },
-        "title": "PricedProductItem"
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "Progress": {
+        "enum": [
+          "AwaitingPayment",
+          "PaymentFailed",
+          "OutOfStock",
+          "Processing",
+          "Shipped",
+          "Completed",
+          "Canceled",
+          "ClosedUnpaid"
+        ],
+        "type": "string"
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "name": "Orders",
+      "description": "The customer's orders: their status, canceling, paying again and the checkout page of a payment"
+    }
+  ]
 }

@@ -1,61 +1,180 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
 var postgres = builder.AddPostgres("postgres-db", password: builder.CreateStablePassword("sqlpassword", minLower: 1, minUpper: 1, minNumeric: 1, minSpecial: 0))
-    .WithEnvironment("POSTGRES_MULTIPLE_DATABASES", "carts,payments,orders,shipments")
-    .WithPgAdmin()
+    .WithImageTag("18.7-alpine")
+    .WithPgAdmin(pgAdmin => pgAdmin.WithImageTag("9.19"))
     .WithBindMount(
-        "./Containers/Postgres/Init",
-        "/docker-entrypoint-initdb.d")
-    .WithDataVolume();
+        "../docker/mcp/postgres",
+        "/docker-entrypoint-initdb.d");
 
-var cartsDb = postgres
-    .AddDatabase("carts");
+var useVolumes = builder.Configuration["UseVolumes"] != "false";
 
-var ordersDb = postgres.AddDatabase("orders");
+if (useVolumes)
+    postgres.WithDataVolume();
 
-var paymentsDB = postgres.AddDatabase("payments");
-
-var shipmentsDb = postgres.AddDatabase("shipments");
+var ecommerceDb = postgres.AddDatabase("postgres");
 
 var kafka = builder.AddKafka("kafka")
-    .WithDataVolume()
+    .WithImageTag("8.4.1")
     .WithHealthCheck()
-    .WithEnvironment("KAFKA_AUTO_CREATE_TOPICS_ENABLE", "true")
-    .WithEnvironment("AUTO_CREATE_TOPICS_ENABLE", "true")
-    .WithEnvironment("KAFKA_TOPIC_CREATE_BACKOFF_MS", "10000")
-    .WithEnvironment("TOPIC_CREATE_BACKOFF_MS", "10000");
+    .WithEnvironment("KAFKA_AUTO_CREATE_TOPICS_ENABLE", "false");
+
+if (useVolumes)
+    kafka.WithDataVolume();
+
+var rabbitmq = builder.AddRabbitMQ("rabbitmq", password: builder.AddParameter("rabbitmq-password", "guest", secret: true))
+    .WithManagementPlugin(port: 15672)
+    .WithImageTag("4.4.0-management");
+
+var messagingBus = builder.AddParameter("messaging-bus", "kafka");
+
+var workshopScenario = builder.AddParameter("workshop-scenario", "");
+
+var grafana = builder.AddContainer("grafana", "grafana/otel-lgtm", "0.41.0")
+    .WithEnvironment("GF_PLUGINS_PREINSTALL_AUTO_UPDATE", "false")
+    .WithEnvironment("PROMETHEUS_EXTRA_ARGS", "--enable-feature=created-timestamp-zero-ingestion")
+    .WithBindMount("../docker/observability/tempo-config.yaml", "/otel-lgtm/tempo-config.yaml", isReadOnly: true)
+    .WithBindMount("../docker/observability/dashboards", "/otel-lgtm/dashboards", isReadOnly: true)
+    .WithBindMount("../docker/observability/dashboards.yaml",
+        "/otel-lgtm/grafana/conf/provisioning/dashboards/e-commerce.yaml", isReadOnly: true)
+    .WithBindMount("../docker/observability/alerting/ecommerce.yaml",
+        "/otel-lgtm/grafana/conf/provisioning/alerting/e-commerce.yaml", isReadOnly: true)
+    .WithHttpEndpoint(port: 3000, targetPort: 3000, name: "http")
+    .WithEndpoint(targetPort: 4317, name: "otlp-grpc", scheme: "http")
+    .WithHttpEndpoint(targetPort: 4318, name: "otlp-http")
+    .WithHttpHealthCheck("/api/health", endpointName: "http")
+    .WithUrlForEndpoint("http", url => url.DisplayText = "Grafana")
+    .WithUrlForEndpoint("otlp-grpc", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
+    .WithUrlForEndpoint("otlp-http", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly);
+
+var grafanaUrl = grafana.GetEndpoint("http");
+var grafanaOtlpEndpoint = grafana.GetEndpoint("otlp-http");
+
+var eventCatalog = builder.AddDockerfile("eventcatalog", "../eventcatalog",
+        "../ECommerce.AppHost/Containers/EventCatalog/Dockerfile")
+    .WithHttpEndpoint(port: 3001, targetPort: 80, name: "http")
+    .WithHttpHealthCheck("/")
+    .WithUrlForEndpoint("http", url => url.DisplayText = "EventCatalog");
+
+var eventCatalogUrl = eventCatalog.GetEndpoint("http");
+
+builder.AddContainer("pgweb", "sosedoff/pgweb", "0.17.0")
+    .WithArgs("--readonly", "--queries-dir=/queries")
+    .WithEnvironment("PGWEB_DATABASE_URL", ReferenceExpression.Create($"{ecommerceDb.Resource.UriExpression}?sslmode=disable"))
+    .WithBindMount("../docker/pgweb/queries", "/queries", isReadOnly: true)
+    .WithHttpEndpoint(port: 8081, targetPort: 8081, name: "http")
+    .WithUrlForEndpoint("http", url => url.DisplayText = "pgweb")
+    .WaitFor(ecommerceDb);
+
+var kafbat = builder.AddContainer("kafbat-ui", "kafbat/kafka-ui", "v1.5.1")
+    .WithImageRegistry("ghcr.io")
+    .WithEnvironment("KAFKA_CLUSTERS_0_NAME", "e-commerce")
+    .WithEnvironment("KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS",
+        ReferenceExpression.Create($"{kafka.Resource.Name}:{kafka.Resource.InternalEndpoint.Property(EndpointProperty.TargetPort)}"))
+    .WithEnvironment("KAFKA_CLUSTERS_0_READONLY", "true")
+    .WithEnvironment("MCP_ENABLED", "true")
+    .WithHttpEndpoint(port: 8090, targetPort: 8080, name: "http")
+    .WithUrlForEndpoint("http", url => url.DisplayText = "Kafbat UI")
+    .WaitFor(kafka);
+
+builder.AddContainer("grafana-mcp", "grafana/mcp-grafana", "2.4.0")
+    .WithArgs("-t", "streamable-http", "--address=0.0.0.0:8000", "--allowed-hosts=localhost:8091,127.0.0.1:8091",
+        "--disable-write")
+    .WithEnvironment("GRAFANA_URL", grafanaUrl)
+    .WithHttpEndpoint(port: 8091, targetPort: 8000, name: "mcp")
+    .WithUrlForEndpoint("mcp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
+    .WaitFor(grafana);
+
+var postgresMcp = builder.AddContainer("postgres-mcp", "crystaldba/postgres-mcp", "0.3.0")
+    .WithArgs("--access-mode=restricted", "--transport=sse", "--sse-host=0.0.0.0", "--sse-port=8000")
+    .WithEnvironment("DATABASE_URI",
+        ReferenceExpression.Create($"postgresql://agent:agent@{postgres.Resource.PrimaryEndpoint.Property(EndpointProperty.HostAndPort)}/{ecommerceDb.Resource.DatabaseName}"))
+    .WithHttpEndpoint(port: 8092, targetPort: 8000, name: "mcp")
+    .WithUrlForEndpoint("mcp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
+    .WaitFor(ecommerceDb);
+
+builder.AddContainer("postgres-mcp-bridge", "supercorp/supergateway", "4.2.4")
+    .WithArgs("--sse", ReferenceExpression.Create($"{postgresMcp.GetEndpoint("mcp")}/sse"),
+        "--outputTransport", "streamableHttp", "--stateful", "--port", "8000")
+    .WithHttpEndpoint(port: 8093, targetPort: 8000, name: "mcp")
+    .WithUrlForEndpoint("mcp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
+    .WaitFor(postgresMcp);
+
+builder.AddContainer("kafbat-mcp-bridge", "supercorp/supergateway", "4.2.4")
+    .WithArgs("--sse", ReferenceExpression.Create($"{kafbat.GetEndpoint("http")}/mcp/sse"),
+        "--outputTransport", "streamableHttp", "--stateful", "--port", "8000")
+    .WithHttpEndpoint(port: 8094, targetPort: 8000, name: "mcp")
+    .WithUrlForEndpoint("mcp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
+    .WaitFor(kafbat);
+
+builder.AddContainer("rabbitmq-mcp", "supercorp/supergateway", "4.2.4-uvx")
+    .WithArgs("--stdio", "uvx --exclude-newer 2026-11-28 amq-mcp-server-rabbitmq==4.0.0",
+        "--outputTransport", "streamableHttp", "--stateful", "--port", "8000")
+    .WithHttpEndpoint(port: 8095, targetPort: 8000, name: "mcp")
+    .WithUrlForEndpoint("mcp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
+    .WaitFor(rabbitmq);
 
 var shoppingCarts = builder.AddProject<Projects.Carts_Api>("api-shopping-carts")
     .WithHttpHealthCheck("/healthz/ready")
-    .WithReference(cartsDb)
+    .WithReference(ecommerceDb, "carts")
     .WithReference(kafka)
-    .WaitFor(cartsDb)
-    .WaitFor(kafka);
+    .WithReference(rabbitmq)
+    .WithEnvironment("Messaging__Bus", messagingBus)
+    .WithEnvironment("Workshop__Scenario", workshopScenario)
+    .WithEnvironment("Grafana__OtlpEndpoint", grafanaOtlpEndpoint)
+    .WithEnvironment("Shop__GrafanaUrl", grafanaUrl)
+    .WithEnvironment("Shop__EventCatalogUrl", eventCatalogUrl)
+    .WithUrlForEndpoint("http", _ => new() { Url = "/scalar", DisplayText = "Scalar" })
+    .WaitFor(ecommerceDb)
+    .WaitFor(kafka)
+    .WaitFor(rabbitmq);
 
 var payments = builder.AddProject<Projects.Payments_Api>("paymentsapi")
     .WithHttpHealthCheck("/healthz/ready")
-    .WithReference(paymentsDB)
+    .WithReference(ecommerceDb, "payments")
     .WithReference(kafka)
-    .WaitFor(paymentsDB)
-    .WaitFor(kafka);
+    .WithReference(rabbitmq)
+    .WithEnvironment("Messaging__Bus", messagingBus)
+    .WithEnvironment("Workshop__Scenario", workshopScenario)
+    .WithEnvironment("Grafana__OtlpEndpoint", grafanaOtlpEndpoint)
+    .WithUrlForEndpoint("http", _ => new() { Url = "/scalar", DisplayText = "Scalar" })
+    .WaitFor(ecommerceDb)
+    .WaitFor(kafka)
+    .WaitFor(rabbitmq);
 
 var shipments = builder.AddProject<Projects.Shipments_Api>("api-shipments")
     .WithHttpHealthCheck("/healthz/ready")
-    .WithReference(shipmentsDb)
+    .WithReference(ecommerceDb, "shipments")
     .WithReference(kafka)
-    .WaitFor(shipmentsDb)
-    .WaitFor(kafka);
+    .WithReference(rabbitmq)
+    .WithEnvironment("Messaging__Bus", messagingBus)
+    .WithEnvironment("Workshop__Scenario", workshopScenario)
+    .WithEnvironment("Grafana__OtlpEndpoint", grafanaOtlpEndpoint)
+    .WithUrlForEndpoint("http", _ => new() { Url = "/scalar", DisplayText = "Scalar" })
+    .WaitFor(ecommerceDb)
+    .WaitFor(kafka)
+    .WaitFor(rabbitmq);
 
 var orders = builder.AddProject<Projects.Orders_Api>("api-orders")
-    .WithReference(ordersDb)
+    .WithHttpHealthCheck("/healthz/ready")
+    .WithReference(ecommerceDb, "orders")
     .WithReference(kafka)
+    .WithReference(rabbitmq)
     .WithReference(payments)
     .WithEnvironment("Payments__BaseAddress", payments.GetEndpoint("http"))
     .WithReference(shipments)
-    .WaitFor(ordersDb)
-    .WaitFor(kafka);
+    .WithEnvironment("Messaging__Bus", messagingBus)
+    .WithEnvironment("Workshop__Scenario", workshopScenario)
+    .WithEnvironment("Grafana__OtlpEndpoint", grafanaOtlpEndpoint)
+    .WithEnvironment("Shop__GrafanaUrl", grafanaUrl)
+    .WithEnvironment("Shop__EventCatalogUrl", eventCatalogUrl)
+    .WithUrlForEndpoint("http", _ => new() { Url = "/scalar", DisplayText = "Scalar" })
+    .WaitFor(ecommerceDb)
+    .WaitFor(kafka)
+    .WaitFor(rabbitmq);
 
 builder.AddProject<Projects.ECommerce_Gateway>("gateway")
+    .WithEndpoint("http", endpoint => endpoint.Port = 8080)
     .WithReference(shoppingCarts)
     .WithReference(orders)
     .WithReference(payments)
@@ -63,6 +182,18 @@ builder.AddProject<Projects.ECommerce_Gateway>("gateway")
     .WithEnvironment("ReverseProxy__Clusters__carts__Destinations__carts__Address", shoppingCarts.GetEndpoint("http"))
     .WithEnvironment("ReverseProxy__Clusters__orders__Destinations__orders__Address", orders.GetEndpoint("http"))
     .WithEnvironment("ReverseProxy__Clusters__payments__Destinations__payments__Address", payments.GetEndpoint("http"))
-    .WithEnvironment("ReverseProxy__Clusters__shipments__Destinations__shipments__Address", shipments.GetEndpoint("http"));
+    .WithEnvironment("ReverseProxy__Clusters__shipments__Destinations__shipments__Address", shipments.GetEndpoint("http"))
+    .WithEnvironment("Grafana__OtlpEndpoint", grafanaOtlpEndpoint)
+    .WithUrlForEndpoint("http", url =>
+    {
+        url.Url = "/shop";
+        url.DisplayText = "Shop";
+    })
+    .WithUrlForEndpoint("http", _ => new() { Url = "/sandbox/warehouse", DisplayText = "Sandbox warehouse" })
+    .WithUrlForEndpoint("http", _ => new() { Url = "/sandbox/payments", DisplayText = "Sandbox payments" });
+
+if (builder.Configuration["APPS_ENVIRONMENT"] is { Length: > 0 } appsEnvironment)
+    foreach (var app in (IResourceBuilder<ProjectResource>[])[shoppingCarts, payments, shipments, orders])
+        app.WithEnvironment("ASPNETCORE_ENVIRONMENT", appsEnvironment);
 
 builder.Build().Run();

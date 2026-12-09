@@ -3,673 +3,607 @@
   "info": {
     "title": "E-commerce",
     "version": "1.0.0",
-    "description": "The warehouse. It sets aside products, sends packages through a fulfillment service, puts products back on sale, and answers on shipments-responses.",
-    "x-generator": "springwolf"
+    "description": "The warehouse. It sets aside products, sends packages through a fulfillment service, puts products back on sale, and answers on shipments-responses."
   },
-  "defaultContentType": "application/json",
+  "id": "urn:shipments",
   "servers": {
     "in-memory": {
       "host": "localhost",
-      "protocol": "in-memory",
-      "description": "The message bus inside the application. Each channel delivers a message to the queues bound to it with a matching routing key, as a RabbitMQ topic exchange does."
+      "protocol": "in-memory"
     },
     "kafka": {
       "host": "localhost:9092",
-      "protocol": "kafka",
-      "description": "Apache Kafka, with messaging.bus=kafka. Each channel is a topic. A queue is a consumer group."
+      "protocol": "kafka"
     },
     "rabbitmq": {
       "host": "localhost:5672",
-      "protocol": "amqp",
-      "description": "RabbitMQ, with messaging.bus=rabbitmq. Each channel is a topic exchange. A queue is a quorum queue bound to it with a routing key pattern."
+      "protocol": "amqp"
     }
   },
   "channels": {
-    "shipments-internal": {
-      "address": "shipments-internal",
-      "messages": {
-        "io.eventdriven.ecommerce.shipments.ShipmentCommand.ConfirmPackageSent": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.ConfirmPackageSent"
-        },
-        "io.eventdriven.ecommerce.shipments.ShipmentCommand.DeliverPackage": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.DeliverPackage"
-        },
-        "io.eventdriven.ecommerce.shipments.ShipmentCommand.RejectFulfillment": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.RejectFulfillment"
-        }
-      },
-      "bindings": {}
-    },
     "shipments-requests": {
       "address": "shipments-requests",
       "messages": {
-        "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock"
+        "orders.reserve_stock.v1": {
+          "$ref": "#/components/messages/orders.reserve_stock.v1"
         },
-        "io.eventdriven.ecommerce.shipments.ShipmentCommand.RequestFulfillment": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.RequestFulfillment"
+        "orders.request_fulfillment.v1": {
+          "$ref": "#/components/messages/orders.request_fulfillment.v1"
         },
-        "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReserveStock": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.ReserveStock"
+        "orders.release_stock.v1": {
+          "$ref": "#/components/messages/orders.release_stock.v1"
         }
       },
-      "bindings": {}
+      "description": ""
+    },
+    "shipments-internal": {
+      "address": "shipments-internal",
+      "messages": {
+        "Shipments.Messaging.ConfirmPackageSent": {
+          "$ref": "#/components/messages/Shipments.Messaging.ConfirmPackageSent"
+        },
+        "Shipments.Messaging.RejectFulfillment": {
+          "$ref": "#/components/messages/Shipments.Messaging.RejectFulfillment"
+        },
+        "Shipments.Messaging.DeliverPackage": {
+          "$ref": "#/components/messages/Shipments.Messaging.DeliverPackage"
+        }
+      },
+      "description": ""
     },
     "shipments-responses": {
       "address": "shipments-responses",
       "messages": {
-        "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.PackageWasSent": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.PackageWasSent"
+        "shipments.stock_reserved.v1": {
+          "$ref": "#/components/messages/shipments.stock_reserved.v1"
         },
-        "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed"
+        "shipments.package_was_sent.v1": {
+          "$ref": "#/components/messages/shipments.package_was_sent.v1"
         },
-        "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.StockReserved": {
-          "$ref": "#/components/messages/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.StockReserved"
+        "shipments.shipment_failed.v1": {
+          "$ref": "#/components/messages/shipments.shipment_failed.v1"
         }
       },
-      "bindings": {}
-    }
-  },
-  "components": {
-    "schemas": {
-      "HeadersNotDocumented": {
-        "title": "HeadersNotDocumented",
-        "type": "object",
-        "properties": {},
-        "description": "There can be headers, but they are not explicitly documented.",
-        "examples": [
-          {}
-        ]
-      },
-      "io.eventdriven.ecommerce.shipments.Shipment.ProductItem": {
-        "title": "ProductItem",
-        "type": "object",
-        "properties": {
-          "productId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "quantity": {
-            "type": "integer",
-            "format": "int32"
-          }
-        },
-        "examples": [
-          {
-            "productId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-            "quantity": 0
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.shipments.ShipmentCommand.ConfirmPackageSent": {
-        "title": "ConfirmPackageSent",
-        "type": "object",
-        "properties": {
-          "carrier": {
-            "type": "string"
-          },
-          "now": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "shipmentId": {
-            "title": "Id",
-            "type": "string"
-          },
-          "trackingNumber": {
-            "type": "string"
-          }
-        },
-        "description": "The fulfillment service's answer: the package was sent, with this carrier and tracking number.",
-        "examples": [
-          {
-            "carrier": "string",
-            "now": "2015-07-20T15:49:04-07:00",
-            "shipmentId": "string",
-            "trackingNumber": "string"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.shipments.ShipmentCommand.DeliverPackage": {
-        "title": "DeliverPackage",
-        "type": "object",
-        "properties": {
-          "now": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "shipmentId": {
-            "title": "Id",
-            "type": "string"
-          }
-        },
-        "description": "Records that the carrier delivered the package.",
-        "examples": [
-          {
-            "now": "2015-07-20T15:49:04-07:00",
-            "shipmentId": "string"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.shipments.ShipmentCommand.RejectFulfillment": {
-        "title": "RejectFulfillment",
-        "type": "object",
-        "properties": {
-          "now": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "shipmentId": {
-            "title": "Id",
-            "type": "string"
-          }
-        },
-        "description": "The fulfillment service's answer: it will not send the package.",
-        "examples": [
-          {
-            "now": "2015-07-20T15:49:04-07:00",
-            "shipmentId": "string"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock": {
-        "title": "ReleaseStock",
-        "type": "object",
-        "properties": {
-          "now": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "shipmentId": {
-            "title": "Id",
-            "type": "string"
-          }
-        },
-        "description": "Puts the products that are set aside back on sale.",
-        "examples": [
-          {
-            "now": "2015-07-20T15:49:04-07:00",
-            "shipmentId": "string"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.shipments.ShipmentCommand.RequestFulfillment": {
-        "title": "RequestFulfillment",
-        "type": "object",
-        "properties": {
-          "now": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "shipmentId": {
-            "title": "Id",
-            "type": "string"
-          }
-        },
-        "description": "Asks the fulfillment service to pick, pack and send the products that are set aside.",
-        "examples": [
-          {
-            "now": "2015-07-20T15:49:04-07:00",
-            "shipmentId": "string"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReserveStock": {
-        "title": "ReserveStock",
-        "type": "object",
-        "properties": {
-          "now": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "productItems": {
-            "title": "ProductItem[]",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.Shipment.ProductItem"
-            }
-          },
-          "productsAvailable": {
-            "type": "boolean"
-          },
-          "referenceId": {
-            "type": "string"
-          }
-        },
-        "description": "Asks the warehouse to set aside the products, so that nobody else can buy them.",
-        "examples": [
-          {
-            "now": "2015-07-20T15:49:04-07:00",
-            "productItems": [
-              {
-                "productId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-                "quantity": 0
-              }
-            ],
-            "productsAvailable": true,
-            "referenceId": "string"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.PackageWasSent": {
-        "title": "PackageWasSent",
-        "type": "object",
-        "properties": {
-          "carrier": {
-            "type": "string"
-          },
-          "referenceId": {
-            "type": "string"
-          },
-          "sentAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "shipmentId": {
-            "title": "Id",
-            "type": "string"
-          },
-          "trackingNumber": {
-            "type": "string"
-          }
-        },
-        "description": "The package left the warehouse. It carries the carrier and the tracking number.",
-        "examples": [
-          {
-            "carrier": "string",
-            "referenceId": "string",
-            "sentAt": "2015-07-20T15:49:04-07:00",
-            "shipmentId": "string",
-            "trackingNumber": "string"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed": {
-        "title": "ShipmentFailed",
-        "type": "object",
-        "properties": {
-          "failedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "reason": {
-            "title": "Reason",
-            "type": "string",
-            "enum": [
-              "ProductsOutOfStock",
-              "FulfillmentRejected"
-            ]
-          },
-          "referenceId": {
-            "type": "string"
-          },
-          "shipmentId": {
-            "title": "Id",
-            "type": "string"
-          }
-        },
-        "description": "The products cannot ship. The reason tells if they are out of stock or the fulfillment service rejected the request.",
-        "examples": [
-          {
-            "failedAt": "2015-07-20T15:49:04-07:00",
-            "reason": "ProductsOutOfStock",
-            "referenceId": "string",
-            "shipmentId": "string"
-          }
-        ]
-      },
-      "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.StockReserved": {
-        "title": "StockReserved",
-        "type": "object",
-        "properties": {
-          "referenceId": {
-            "type": "string"
-          },
-          "reservedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "shipmentId": {
-            "title": "Id",
-            "type": "string"
-          }
-        },
-        "description": "The warehouse set aside the products for the requester.",
-        "examples": [
-          {
-            "referenceId": "string",
-            "reservedAt": "2015-07-20T15:49:04-07:00",
-            "shipmentId": "string"
-          }
-        ]
-      }
-    },
-    "messages": {
-      "io.eventdriven.ecommerce.shipments.ShipmentCommand.ConfirmPackageSent": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version=3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.ShipmentCommand.ConfirmPackageSent"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.shipments.ShipmentCommand.ConfirmPackageSent",
-        "title": "ConfirmPackageSent",
-        "description": "The fulfillment service's answer: the package was sent, with this carrier and tracking number.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "command"
-      },
-      "io.eventdriven.ecommerce.shipments.ShipmentCommand.DeliverPackage": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version=3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.ShipmentCommand.DeliverPackage"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.shipments.ShipmentCommand.DeliverPackage",
-        "title": "DeliverPackage",
-        "description": "Records that the carrier delivered the package.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "command"
-      },
-      "io.eventdriven.ecommerce.shipments.ShipmentCommand.RejectFulfillment": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version=3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.ShipmentCommand.RejectFulfillment"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.shipments.ShipmentCommand.RejectFulfillment",
-        "title": "RejectFulfillment",
-        "description": "The fulfillment service's answer: it will not send the package.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "command"
-      },
-      "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version=3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock",
-        "title": "ReleaseStock",
-        "description": "Puts the products that are set aside back on sale.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "command"
-      },
-      "io.eventdriven.ecommerce.shipments.ShipmentCommand.RequestFulfillment": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version=3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.ShipmentCommand.RequestFulfillment"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.shipments.ShipmentCommand.RequestFulfillment",
-        "title": "RequestFulfillment",
-        "description": "Asks the fulfillment service to pick, pack and send the products that are set aside.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "command"
-      },
-      "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReserveStock": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version=3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.ShipmentCommand.ReserveStock"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.shipments.ShipmentCommand.ReserveStock",
-        "title": "ReserveStock",
-        "description": "Asks the warehouse to set aside the products, so that nobody else can buy them.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "command"
-      },
-      "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.PackageWasSent": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version=3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.PackageWasSent"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.PackageWasSent",
-        "title": "PackageWasSent",
-        "description": "The package left the warehouse. It carries the carrier and the tracking number.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "event"
-      },
-      "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version=3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed",
-        "title": "ShipmentFailed",
-        "description": "The products cannot ship. The reason tells if they are out of stock or the fulfillment service rejected the request.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "event"
-      },
-      "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.StockReserved": {
-        "headers": {
-          "$ref": "#/components/schemas/HeadersNotDocumented"
-        },
-        "payload": {
-          "schemaFormat": "application/vnd.aai.asyncapi+json;version=3.1.0",
-          "schema": {
-            "$ref": "#/components/schemas/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.StockReserved"
-          }
-        },
-        "name": "io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.StockReserved",
-        "title": "StockReserved",
-        "description": "The warehouse set aside the products for the requester.",
-        "bindings": {
-          "x-in-memory": {}
-        },
-        "x-eventcatalog-message-type": "event"
-      }
+      "description": ""
     }
   },
   "operations": {
-    "shipments-internal_receive_confirmPackageSent": {
-      "action": "receive",
-      "channel": {
-        "$ref": "#/channels/shipments-internal"
-      },
-      "title": "shipments-internal_receive",
-      "description": "Records that the package was sent.",
-      "bindings": {
-        "x-in-memory": {}
-      },
-      "messages": [
-        {
-          "$ref": "#/channels/shipments-internal/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.ConfirmPackageSent"
-        }
-      ]
-    },
-    "shipments-internal_receive_deliverPackage": {
-      "action": "receive",
-      "channel": {
-        "$ref": "#/channels/shipments-internal"
-      },
-      "title": "shipments-internal_receive",
-      "description": "Records that the package was delivered.",
-      "bindings": {
-        "x-in-memory": {}
-      },
-      "messages": [
-        {
-          "$ref": "#/channels/shipments-internal/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.DeliverPackage"
-        }
-      ]
-    },
-    "shipments-internal_receive_rejectFulfillment": {
-      "action": "receive",
-      "channel": {
-        "$ref": "#/channels/shipments-internal"
-      },
-      "title": "shipments-internal_receive",
-      "description": "Records that the fulfillment service will not send the package.",
-      "bindings": {
-        "x-in-memory": {}
-      },
-      "messages": [
-        {
-          "$ref": "#/channels/shipments-internal/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.RejectFulfillment"
-        }
-      ]
-    },
-    "shipments-requests_receive_releaseStock": {
+    "shipments-requests_receive_reserveStock": {
       "action": "receive",
       "channel": {
         "$ref": "#/channels/shipments-requests"
       },
-      "title": "shipments-requests_receive",
-      "description": "Puts the products that are set aside back on sale.",
-      "bindings": {
-        "x-in-memory": {}
-      },
+      "title": "shipments-requests_receive_reserveStock",
+      "description": "Sets aside the requested products, or answers that they are out of stock.",
       "messages": [
         {
-          "$ref": "#/channels/shipments-requests/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.ReleaseStock"
+          "$ref": "#/channels/shipments-requests/messages/orders.reserve_stock.v1"
         }
-      ]
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
     },
     "shipments-requests_receive_requestFulfillment": {
       "action": "receive",
       "channel": {
         "$ref": "#/channels/shipments-requests"
       },
-      "title": "shipments-requests_receive",
+      "title": "shipments-requests_receive_requestFulfillment",
       "description": "Asks the fulfillment service to send the products that are set aside.",
-      "bindings": {
-        "x-in-memory": {}
-      },
       "messages": [
         {
-          "$ref": "#/channels/shipments-requests/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.RequestFulfillment"
+          "$ref": "#/channels/shipments-requests/messages/orders.request_fulfillment.v1"
         }
-      ]
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
     },
-    "shipments-requests_receive_reserveStock": {
+    "shipments-requests_receive_releaseStock": {
       "action": "receive",
       "channel": {
         "$ref": "#/channels/shipments-requests"
       },
-      "title": "shipments-requests_receive",
-      "description": "Sets aside the requested products, or answers that they are out of stock.",
-      "bindings": {
-        "x-in-memory": {}
-      },
+      "title": "shipments-requests_receive_releaseStock",
+      "description": "Puts the products that are set aside back on sale.",
       "messages": [
         {
-          "$ref": "#/channels/shipments-requests/messages/io.eventdriven.ecommerce.shipments.ShipmentCommand.ReserveStock"
+          "$ref": "#/channels/shipments-requests/messages/orders.release_stock.v1"
         }
-      ]
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
     },
-    "shipments-responses_send_onFulfillmentRejected": {
-      "action": "send",
+    "shipments-internal_receive_confirmPackageSent": {
+      "action": "receive",
       "channel": {
-        "$ref": "#/channels/shipments-responses"
+        "$ref": "#/channels/shipments-internal"
       },
-      "title": "shipments-responses_send",
-      "description": "Tells the requester that its products cannot ship.",
-      "bindings": {
-        "x-in-memory": {}
-      },
+      "title": "shipments-internal_receive_confirmPackageSent",
+      "description": "Records that the package was sent.",
       "messages": [
         {
-          "$ref": "#/channels/shipments-responses/messages/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed"
+          "$ref": "#/channels/shipments-internal/messages/Shipments.Messaging.ConfirmPackageSent"
         }
-      ]
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
     },
-    "shipments-responses_send_onPackageWasSent": {
-      "action": "send",
+    "shipments-internal_receive_rejectFulfillment": {
+      "action": "receive",
       "channel": {
-        "$ref": "#/channels/shipments-responses"
+        "$ref": "#/channels/shipments-internal"
       },
-      "title": "shipments-responses_send",
-      "description": "Tells the requester that its package was sent.",
-      "bindings": {
-        "x-in-memory": {}
-      },
+      "title": "shipments-internal_receive_rejectFulfillment",
+      "description": "Records that the fulfillment service will not send the package.",
       "messages": [
         {
-          "$ref": "#/channels/shipments-responses/messages/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.PackageWasSent"
+          "$ref": "#/channels/shipments-internal/messages/Shipments.Messaging.RejectFulfillment"
         }
-      ]
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
     },
-    "shipments-responses_send_onProductWasOutOfStock": {
-      "action": "send",
+    "shipments-internal_receive_deliverPackage": {
+      "action": "receive",
       "channel": {
-        "$ref": "#/channels/shipments-responses"
+        "$ref": "#/channels/shipments-internal"
       },
-      "title": "shipments-responses_send",
-      "description": "Tells the requester that its products cannot ship.",
-      "bindings": {
-        "x-in-memory": {}
-      },
+      "title": "shipments-internal_receive_deliverPackage",
+      "description": "Records that the package was delivered.",
       "messages": [
         {
-          "$ref": "#/channels/shipments-responses/messages/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.ShipmentFailed"
+          "$ref": "#/channels/shipments-internal/messages/Shipments.Messaging.DeliverPackage"
         }
-      ]
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
     },
     "shipments-responses_send_onStockReserved": {
       "action": "send",
       "channel": {
         "$ref": "#/channels/shipments-responses"
       },
-      "title": "shipments-responses_send",
+      "title": "shipments-responses_send_onStockReserved",
       "description": "Tells the requester that its products are set aside.",
-      "bindings": {
-        "x-in-memory": {}
-      },
       "messages": [
         {
-          "$ref": "#/channels/shipments-responses/messages/io.eventdriven.ecommerce.shipments.external.ShipmentExternalEvent.StockReserved"
+          "$ref": "#/channels/shipments-responses/messages/shipments.stock_reserved.v1"
         }
-      ]
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
+    },
+    "shipments-responses_send_onPackageWasSent": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/shipments-responses"
+      },
+      "title": "shipments-responses_send_onPackageWasSent",
+      "description": "Tells the requester that its package was sent.",
+      "messages": [
+        {
+          "$ref": "#/channels/shipments-responses/messages/shipments.package_was_sent.v1"
+        }
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
+    },
+    "shipments-responses_send_onProductWasOutOfStock": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/shipments-responses"
+      },
+      "title": "shipments-responses_send_onProductWasOutOfStock",
+      "description": "Tells the requester that its products cannot ship.",
+      "messages": [
+        {
+          "$ref": "#/channels/shipments-responses/messages/shipments.shipment_failed.v1"
+        }
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
+    },
+    "shipments-responses_send_onFulfillmentRejected": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/shipments-responses"
+      },
+      "title": "shipments-responses_send_onFulfillmentRejected",
+      "description": "Tells the requester that its products cannot ship.",
+      "messages": [
+        {
+          "$ref": "#/channels/shipments-responses/messages/shipments.shipment_failed.v1"
+        }
+      ],
+      "bindings": {
+        "x-in-memory": {}
+      }
     }
-  }
+  },
+  "components": {
+    "schemas": {
+      "shipments.Messaging.ConfirmPackageSent": {
+        "type": "object",
+        "required": [
+          "shipmentId",
+          "carrier",
+          "trackingNumber",
+          "now"
+        ],
+        "properties": {
+          "shipmentId": {
+            "type": "string"
+          },
+          "carrier": {
+            "type": "string"
+          },
+          "trackingNumber": {
+            "type": "string"
+          },
+          "now": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "shipments.Messaging.DeliverPackage": {
+        "type": "object",
+        "required": [
+          "shipmentId",
+          "now"
+        ],
+        "properties": {
+          "shipmentId": {
+            "type": "string"
+          },
+          "now": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "shipments.Messaging.PackageWasSent": {
+        "type": "object",
+        "required": [
+          "shipmentId",
+          "referenceId",
+          "carrier",
+          "trackingNumber",
+          "sentAt"
+        ],
+        "properties": {
+          "shipmentId": {
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "string"
+          },
+          "carrier": {
+            "type": "string"
+          },
+          "trackingNumber": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "shipments.Messaging.RejectFulfillment": {
+        "type": "object",
+        "required": [
+          "shipmentId",
+          "now"
+        ],
+        "properties": {
+          "shipmentId": {
+            "type": "string"
+          },
+          "now": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "shipments.Messaging.ReleaseStock": {
+        "type": "object",
+        "required": [
+          "shipmentId",
+          "now"
+        ],
+        "properties": {
+          "shipmentId": {
+            "type": "string"
+          },
+          "now": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "shipments.Messaging.RequestFulfillment": {
+        "type": "object",
+        "required": [
+          "shipmentId",
+          "now"
+        ],
+        "properties": {
+          "shipmentId": {
+            "type": "string"
+          },
+          "now": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "shipments.Messaging.ReserveStock": {
+        "type": "object",
+        "required": [
+          "referenceId",
+          "productItems",
+          "productsAvailable",
+          "now"
+        ],
+        "properties": {
+          "referenceId": {
+            "type": "string"
+          },
+          "productItems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "productId",
+                "quantity"
+              ],
+              "properties": {
+                "productId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "productsAvailable": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "now": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "shipments.Messaging.ShipmentFailed": {
+        "type": "object",
+        "required": [
+          "shipmentId",
+          "referenceId",
+          "reason",
+          "failedAt"
+        ],
+        "properties": {
+          "shipmentId": {
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "ProductsOutOfStock",
+              "FulfillmentRejected"
+            ],
+            "type": "string"
+          },
+          "failedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "shipments.Messaging.StockReserved": {
+        "type": "object",
+        "required": [
+          "shipmentId",
+          "referenceId",
+          "reservedAt"
+        ],
+        "properties": {
+          "shipmentId": {
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "string"
+          },
+          "reservedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "messages": {
+      "orders.reserve_stock.v1": {
+        "payload": {
+          "$ref": "#/components/schemas/shipments.Messaging.ReserveStock"
+        },
+        "name": "orders:reserve_stock:v1",
+        "title": "ReserveStock",
+        "description": "Asks the warehouse to set aside the products, so that nobody else can buy them.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command",
+        "externalDocs": {
+          "description": "Shipments.Messaging.ReserveStock",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Shipments/Shipments/Messaging/ShipmentCommand.cs"
+        }
+      },
+      "orders.request_fulfillment.v1": {
+        "payload": {
+          "$ref": "#/components/schemas/shipments.Messaging.RequestFulfillment"
+        },
+        "name": "orders:request_fulfillment:v1",
+        "title": "RequestFulfillment",
+        "description": "Asks the fulfillment service to pick, pack and send the products that are set aside.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command",
+        "externalDocs": {
+          "description": "Shipments.Messaging.RequestFulfillment",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Shipments/Shipments/Messaging/ShipmentCommand.cs"
+        }
+      },
+      "orders.release_stock.v1": {
+        "payload": {
+          "$ref": "#/components/schemas/shipments.Messaging.ReleaseStock"
+        },
+        "name": "orders:release_stock:v1",
+        "title": "ReleaseStock",
+        "description": "Puts the products that are set aside back on sale.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command",
+        "externalDocs": {
+          "description": "Shipments.Messaging.ReleaseStock",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Shipments/Shipments/Messaging/ShipmentCommand.cs"
+        }
+      },
+      "Shipments.Messaging.ConfirmPackageSent": {
+        "payload": {
+          "$ref": "#/components/schemas/shipments.Messaging.ConfirmPackageSent"
+        },
+        "name": "Shipments.Messaging.ConfirmPackageSent",
+        "title": "ConfirmPackageSent",
+        "description": "The fulfillment service's answer: the package was sent, with this carrier and tracking number.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command",
+        "externalDocs": {
+          "description": "Shipments.Messaging.ConfirmPackageSent",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Shipments/Shipments/Messaging/ShipmentCommand.cs"
+        }
+      },
+      "Shipments.Messaging.RejectFulfillment": {
+        "payload": {
+          "$ref": "#/components/schemas/shipments.Messaging.RejectFulfillment"
+        },
+        "name": "Shipments.Messaging.RejectFulfillment",
+        "title": "RejectFulfillment",
+        "description": "The fulfillment service's answer: it will not send the package.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command",
+        "externalDocs": {
+          "description": "Shipments.Messaging.RejectFulfillment",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Shipments/Shipments/Messaging/ShipmentCommand.cs"
+        }
+      },
+      "Shipments.Messaging.DeliverPackage": {
+        "payload": {
+          "$ref": "#/components/schemas/shipments.Messaging.DeliverPackage"
+        },
+        "name": "Shipments.Messaging.DeliverPackage",
+        "title": "DeliverPackage",
+        "description": "Records that the carrier delivered the package.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "command",
+        "externalDocs": {
+          "description": "Shipments.Messaging.DeliverPackage",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Shipments/Shipments/Messaging/ShipmentCommand.cs"
+        }
+      },
+      "shipments.stock_reserved.v1": {
+        "payload": {
+          "$ref": "#/components/schemas/shipments.Messaging.StockReserved"
+        },
+        "name": "shipments:stock_reserved:v1",
+        "title": "StockReserved",
+        "description": "The warehouse set aside the products for the requester.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "event",
+        "externalDocs": {
+          "description": "Shipments.Messaging.StockReserved",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Shipments/Shipments/Messaging/ShipmentExternalEvent.cs"
+        }
+      },
+      "shipments.package_was_sent.v1": {
+        "payload": {
+          "$ref": "#/components/schemas/shipments.Messaging.PackageWasSent"
+        },
+        "name": "shipments:package_was_sent:v1",
+        "title": "PackageWasSent",
+        "description": "The package left the warehouse. It carries the carrier and the tracking number.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "event",
+        "externalDocs": {
+          "description": "Shipments.Messaging.PackageWasSent",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Shipments/Shipments/Messaging/ShipmentExternalEvent.cs"
+        }
+      },
+      "shipments.shipment_failed.v1": {
+        "payload": {
+          "$ref": "#/components/schemas/shipments.Messaging.ShipmentFailed"
+        },
+        "name": "shipments:shipment_failed:v1",
+        "title": "ShipmentFailed",
+        "description": "The products cannot ship. The reason tells if they are out of stock or the fulfillment service rejected the request.",
+        "bindings": {
+          "x-in-memory": {}
+        },
+        "x-eventcatalog-message-type": "event",
+        "externalDocs": {
+          "description": "Shipments.Messaging.ShipmentFailed",
+          "url": "https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Shipments/Shipments/Messaging/ShipmentExternalEvent.cs"
+        }
+      }
+    }
+  },
+  "defaultContentType": "application/json"
 }

@@ -32,6 +32,8 @@ public static class Config
         transport.Register?.Invoke(services);
         if (name == "in-memory")
             services.TryAddSingleton(InMemoryMessageBusOptions.From(configuration));
+        if (transport.BusType.IsAssignableTo(typeof(IConsumersPerQueue)))
+            services.AddSingleton(sp => (IConsumersPerQueue)sp.GetRequiredService(transport.BusType));
 
         return services
             .AddSingleton(transport.BusType)

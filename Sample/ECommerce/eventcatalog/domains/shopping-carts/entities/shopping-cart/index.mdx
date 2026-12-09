@@ -27,10 +27,10 @@ properties:
 
 ## Overview
 
-The aggregate behind the shopping-carts module. [ShoppingCart](https://github.com/oskardudycz/EventSourcing.JVM/blob/main/samples/e-commerce/src/main/java/io/eventdriven/ecommerce/shoppingcarts/ShoppingCart.java) is the state, folded from the cart's stream, and `ShoppingCartDecider` decides the events.
+The aggregate behind the shopping-carts module. [ShoppingCart](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Carts/Carts/ShoppingCart.cs) is the state, folded from the cart's stream, and `ShoppingCartDecider` decides the events.
 
 <EntityPropertiesTable />
 
 ## Prices
 
-The customer chooses a product and a quantity, never a price. The price list gives the price when the product first enters the cart. Checking out reads the current prices: if one changed, the cart records `ProductItemPriceChanged` and stays open, and the customer checks out again with the new version. The [README](https://github.com/oskardudycz/EventSourcing.JVM/tree/main/samples/e-commerce#where-the-steps-come-from) explains why.
+The customer chooses a product and a quantity, never a price. The price list gives the price when the product first enters the cart. Checking out reads the current prices: if one changed, the cart records `ProductItemPriceChanged` and stays open, and the customer checks out again with the new version. The [README](https://github.com/oskardudycz/EventSourcing.NetCore/tree/main/Sample/ECommerce#where-the-steps-come-from) explains why.

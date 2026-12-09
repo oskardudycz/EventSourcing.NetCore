@@ -11,7 +11,7 @@ public class PaymentsClient(HttpClient http)
         CancellationToken ct
     )
     {
-        using var response = await http.PostAsJsonAsync($"/payments/{paymentTail}/checkout-session", request, ct);
+        using var response = await Send(paymentTail, request, ct);
 
         if (response.IsSuccessStatusCode)
             return await SessionOf(response, ct);
@@ -25,6 +25,22 @@ public class PaymentsClient(HttpClient http)
             HttpStatusCode.BadGateway => new GatewayException(detail),
             _ => new GatewayException(detail)
         };
+    }
+
+    private async Task<HttpResponseMessage> Send(
+        string paymentTail,
+        CreateCheckoutSessionRequest request,
+        CancellationToken ct
+    )
+    {
+        try
+        {
+            return await http.PostAsJsonAsync($"/payments/{paymentTail}/checkout-session", request, ct);
+        }
+        catch (HttpRequestException unreachable)
+        {
+            throw new GatewayException($"Payments is unreachable: {unreachable.Message}");
+        }
     }
 
     private static async Task<CheckoutSessionResponse> SessionOf(HttpResponseMessage response, CancellationToken ct)

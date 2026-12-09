@@ -1,0 +1,56 @@
+---
+id: payments-service-CreateCheckoutSession
+version: 1.0.0
+name: CreateCheckoutSession
+summary: ''
+schemaPath: request-body.json
+badges:
+  - content: POST
+    textColor: blue
+    backgroundColor: blue
+  - content: 'tag:Payments'
+    textColor: blue
+    backgroundColor: blue
+operation:
+  method: POST
+  path: '/payments/{paymentId}/checkout-session'
+  statusCodes:
+    - '200'
+    - '404'
+    - '409'
+    - '502'
+owners:
+  - payments
+sidebar:
+  badge: POST
+---
+## POST `(/payments/{paymentId}/checkout-session)`
+
+### Parameters
+- **paymentId** (path) (required)
+
+
+
+### Request Body
+<SchemaViewer file="request-body.json" maxHeight="500" id="request-body" />
+
+
+### Responses
+
+#### <span className="text-green-500">200 OK</span>
+<SchemaViewer file="response-200.json" maxHeight="500" id="response-200" />
+
+#### <span className="text-orange-500">404 Not Found</span>
+<SchemaViewer file="response-404.json" maxHeight="500" id="response-404" />
+
+#### <span className="text-orange-500">409 Conflict</span>
+<SchemaViewer file="response-409.json" maxHeight="500" id="response-409" />
+
+#### <span className="text-red-500">502 Bad Gateway</span>
+<SchemaViewer file="response-502.json" maxHeight="500" id="response-502" />
+
+
+
+## Architecture
+
+<NodeGraph />

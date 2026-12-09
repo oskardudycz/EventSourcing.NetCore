@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "required": [
+    "shipmentId",
+    "now"
+  ],
+  "properties": {
+    "shipmentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-16>"
+    },
+    "now": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-17>"
+    }
+  },
+  "x-parser-schema-id": "shipments.Messaging.RejectFulfillment"
+}

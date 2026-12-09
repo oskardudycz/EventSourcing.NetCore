@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Ogooreck.API;
 using Ogooreck.Marten;
+using Orders.Api.Payments;
 
 namespace Orders.Api.Tests;
 
@@ -18,6 +19,9 @@ public sealed class OrdersApi: ApiSpecification<Program>
 
     public static OrdersApi WithScheduledWorkers(TimeProvider clock) =>
         new(new OrdersApplicationFactory(clock, scheduledWorkers: true), new AppServices());
+
+    public static OrdersApi WithPayments(HttpMessageHandler payments) =>
+        new(new OrdersApplicationFactory(TimeProvider.System, payments: payments), new AppServices());
 
     private OrdersApi(OrdersApplicationFactory factory, AppServices appServices) : base(
         _ => factory,
@@ -42,7 +46,8 @@ public sealed class AppServices: ISpecificationPlugin
 public sealed class OrdersApplicationFactory(
     TimeProvider clock,
     bool scheduledWorkers = false,
-    string? workersInterval = null
+    string? workersInterval = null,
+    HttpMessageHandler? payments = null
 ): TestWebApplicationFactory<Program>
 {
     public OrdersApplicationFactory() : this(Time.Clock)
@@ -56,5 +61,10 @@ public sealed class OrdersApplicationFactory(
         if (workersInterval != null)
             builder.UseSetting("Workers:Interval", workersInterval);
         builder.ConfigureTestServices(services => services.AddSingleton(clock));
+        if (payments == null)
+            return;
+        builder.UseSetting("Payments:Retry:InitialInterval", "00:00:00.010");
+        builder.ConfigureTestServices(services =>
+            services.AddHttpClient<PaymentsClient>().ConfigurePrimaryHttpMessageHandler(() => payments));
     }
 }

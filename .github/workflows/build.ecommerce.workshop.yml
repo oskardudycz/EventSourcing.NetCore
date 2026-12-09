@@ -1,0 +1,139 @@
+name: E-Commerce workshop images
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Sample/ECommerce/**"
+      - "Core*/**"
+      - "Directory.Build.props"
+      - "Directory.Packages.props"
+      - "Core.Build.props"
+      - ".github/workflows/build.ecommerce.workshop.yml"
+  pull_request:
+    paths:
+      - "Sample/ECommerce/**"
+      - "Core*/**"
+      - "Directory.Build.props"
+      - "Directory.Packages.props"
+      - "Core.Build.props"
+      - ".github/workflows/build.ecommerce.workshop.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+    publish-workshop-images:
+        name: Build the workshop images, published on main
+        runs-on: ubuntu-latest
+
+        permissions:
+            contents: read
+            packages: write
+
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - project: Carts.Api
+                      image: ghcr.io/oskardudycz/eventsourcing.netcore/e-commerce-carts
+                    - project: Orders.Api
+                      image: ghcr.io/oskardudycz/eventsourcing.netcore/e-commerce-orders
+                    - project: Payments.Api
+                      image: ghcr.io/oskardudycz/eventsourcing.netcore/e-commerce-payments
+                    - project: Shipments.Api
+                      image: ghcr.io/oskardudycz/eventsourcing.netcore/e-commerce-shipments
+                    - project: ECommerce.Gateway
+                      image: ghcr.io/oskardudycz/eventsourcing.netcore/e-commerce-gateway
+                    - project: ECommerce.Shopper
+                      image: ghcr.io/oskardudycz/eventsourcing.netcore/e-commerce-shopper
+
+        env:
+            PUBLISH: ${{ github.event_name == 'push' && github.repository == 'oskardudycz/EventSourcing.NetCore' }}
+
+        steps:
+            - name: Check Out Repo
+              uses: actions/checkout@v6
+
+            - name: Set up Docker Buildx
+              uses: docker/setup-buildx-action@v3
+
+            - name: Log in to GitHub Container Registry
+              if: env.PUBLISH == 'true'
+              uses: docker/login-action@v3
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Build for amd64 and arm64, and publish on push
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  file: Sample/ECommerce/Dockerfile
+                  build-args: |
+                      project_name=${{ matrix.project }}
+                  platforms: linux/amd64,linux/arm64
+                  push: ${{ env.PUBLISH == 'true' }}
+                  tags: |
+                      ${{ matrix.image }}:latest
+                      ${{ matrix.image }}:${{ github.sha }}
+
+            - name: Check that both tags can be pulled without logging in, for amd64 and arm64
+              if: env.PUBLISH == 'true'
+              run: |
+                  docker logout ghcr.io
+                  for tag in latest ${{ github.sha }}; do
+                    platforms=$(docker buildx imagetools inspect "${{ matrix.image }}:$tag" --format '{{range .Manifest.Manifests}}{{.Platform.OS}}/{{.Platform.Architecture}} {{end}}')
+                    echo "$tag: $platforms"
+                    [[ " $platforms " == *" linux/amd64 "* && " $platforms " == *" linux/arm64 "* ]]
+                  done
+
+    publish-eventcatalog-image:
+        name: Build the EventCatalog image, published on main
+        runs-on: ubuntu-latest
+
+        permissions:
+            contents: read
+            packages: write
+
+        env:
+            PUBLISH: ${{ github.event_name == 'push' && github.repository == 'oskardudycz/EventSourcing.NetCore' }}
+            IMAGE: ghcr.io/oskardudycz/eventsourcing.netcore/e-commerce-eventcatalog
+
+        steps:
+            - name: Check Out Repo
+              uses: actions/checkout@v6
+
+            - name: Set up Docker Buildx
+              uses: docker/setup-buildx-action@v3
+
+            - name: Log in to GitHub Container Registry
+              if: env.PUBLISH == 'true'
+              uses: docker/login-action@v3
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Build for amd64 and arm64, and publish on push
+              uses: docker/build-push-action@v6
+              with:
+                  context: Sample/ECommerce/eventcatalog
+                  file: Sample/ECommerce/ECommerce.AppHost/Containers/EventCatalog/Dockerfile
+                  platforms: linux/amd64,linux/arm64
+                  push: ${{ env.PUBLISH == 'true' }}
+                  tags: |
+                      ${{ env.IMAGE }}:latest
+                      ${{ env.IMAGE }}:${{ github.sha }}
+
+            - name: Check that both tags can be pulled without logging in, for amd64 and arm64
+              if: env.PUBLISH == 'true'
+              run: |
+                  docker logout ghcr.io
+                  for tag in latest ${{ github.sha }}; do
+                    platforms=$(docker buildx imagetools inspect "$IMAGE:$tag" --format '{{range .Manifest.Manifests}}{{.Platform.OS}}/{{.Platform.Architecture}} {{end}}')
+                    echo "$tag: $platforms"
+                    [[ " $platforms " == *" linux/amd64 "* && " $platforms " == *" linux/arm64 "* ]]
+                  done

@@ -1,0 +1,35 @@
+---
+id: payments.payment_authorized.v1
+version: 1.0.0
+name: PaymentAuthorized
+summary: >-
+  The payment is authorized: the payment provider keeps the amount for the
+  requester. The customer is not charged yet.
+badges: []
+schemaPath: schema.json
+owners:
+  - payments
+---
+## Architecture
+<NodeGraph />
+
+
+## Schema
+<SchemaViewer file="schema.json" title="Message Schema" maxHeight="500" />
+
+
+
+## Bindings
+
+### x-in-memory
+
+
+
+
+
+
+## Classes in the code
+On the bus as `payments:payment_authorized:v1`.
+
+- Orders: [Orders.Messaging.PaymentAuthorized](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Orders/Orders/Messaging/PaymentExternalEvent.cs)
+- Payments: [Payments.Messaging.PaymentAuthorized](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Messaging/PaymentExternalEvent.cs)

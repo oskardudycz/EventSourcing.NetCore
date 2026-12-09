@@ -1,0 +1,35 @@
+---
+id: orders.authorize_payment.v1
+version: 1.0.0
+name: AuthorizePayment
+summary: >-
+  Asks for a payment of the amount. The payment waits until the customer
+  authorizes it on the payment provider's page.
+badges: []
+schemaPath: schema.json
+owners:
+  - orders
+---
+## Architecture
+<NodeGraph />
+
+
+## Schema
+<SchemaViewer file="schema.json" title="Message Schema" maxHeight="500" />
+
+
+
+## Bindings
+
+### x-in-memory
+
+
+
+
+
+
+## Classes in the code
+On the bus as `orders:authorize_payment:v1`.
+
+- Orders: [Orders.Messaging.AuthorizePayment](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Orders/Orders/Messaging/PaymentCommand.cs)
+- Payments: [Payments.Messaging.AuthorizePayment](https://github.com/oskardudycz/EventSourcing.NetCore/blob/main/Sample/ECommerce/Payments/Payments/Messaging/PaymentCommand.cs)

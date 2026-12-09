@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "required": [
+    "referenceId",
+    "paymentId",
+    "authorizedAt"
+  ],
+  "properties": {
+    "referenceId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-22>"
+    },
+    "paymentId": {
+      "type": "string",
+      "x-parser-schema-id": "<anonymous-schema-23>"
+    },
+    "authorizedAt": {
+      "type": "string",
+      "format": "date-time",
+      "x-parser-schema-id": "<anonymous-schema-24>"
+    }
+  },
+  "x-parser-schema-id": "payments.Messaging.PaymentAuthorized"
+}

@@ -17,6 +17,7 @@
       <ProjectReference Include="..\..\..\..\Core.RabbitMQ\Core.RabbitMQ.csproj" />
       <ProjectReference Include="..\..\..\..\Core.WebApi\Core.WebApi.csproj" />
       <ProjectReference Include="..\..\ECommerce.ServiceDefaults\ECommerce.ServiceDefaults.csproj" />
+      <ProjectReference Include="..\..\ECommerce.Workshop\ECommerce.Workshop.csproj" />
       <ProjectReference Include="..\Shipments\Shipments.csproj" />
     </ItemGroup>
 
