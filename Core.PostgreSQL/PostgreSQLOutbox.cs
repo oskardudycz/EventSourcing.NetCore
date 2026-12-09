@@ -23,12 +23,14 @@ public class PostgreSQLOutbox(
     public Task Store(NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken ct = default) =>
         table.Insert(connection, transaction, TakeForStoring(), clock.GetUtcNow(), ct);
 
-    public IReadOnlyList<OutboxMessage> TakeForStoring()
+    public void Store(Action<string, object[]> queueSqlCommand)
     {
-        var rows = published.Select(each => each.Row).ToList();
-        stored.AddRange(published);
-        published.Clear();
-        return rows;
+        var created = clock.GetUtcNow();
+        foreach (var row in TakeForStoring())
+        {
+            var (sql, values) = table.InsertCommand(row, created);
+            queueSqlCommand(sql, values);
+        }
     }
 
     public async Task PublishStored(CancellationToken ct = default)
@@ -44,6 +46,14 @@ public class PostgreSQLOutbox(
 
         await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         foreach (var (row, message) in toPublish.Where(each => committed.Contains(each.Row.MessageId)))
-            await publisher.Publish(row, message, connection, null, ct).ConfigureAwait(false);
+            await publisher.PublishCommitted(row, message, connection, ct).ConfigureAwait(false);
+    }
+
+    private IReadOnlyList<OutboxMessage> TakeForStoring()
+    {
+        var rows = published.Select(each => each.Row).ToList();
+        stored.AddRange(published);
+        published.Clear();
+        return rows;
     }
 }

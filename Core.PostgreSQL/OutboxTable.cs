@@ -65,8 +65,14 @@ public class OutboxTable(string schema)
                    """
                 : "");
 
-    public string InsertSql(char placeholder) =>
-        $"insert into {Messages}(stream_id, message_id, message_type, message_data, message_metadata, created) values ({placeholder}, {placeholder}, {placeholder}, {placeholder}::jsonb, {placeholder}::jsonb, {placeholder})";
+    public (string Sql, object[] Values) InsertCommand(OutboxMessage message, DateTimeOffset created) =>
+    (
+        $"""
+         insert into {Messages}(stream_id, message_id, message_type, message_data, message_metadata, created)
+         values (?, ?, ?, ?::jsonb, ?::jsonb, ?)
+         """,
+        [message.StreamId, message.MessageId, message.MessageType, message.Data, message.Metadata, created]
+    );
 
     public async Task Insert(
         NpgsqlConnection connection,
@@ -81,18 +87,23 @@ public class OutboxTable(string schema)
 
         await using var batch = new NpgsqlBatch(connection, transaction);
         foreach (var message in messages)
-        {
-            var command = new NpgsqlBatchCommand(
-                $"insert into {Messages}(stream_id, message_id, message_type, message_data, message_metadata, created) values ($1, $2, $3, $4, $5, $6)"
-            );
-            command.Parameters.Add(new NpgsqlParameter { Value = message.StreamId });
-            command.Parameters.Add(new NpgsqlParameter { Value = message.MessageId });
-            command.Parameters.Add(new NpgsqlParameter { Value = message.MessageType });
-            command.Parameters.Add(new NpgsqlParameter { Value = message.Data, NpgsqlDbType = NpgsqlDbType.Jsonb });
-            command.Parameters.Add(new NpgsqlParameter { Value = message.Metadata, NpgsqlDbType = NpgsqlDbType.Jsonb });
-            command.Parameters.Add(new NpgsqlParameter { Value = created });
-            batch.BatchCommands.Add(command);
-        }
+            batch.BatchCommands.Add(new NpgsqlBatchCommand(
+                $"""
+                 insert into {Messages}(stream_id, message_id, message_type, message_data, message_metadata, created)
+                 values (@stream_id, @message_id, @message_type, @message_data, @message_metadata, @created)
+                 """
+            )
+            {
+                Parameters =
+                {
+                    new("stream_id", message.StreamId),
+                    new("message_id", message.MessageId),
+                    new("message_type", message.MessageType),
+                    new("message_data", NpgsqlDbType.Jsonb) { Value = message.Data },
+                    new("message_metadata", NpgsqlDbType.Jsonb) { Value = message.Metadata },
+                    new("created", created)
+                }
+            });
 
         await batch.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
@@ -100,9 +111,13 @@ public class OutboxTable(string schema)
     public async Task<IReadOnlySet<Guid>> Existing(NpgsqlDataSource dataSource, Guid[] messageIds, CancellationToken ct)
     {
         await using var command = dataSource.CreateCommand(
-            $"select message_id from {Messages} where message_id = any($1)"
+            $"""
+             select message_id
+             from {Messages}
+             where message_id = any(@message_ids)
+             """
         );
-        command.Parameters.Add(new NpgsqlParameter { Value = messageIds });
+        command.Parameters.Add(new("message_ids", messageIds));
 
         var existing = new HashSet<Guid>();
         await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
@@ -125,16 +140,16 @@ public class OutboxTable(string schema)
             $"""
              select stream_id, message_id, message_type, message_data::text, message_metadata::text
              from {Messages}
-             where created <= $1
+             where created <= @created_up_to
              order by global_position
-             limit $2
+             limit @batch_size
              {(lockRows ? "for update skip locked" : "")}
              """,
             connection,
             transaction
         );
-        command.Parameters.Add(new NpgsqlParameter { Value = createdUpTo });
-        command.Parameters.Add(new NpgsqlParameter { Value = batchSize });
+        command.Parameters.Add(new("created_up_to", createdUpTo));
+        command.Parameters.Add(new("batch_size", batchSize));
 
         var messages = new List<OutboxMessage>();
         await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
@@ -150,15 +165,22 @@ public class OutboxTable(string schema)
         return messages;
     }
 
-    public async Task Delete(NpgsqlConnection connection, NpgsqlTransaction? transaction, Guid messageId,
-        CancellationToken ct)
+    public async Task Delete(
+        NpgsqlConnection connection,
+        NpgsqlTransaction? transaction,
+        Guid messageId,
+        CancellationToken ct
+    )
     {
         await using var command = new NpgsqlCommand(
-            $"delete from {Messages} where message_id = $1",
+            $"""
+             delete from {Messages}
+             where message_id = @message_id
+             """,
             connection,
             transaction
         );
-        command.Parameters.Add(new NpgsqlParameter { Value = messageId });
+        command.Parameters.Add(new("message_id", messageId));
         await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
@@ -173,19 +195,23 @@ public class OutboxTable(string schema)
     {
         await using var command = new NpgsqlCommand(
             $"""
-             with moved as (delete from {Messages} where message_id = $1 returning *)
+             with moved as (
+                 delete from {Messages}
+                 where message_id = @message_id
+                 returning *
+             )
              insert into {DeadLetters}(stream_id, global_position, transaction_id, message_id, message_type,
                                        message_data, message_metadata, created, processor, reason)
              select stream_id, global_position, transaction_id, message_id, message_type,
-                    message_data, message_metadata, created, $2, $3
+                    message_data, message_metadata, created, @processor, @reason
              from moved
              """,
             connection,
             transaction
         );
-        command.Parameters.Add(new NpgsqlParameter { Value = messageId });
-        command.Parameters.Add(new NpgsqlParameter { Value = processor });
-        command.Parameters.Add(new NpgsqlParameter { Value = reason });
+        command.Parameters.Add(new("message_id", messageId));
+        command.Parameters.Add(new("processor", processor));
+        command.Parameters.Add(new("reason", reason));
         await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 }

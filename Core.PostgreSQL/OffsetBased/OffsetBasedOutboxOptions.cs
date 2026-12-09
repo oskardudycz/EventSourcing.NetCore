@@ -1,3 +1,6 @@
+using Core.Messaging;
+using Npgsql;
+
 namespace Core.PostgreSQL.OffsetBased;
 
 public class OffsetBasedOutboxOptions
@@ -13,6 +16,10 @@ public class OffsetBasedOutboxOptions
     public TimeSpan LockTimeout { get; set; } = TimeSpan.FromSeconds(300);
 
     public TimeSpan RetryInterval { get; set; } = TimeSpan.FromSeconds(1);
+
+    public RetryPolicy RetryPolicy { get; set; } = new RetryPolicy()
+        .DeadLetter<UnreadableMessageException>()
+        .DeadLetter<PostgresException>(failure => !failure.IsTransient);
 
     public string InstanceId { get; set; } = Guid.NewGuid().ToString();
 }

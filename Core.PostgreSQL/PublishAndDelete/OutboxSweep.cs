@@ -30,7 +30,7 @@ public class OutboxSweep(
 
         var published = 0;
         foreach (var message in leftovers)
-            if (await publisher.Publish(message, null, connection, transaction, ct).ConfigureAwait(false))
+            if (await publisher.PublishLeftover(message, connection, transaction, ct).ConfigureAwait(false))
                 published++;
 
         await transaction.CommitAsync(ct).ConfigureAwait(false);
@@ -42,11 +42,11 @@ public class OutboxSweep(
         CancellationToken ct)
     {
         await using var command = new NpgsqlCommand(
-            "select pg_try_advisory_xact_lock(hashtext($1))",
+            "select pg_try_advisory_xact_lock(hashtext(@lock_name))",
             connection,
             transaction
         );
-        command.Parameters.Add(new NpgsqlParameter { Value = $"{table.Schema}.sweep" });
+        command.Parameters.Add(new("lock_name", $"{table.Schema}.sweep"));
 
         return (bool)(await command.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
     }
