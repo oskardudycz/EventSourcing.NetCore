@@ -39,7 +39,7 @@ dotnet run --project ECommerce.AppHost
 
 [Aspire](https://aspire.dev) starts everything the shop needs, and the console prints the address of the Aspire dashboard. The dashboard lists every resource with its state, its logs and its links. The first start pulls the images, which takes a few minutes.
 
-Aspire runs the shop's four modules (shopping carts, orders, payments and shipments) as four applications, `carts`, `orders`, `payments` and `shipments`, with the `gateway` in front of them on port 8080. The gateway also serves a payment provider and a warehouse. Kafka carries the messages between the modules, and PostgreSQL keeps their events and the views of the events, with Marten. Next to them, Aspire starts Grafana LGTM, EventCatalog, the browser tools, the read-only MCP servers and the shopper, all described in [Start it with Docker only](#start-it-with-docker-only). Start with `-- --UseDevTools=false` to leave those out, as the AppHost tests do.
+Aspire runs the shop's four modules (shopping carts, orders, payments and shipments) as four applications, `carts`, `orders`, `payments` and `shipments`, with the `gateway` in front of them on port 8080. The gateway also serves a payment provider and a warehouse. Kafka carries the messages between the modules, and PostgreSQL keeps their events and the views of the events, with Marten. Next to them, Aspire starts Grafana LGTM, EventCatalog, the browser tools, the read-only MCP servers and the shopper, all described in [Start it with Docker only](#start-it-with-docker-only). Start with `-- --UseDevTools=false` to leave those out.
 
 One setting changes that. Set it on the command line, for example `dotnet run --project ECommerce.AppHost -- --Parameters:messaging-bus=rabbitmq`:
 

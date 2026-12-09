@@ -125,8 +125,8 @@ public abstract class PurchaseOnAppHostTests
             .Then([ExpectResponse(OK, Body(new { progress = "Canceled" }))], ct);
 }
 
-[Collection(AppHostOnKafkaCollection.Name)]
-public class PurchaseOnAppHostWithKafkaTests(AppHostOnKafka appHost): PurchaseOnAppHostTests(appHost);
+[Collection(ShopOnKafkaCollection.Name)]
+public class PurchaseOnAppHostWithKafkaTests(ShopOnKafka appHost): PurchaseOnAppHostTests(appHost);
 
-[Collection(AppHostOnRabbitMQCollection.Name)]
-public class PurchaseOnAppHostWithRabbitMQTests(AppHostOnRabbitMQ appHost): PurchaseOnAppHostTests(appHost);
+[Collection(ShopOnRabbitMQCollection.Name)]
+public class PurchaseOnAppHostWithRabbitMQTests(ShopOnRabbitMQ appHost): PurchaseOnAppHostTests(appHost);

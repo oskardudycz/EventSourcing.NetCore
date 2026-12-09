@@ -38,30 +38,28 @@ var messagingBus = builder.AddParameter("messaging-bus", "kafka");
 
 var workshopScenario = builder.AddParameter("workshop-scenario", "");
 
-var grafana = builder.AddContainer("grafana", "grafana/otel-lgtm", "0.41.0")
-    .WithEnvironment("GF_PLUGINS_PREINSTALL_AUTO_UPDATE", "false")
-    .WithEnvironment("PROMETHEUS_EXTRA_ARGS", "--enable-feature=created-timestamp-zero-ingestion")
-    .WithBindMount("../docker/observability/tempo-config.yaml", "/otel-lgtm/tempo-config.yaml", isReadOnly: true)
-    .WithBindMount("../docker/observability/dashboards", "/otel-lgtm/dashboards", isReadOnly: true)
-    .WithBindMount("../docker/observability/dashboards.yaml",
-        "/otel-lgtm/grafana/conf/provisioning/dashboards/e-commerce.yaml", isReadOnly: true)
-    .WithBindMount("../docker/observability/alerting/ecommerce.yaml",
-        "/otel-lgtm/grafana/conf/provisioning/alerting/e-commerce.yaml", isReadOnly: true)
-    .WithHttpEndpoint(port: 3000, targetPort: 3000, name: "http")
-    .WithEndpoint(targetPort: 4317, name: "otlp-grpc", scheme: "http")
-    .WithHttpEndpoint(targetPort: 4318, name: "otlp-http")
-    .WithHttpHealthCheck("/api/health", endpointName: "http")
-    .WithUrlForEndpoint("http", url => url.DisplayText = "Grafana")
-    .WithUrlForEndpoint("otlp-grpc", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
-    .WithUrlForEndpoint("otlp-http", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly);
-
-var grafanaUrl = grafana.GetEndpoint("http");
-var grafanaOtlpEndpoint = grafana.GetEndpoint("otlp-http");
-
+IResourceBuilder<ContainerResource>? grafana = null;
 IResourceBuilder<ContainerResource>? eventCatalog = null;
 
 if (useDevTools)
 {
+    grafana = builder.AddContainer("grafana", "grafana/otel-lgtm", "0.41.0")
+        .WithEnvironment("GF_PLUGINS_PREINSTALL_AUTO_UPDATE", "false")
+        .WithEnvironment("PROMETHEUS_EXTRA_ARGS", "--enable-feature=created-timestamp-zero-ingestion")
+        .WithBindMount("../docker/observability/tempo-config.yaml", "/otel-lgtm/tempo-config.yaml", isReadOnly: true)
+        .WithBindMount("../docker/observability/dashboards", "/otel-lgtm/dashboards", isReadOnly: true)
+        .WithBindMount("../docker/observability/dashboards.yaml",
+            "/otel-lgtm/grafana/conf/provisioning/dashboards/e-commerce.yaml", isReadOnly: true)
+        .WithBindMount("../docker/observability/alerting/ecommerce.yaml",
+            "/otel-lgtm/grafana/conf/provisioning/alerting/e-commerce.yaml", isReadOnly: true)
+        .WithHttpEndpoint(port: 3000, targetPort: 3000, name: "http")
+        .WithEndpoint(targetPort: 4317, name: "otlp-grpc", scheme: "http")
+        .WithHttpEndpoint(targetPort: 4318, name: "otlp-http")
+        .WithHttpHealthCheck("/api/health", endpointName: "http")
+        .WithUrlForEndpoint("http", url => url.DisplayText = "Grafana")
+        .WithUrlForEndpoint("otlp-grpc", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
+        .WithUrlForEndpoint("otlp-http", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly);
+
     eventCatalog = builder.AddContainer("eventcatalog", "oskardudycz/eventsourcing.netcore/e-commerce-eventcatalog",
             builder.Configuration["ECOMMERCE_IMAGE_TAG"] ?? "latest")
         .WithImageRegistry("ghcr.io")
@@ -91,7 +89,7 @@ if (useDevTools)
     builder.AddContainer("grafana-mcp", "grafana/mcp-grafana", "2.4.0")
         .WithArgs("-t", "streamable-http", "--address=0.0.0.0:8000", "--allowed-hosts=localhost:8091,127.0.0.1:8091",
             "--disable-write")
-        .WithEnvironment("GRAFANA_URL", grafanaUrl)
+        .WithEnvironment("GRAFANA_URL", grafana.GetEndpoint("http"))
         .WithHttpEndpoint(port: 8091, targetPort: 8000, name: "mcp")
         .WithUrlForEndpoint("mcp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
         .WaitFor(grafana);
@@ -195,11 +193,14 @@ var gateway = builder.AddProject<Projects.ECommerce_Gateway>("gateway")
     .WithUrlForEndpoint("http", _ => new() { Url = "/sandbox/warehouse", DisplayText = "Sandbox warehouse" })
     .WithUrlForEndpoint("http", _ => new() { Url = "/sandbox/payments", DisplayText = "Sandbox payments" });
 
-foreach (var app in (IResourceBuilder<ProjectResource>[])[shoppingCarts, payments, shipments, orders, gateway])
-    app.WithEnvironment("Grafana__OtlpEndpoint", grafanaOtlpEndpoint);
+if (grafana is not null)
+{
+    foreach (var app in (IResourceBuilder<ProjectResource>[])[shoppingCarts, payments, shipments, orders, gateway])
+        app.WithEnvironment("Grafana__OtlpEndpoint", grafana.GetEndpoint("otlp-http"));
 
-foreach (var app in (IResourceBuilder<ProjectResource>[])[shoppingCarts, orders])
-    app.WithEnvironment("Shop__GrafanaUrl", grafanaUrl);
+    foreach (var app in (IResourceBuilder<ProjectResource>[])[shoppingCarts, orders])
+        app.WithEnvironment("Shop__GrafanaUrl", grafana.GetEndpoint("http"));
+}
 
 if (eventCatalog is not null)
     foreach (var app in (IResourceBuilder<ProjectResource>[])[shoppingCarts, orders])
