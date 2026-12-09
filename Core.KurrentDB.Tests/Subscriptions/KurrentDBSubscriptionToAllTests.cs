@@ -3,6 +3,7 @@ using Core.Events;
 using Core.KurrentDB.Events;
 using Core.KurrentDB.Serialization;
 using Core.KurrentDB.Subscriptions;
+using Core.KurrentDB.Subscriptions.Checkpoints;
 using Core.KurrentDB.Subscriptions.Filtering;
 using Core.Messaging;
 using Core.OpenTelemetry;
@@ -116,6 +117,55 @@ public class KurrentDBSubscriptionToAllTests(KurrentDBContainerFixture kurrentDB
         var batch = await SpanLinkedTo(created, "project CartProjection");
         batch.Links.Select(link => (link.Context.TraceId, link.Context.SpanId))
             .ShouldBe([(created.TraceId, created.SpanId)]);
+    }
+
+    [Fact]
+    public async Task ASubscriptionWithAStreamPrefixGetsOnlyTheEventsOfStreamsWithThatPrefix()
+    {
+        var prefix = $"run{cartId}_";
+        await StartApp(services => services
+            .AddSingleton(new KurrentDBStreams(prefix))
+            .AddEventHandler<MessageEnvelope<ProductAdded>>(messages.Catch));
+
+        await Append($"cart-{cartId}", new ProductAdded(cartId, "product-1"));
+        await Append($"{prefix}cart-{cartId}", new ProductAdded(cartId, "product-2"));
+
+        (await Received()).Message.ShouldBe(new ProductAdded(cartId, "product-2"));
+    }
+
+    [Fact]
+    public async Task ASubscriptionWithAStreamPrefixKeepsItsCheckpointUnderItsOwnId()
+    {
+        var prefix = $"run{cartId}_";
+        await StartApp(services => services
+            .AddSingleton(new KurrentDBStreams(prefix))
+            .AddEventHandler<MessageEnvelope<ProductAdded>>(messages.Catch));
+
+        await Append($"{prefix}cart-{cartId}", new ProductAdded(cartId, "product-1"));
+        await Received();
+
+        (await StoredCheckpointOf($"{prefix}subscription-{cartId}")).ShouldNotBe(Checkpoint.None);
+        (await CheckpointOf($"subscription-{cartId}")).ShouldBe(Checkpoint.None);
+    }
+
+    private async Task<Checkpoint> StoredCheckpointOf(string subscriptionId)
+    {
+        var deadline = DateTime.UtcNow + Timeout;
+        while (true)
+        {
+            var checkpoint = await CheckpointOf(subscriptionId);
+            if (checkpoint != Checkpoint.None || DateTime.UtcNow > deadline)
+                return checkpoint;
+
+            await Task.Delay(10, Ct);
+        }
+    }
+
+    private async Task<Checkpoint> CheckpointOf(string subscriptionId)
+    {
+        using var scope = app!.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ISubscriptionCheckpointRepository>()
+            .Load(subscriptionId, Ct);
     }
 
     private async Task StartApp(Action<IServiceCollection> configure)

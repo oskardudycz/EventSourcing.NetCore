@@ -533,3 +533,14 @@ What changed, replacing the start checks of the section above:
 - AppHost: no app waits for another app; each waits only for its database and Kafka. The gateway no longer waits for the four apps.
 - Spec 25.2, 25.4 and "Declaring at start" (Q2) are changed to match; the JVM still declares in the `KafkaMessageBus` constructor (JVM drift).
 - Kafka: the bus resolves its consumers from DI in `StartAsync` and creates its topics and starts consuming in the background. Resolving them on the background task crashed the test process (exit code 139): Ogooreck's first catch-up asked Kafka about the consumer groups while the consumers were being created (https://github.com/oskardudycz/Ogooreck/issues/60). Topic creation has a request timeout equal to the publish timeout and is awaited fully, so stopping never leaves it running against a disposed producer.
+
+## Step 11: KurrentDB Carts tests stuck on a shared checkpoint
+
+The full CI run failed in the KurrentDB sample's `Carts.Api.Tests`: every read-model test got 404. All test hosts shared the subscription checkpoint `DDDKurrentDB`, kept in KurrentDB, while each host's read models start empty in its own schema. An interrupted run stopped between projecting a cart's `ProductAdded` and its `ProductRemoved`; every later host resumed at that `ProductRemoved`, did not have the cart and threw, so the subscription retried that batch forever. CI starts with an empty KurrentDB, so it does not hit this.
+
+Oskar: "can we pass filter to subscription and allow to have stream names with prefix then subscribing to all with filter in tests?", "(similar in Marten if possible)", and on how to pass the prefix: "maybe we could register it in DI?".
+
+- `KurrentDBStreams(Prefix)` is registered in DI, empty by default. `KurrentDBRepository` and the KurrentDB Carts `GetCartAtVersion` build stream ids through it. A subscription with a prefix subscribes to `$all` filtered by that stream prefix and keeps its checkpoint under the prefixed subscription id.
+- KurrentDB Carts' test host registers a per-run prefix. Marten needs nothing: each test host's `SchemaName` already holds its own events and checkpoints.
+- Tests: `ASubscriptionWithAStreamPrefixGetsOnlyTheEventsOfStreamsWithThatPrefix` and `ASubscriptionWithAStreamPrefixKeepsItsCheckpointUnderItsOwnId`, both red first.
+- Open: `ShoppingCartDetails` throws on an event for a cart it never saw; not changed. The workshop test `RemovesExistingProductItemFromShoppingCart` (07-BusinessLogic.Slimmed, Mixed) fails when its random quantity is 1, because `RemoveProduct` applies the event and the test applies it again; not changed.

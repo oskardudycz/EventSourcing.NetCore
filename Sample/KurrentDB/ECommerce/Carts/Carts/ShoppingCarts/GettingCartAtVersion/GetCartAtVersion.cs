@@ -1,5 +1,6 @@
 using Carts.ShoppingCarts.GettingCartById;
 using Core.Exceptions;
+using Core.KurrentDB;
 using Core.KurrentDB.Events;
 using Core.KurrentDB.Serialization;
 using Core.Queries;
@@ -24,14 +25,18 @@ public record GetCartAtVersion(
     }
 }
 
-internal class HandleGetCartAtVersion(KurrentDBClient eventStore, KurrentDBSerializer serializer):
+internal class HandleGetCartAtVersion(
+    KurrentDBClient eventStore,
+    KurrentDBSerializer serializer,
+    KurrentDBStreams streams
+):
     IQueryHandler<GetCartAtVersion, ShoppingCartDetails>
 {
     public async Task<ShoppingCartDetails> Handle(GetCartAtVersion request, CancellationToken cancellationToken)
     {
         var cart = await eventStore.AggregateStream<ShoppingCartDetails>(
             serializer,
-            request.CartId,
+            streams.IdOf<ShoppingCartDetails>(request.CartId),
             cancellationToken,
             request.Version
         ) ?? throw AggregateNotFoundException.For<ShoppingCart>(request.CartId);

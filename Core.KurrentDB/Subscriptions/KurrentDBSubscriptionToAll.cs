@@ -32,6 +32,7 @@ public class KurrentDBSubscriptionToAllOptions
 public class KurrentDBSubscriptionToAll(
     KurrentDBClient kurrentDBClient,
     IServiceScopeFactory serviceScopeFactory,
+    KurrentDBStreams streams,
     ILogger<KurrentDBSubscriptionToAll> logger
 )
 {
@@ -53,13 +54,16 @@ public class KurrentDBSubscriptionToAll(
 
     public ProcessingStatus Status = ProcessingStatus.NotStarted;
 
-    private string SubscriptionId => Options.SubscriptionId;
+    public string SubscriptionId => streams.Prefix + Options.SubscriptionId;
+
+    private SubscriptionFilterOptions FilterOptions =>
+        streams.Prefix == "" ? Options.FilterOptions : new SubscriptionFilterOptions(StreamFilter.Prefix(streams.Prefix));
 
     public async Task SubscribeToAll(Checkpoint checkpoint, CancellationToken ct)
     {
         Status = ProcessingStatus.Starting;
 
-        logger.LogInformation("Subscription to all '{SubscriptionId}'", Options.SubscriptionId);
+        logger.LogInformation("Subscription to all '{SubscriptionId}'", SubscriptionId);
 
         await RetryPolicy.ExecuteAsync(token =>
                 OnSubscribe(checkpoint, token), ct
@@ -72,7 +76,7 @@ public class KurrentDBSubscriptionToAll(
             .SubscribeToAll(
                 checkpoint != Checkpoint.None ? FromAll.After(checkpoint) : FromAll.Start,
                 Options.ResolveLinkTos,
-                Options.FilterOptions,
+                FilterOptions,
                 Options.Credentials,
                 ct
             )
@@ -84,7 +88,7 @@ public class KurrentDBSubscriptionToAll(
 
         await foreach (var events in subscription)
         {
-            var batch = new EventBatch(Options.SubscriptionId, events.ToArray());
+            var batch = new EventBatch(SubscriptionId, events.ToArray());
             var result = await ProcessBatch(batch, checkpoint, ct).ConfigureAwait(false);
 
             if (result is StoreResult.Success success)

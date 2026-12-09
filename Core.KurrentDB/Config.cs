@@ -47,6 +47,7 @@ public static class KurrentDBConfigExtensions
         services.AllowResolvingKeyedServicesAsDictionary();
         services.TryAddSingleton(sp => new MessageTypeMapper(sp.GetServices<MessageMapping>()));
         services.TryAddSingleton<MessageSerializer>();
+        services.TryAddSingleton(new KurrentDBStreams());
         services
             .AddSingleton(new MessageMapping().Register<CheckpointStored>(typeof(CheckpointStored).FullName!))
             .AddSingleton<KurrentDBSerializer>()
@@ -126,6 +127,7 @@ public static class KurrentDBConfigExtensions
                 var subscription = new KurrentDBSubscriptionToAll(
                     sp.GetRequiredService<KurrentDBClient>(),
                     sp.GetRequiredService<IServiceScopeFactory>(),
+                    sp.GetRequiredService<KurrentDBStreams>(),
                     sp.GetRequiredService<ILogger<KurrentDBSubscriptionToAll>>()
                 )
                 { Options = subscriptionOptions, GetProcessors = processors };
