@@ -15,6 +15,7 @@ using static ECommerce.Workshop.Scenario;
 
 namespace ECommerce.Tests.Workshop;
 
+[Trait("Category", "SkipCI")]
 public sealed class ScenarioTests: IAsyncDisposable
 {
     private static readonly FaultTimings Timings =

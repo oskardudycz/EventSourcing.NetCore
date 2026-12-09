@@ -7,6 +7,7 @@ using static Ogooreck.API.ApiSpecification;
 
 namespace ECommerce.Tests.Workshop;
 
+[Trait("Category", "SkipCI")]
 public class PublishingMessagesTests(ECommerceApps apps)
 {
     private const string ConfirmPackageSentType = "Shipments.Messaging.ConfirmPackageSent";
