@@ -1,0 +1,49 @@
+using Core.Messaging;
+using Core.PostgreSQL.PublishAndDelete;
+using Npgsql;
+
+namespace Core.PostgreSQL;
+
+public class PostgreSQLOutbox(
+    MessageSerializer serializer,
+    OutboxTable table,
+    NpgsqlDataSource dataSource,
+    TimeProvider clock,
+    OutboxPublisher? publisher = null
+)
+{
+    private readonly List<(OutboxMessage Row, object Message)> published = [];
+    private readonly List<(OutboxMessage Row, object Message)> stored = [];
+
+    public bool HasMessages => published.Count > 0;
+
+    public void Publish(object message, string? streamId = null) =>
+        published.Add((OutboxMessage.From(serializer, message, streamId), message));
+
+    public Task Store(NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken ct = default) =>
+        table.Insert(connection, transaction, TakeForStoring(), clock.GetUtcNow(), ct);
+
+    public IReadOnlyList<OutboxMessage> TakeForStoring()
+    {
+        var rows = published.Select(each => each.Row).ToList();
+        stored.AddRange(published);
+        published.Clear();
+        return rows;
+    }
+
+    public async Task PublishStored(CancellationToken ct = default)
+    {
+        var toPublish = stored.ToList();
+        stored.Clear();
+
+        if (publisher == null || toPublish.Count == 0)
+            return;
+
+        var committed = await table.Existing(dataSource, toPublish.Select(each => each.Row.MessageId).ToArray(), ct)
+            .ConfigureAwait(false);
+
+        await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        foreach (var (row, message) in toPublish.Where(each => committed.Contains(each.Row.MessageId)))
+            await publisher.Publish(row, message, connection, null, ct).ConfigureAwait(false);
+    }
+}
