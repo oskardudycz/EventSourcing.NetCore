@@ -124,7 +124,7 @@ limit @batch_size
 
 Each processor stores its checkpoint in the same transaction as its handler, so a message is either handled and checkpointed, or neither ([Checkpointing the message processing](https://event-driven.io/en/checkpointing_message_processing/)).
 
-Only one instance runs a processor at a time. An instance claims the processor row under an advisory lock. Every poll refreshes `last_updated` and reads back the stored checkpoint. If an instance stops sending this heartbeat for longer than `LockTimeout` (5 minutes by default), another instance takes the processor over. The checkpoint update also checks the owner and the previous checkpoint, so an instance that lost the processor cannot overwrite it. A graceful stop releases the row.
+Only one instance runs a processor at a time. An instance claims the processor row under a transaction-scoped advisory lock named `<schema>.<processor>`, so processors with the same name in different schemas don't block each other. Every poll refreshes `last_updated` and reads back the stored checkpoint. If an instance stops sending this heartbeat for longer than `LockTimeout` (5 minutes by default), another instance takes the processor over. The checkpoint update also checks the owner and the previous checkpoint, so an instance that lost the processor cannot overwrite it. A graceful stop releases the row.
 
 ### Failures
 

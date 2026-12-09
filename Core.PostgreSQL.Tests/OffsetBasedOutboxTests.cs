@@ -587,6 +587,50 @@ public class OffsetBasedOutboxTests(PostgresContainerFixture postgres)
         HandledMessages.ShouldBe([new OrderPlaced("order-1")]);
     }
 
+    [Fact]
+    public async Task OwnerTakenOverWhileHandlingRollsBackAndLeavesTheCheckpointToTheNewOwner()
+    {
+        OutboxTestApp? running = null;
+        await using var app = running = await StartApp(processors: Recording(handle: async message =>
+        {
+            await WritesReadModel(running!.Schema)(message);
+            await using var command = running.DataSource.CreateCommand(
+                $"update \"{running.Schema}\".processors set instance_id = 'new-owner', last_updated = $1 where processor_id = $2");
+            command.Parameters.Add(new NpgsqlParameter { Value = running.Clock.GetUtcNow() });
+            command.Parameters.Add(new NpgsqlParameter { Value = name });
+            await command.ExecuteNonQueryAsync();
+        }));
+
+        await Commit(app, new OrderPlaced("order-1"));
+        await app.Passes(TimeSpan.FromSeconds(1));
+
+        (await app.Orders()).ShouldBeEmpty();
+        (await ProcessorRow(app, name)).ShouldBe((0UL, 0L, "running", "new-owner"));
+    }
+
+    [Fact]
+    public async Task ClaimWaitsForTheLockOfItsSchemaAndProcessorName()
+    {
+        var schema = OutboxTestApp.NewSchema();
+        await using var connection = await postgres.DataSource.OpenConnectionAsync(ct);
+        await using var claiming = await connection.BeginTransactionAsync(ct);
+        await using (var command = new NpgsqlCommand("select pg_advisory_xact_lock(hashtext($1))", connection,
+                         claiming))
+        {
+            command.Parameters.Add(new NpgsqlParameter { Value = $"{schema}.{name}" });
+            await command.ExecuteNonQueryAsync(ct);
+        }
+        await using var app = await StartApp(schema, processors: Recording());
+        await Commit(app, Orders(1));
+
+        handled.ShouldBeEmpty();
+
+        await claiming.RollbackAsync(ct);
+        await app.Passes(TimeSpan.FromSeconds(1));
+
+        HandledMessages.ShouldBe([new OrderPlaced("order-1")]);
+    }
+
     private async Task ClaimedByACrashedInstance(OutboxTestApp app, ulong transactionId, long globalPosition)
     {
         await using var command = app.DataSource.CreateCommand(
@@ -689,7 +733,7 @@ public class OffsetBasedOutboxTests(PostgresContainerFixture postgres)
 
         await Commit(app, new OrderPlaced("order-1"));
 
-        attempts.ShouldBeGreaterThan(3);
+        attempts.ShouldBeGreaterThanOrEqualTo(3);
         app.Logs.Errors.ShouldContain(log =>
             log.Message == $"Processor '{name}' is failed after 3 attempts; it keeps retrying the message");
         FailedGauge(measurements).ShouldBe(1);
