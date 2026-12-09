@@ -65,8 +65,10 @@ public abstract class AppHostTests(ECommerceAppHost appHost)
     }
 }
 
+[Trait("Category", "SkipCI")]
 [Collection(AppHostOnKafkaCollection.Name)]
 public class AppHostOnKafkaTests(AppHostOnKafka appHost): AppHostTests(appHost);
 
+[Trait("Category", "SkipCI")]
 [Collection(AppHostOnRabbitMQCollection.Name)]
 public class AppHostOnRabbitMQTests(AppHostOnRabbitMQ appHost): AppHostTests(appHost);
