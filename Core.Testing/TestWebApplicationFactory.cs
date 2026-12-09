@@ -1,6 +1,9 @@
+using System.Diagnostics;
 using Core.Events;
 using Core.Messaging;
+using JasperFx.OpenTelemetry;
 using Marten;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -29,16 +32,31 @@ public class TestWebApplicationFactory<TProject>(string bus = "in-memory"): WebA
                 {
                     options.Events.DatabaseSchemaName = schemaName;
                     options.DatabaseSchemaName = schemaName;
+                    options.OpenTelemetry.TrackConnections = TrackLevel.None;
                 });
         });
 
         Environment.SetEnvironmentVariable("Messaging__Bus", bus);
         Environment.SetEnvironmentVariable("SchemaName", schemaName);
 
-        return Policy.Handle<Exception>()
-            .WaitAndRetry(5, _ => TimeSpan.FromMilliseconds(500))
-            .Execute(() => base.CreateHost(builder));
+        var step = Activity.Current;
+        Activity.Current = null;
+        try
+        {
+            return Policy.Handle<Exception>()
+                .WaitAndRetry(5, _ => TimeSpan.FromMilliseconds(500))
+                .Execute(() => base.CreateHost(builder));
+        }
+        finally
+        {
+            Activity.Current = step;
+        }
     }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+        builder.UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", "")
+            .UseSetting("Logging:LogLevel:Default", "Warning")
+            .UseSetting("Logging:LogLevel:Microsoft.Hosting.Lifetime", "Warning");
 
     public Task PublishInternalEvent<TEvent>(TEvent @event, CancellationToken ct = default) where TEvent : notnull =>
         PublishInternalEvent(

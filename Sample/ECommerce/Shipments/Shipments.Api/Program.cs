@@ -2,6 +2,7 @@ using Bielu.AspNetCore.AsyncApi.Extensions;
 using Core;
 using Core.Configuration;
 using Core.Kafka;
+using Core.Marten;
 using Core.Messaging;
 using Core.OpenTelemetry;
 using Core.RabbitMQ;
@@ -20,7 +21,7 @@ builder.AddECommerceTelemetry(OpenTelemetryOptions.Build(options =>
 ));
 
 builder.Services
-    .AddNpgsqlDataSource(builder.Configuration.GetRequiredConnectionString("shipments"))
+    .AddNpgsqlDataSource(builder.Configuration.GetRequiredConnectionString("shipments"), dataSource => dataSource.TracingOnlyAppWork())
     .AddECommerceOpenApi(
         "shipments",
         "Shipments",

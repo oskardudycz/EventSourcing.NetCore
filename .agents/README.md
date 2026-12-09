@@ -90,4 +90,4 @@ dotnet dotnet-package-skills install --source Core.Testing/Core.Testing.csproj -
 dotnet dotnet-package-skills install --source Core.Testing/Core.Testing.csproj --destination .claude/skills
 ```
 
-The library and MCP tool are pinned to 1.6.3. Update both together and refresh the installed skills. The setup follows [Ogooreck’s coding-agent documentation](https://github.com/oskardudycz/Ogooreck/blob/dotnet-1.6.3/docs/coding-agents.md).
+The library and MCP tool are pinned to 1.6.4. Update both together and refresh the installed skills. The setup follows [Ogooreck’s coding-agent documentation](https://github.com/oskardudycz/Ogooreck/blob/dotnet-1.6.4/docs/coding-agents.md).

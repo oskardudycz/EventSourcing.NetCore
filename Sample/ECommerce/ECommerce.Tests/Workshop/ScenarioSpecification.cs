@@ -76,13 +76,9 @@ public abstract class ScenarioSpecification(ECommerceApps apps): IAsyncLifetime
     protected static Scenario.NamedCustomer Customer(string scenario, string name) =>
         Scenarios.Named(scenario).Customer(name)!;
 
-    protected static TestStep On<TProgram>(ApiSpecification<TProgram> api, TestStep step) where TProgram : class =>
-        Action(context => api.Given(step).When(Action(_ => Task.CompletedTask)).Then([], context.CancellationToken));
-
     protected static TestStep Attempting<TProgram>(ApiSpecification<TProgram> api, TestStep step)
         where TProgram : class =>
-        Action(context => api.Given(Attempt(step)).When(Action(_ => Task.CompletedTask))
-            .Then([], context.CancellationToken));
+        On(api, Attempt(step));
 
     public sealed record Purchase(Guid CustomerId, IReadOnlyList<Guid> ProductIds, int CartNumber)
     {

@@ -26,7 +26,7 @@ public class TestDrivenInstrumentationExerciseTests(ECommerceApps apps): Scenari
         await base.DisposeAsync();
     }
 
-    [Fact(Skip = "TODO: needs On(otherApp, step) from Ogooreck 1.6.4, so the steps on the other apps run in the same test run")]
+    [Fact(Skip = "TODO: without the traceparent, PaymentAuthorized carries no trace of the When step, so ExpectCausation can't see it")]
     public async Task WithoutTraceparent_TheFullTraceTreeFailsWhileTheCorrelatedTraceAndCausationChecksPass()
     {
         var now = Time.Now;
@@ -37,7 +37,7 @@ public class TestDrivenInstrumentationExerciseTests(ECommerceApps apps): Scenari
             .When(ProviderConfirms(paymentId, now))
             .Then([
                 ExpectCorrelatedTrace(),
-                ExpectCausation(Appended(
+                ExpectCausation(AppendedIn(Payments.Appended,
                     new PaymentMessages.PaymentEvent.PaymentAuthorized(paymentId.Value, now, now + AuthorizationValidity),
                     PublishedIn(Shop.ProducedToKafka,
                         new PaymentMessages.PaymentAuthorized(orderId.Value, paymentId.Value, now),
@@ -53,7 +53,7 @@ public class TestDrivenInstrumentationExerciseTests(ECommerceApps apps): Scenari
         failure.Message.ShouldContain("handle RequestFulfillment");
     }
 
-    [Fact(Skip = "TODO: needs On(otherApp, step) from Ogooreck 1.6.4, so the steps on the other apps run in the same test run")]
+    [Fact]
     public Task TheTestStep_RemovesTheTraceparentOnlyFromThePurchaseOfTheTest()
     {
         var anotherCustomerId = Guid.NewGuid();
@@ -64,7 +64,7 @@ public class TestDrivenInstrumentationExerciseTests(ECommerceApps apps): Scenari
             .Then([ExpectTrace(TheFullTraceTree()), ExpectCorrelatedTrace()], Ct);
     }
 
-    [Fact(Skip = "TODO: needs On(otherApp, step) from Ogooreck 1.6.4, so the steps on the other apps run in the same test run")]
+    [Fact]
     public Task WithTheTraceparent_TheFullTraceTreeAndTheCorrelatedTraceChecksPass()
     {
         var paymentId = PaymentMessages.PaymentId.DerivedFrom(OrderOf(customerId).Value);

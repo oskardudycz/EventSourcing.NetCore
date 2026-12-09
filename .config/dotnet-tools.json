@@ -10,7 +10,7 @@
       "rollForward": false
     },
     "ogooreck.mcp": {
-      "version": "1.6.3",
+      "version": "1.6.4",
       "commands": [
         "ogooreck-mcp"
       ],

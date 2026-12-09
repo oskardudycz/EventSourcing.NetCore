@@ -57,6 +57,7 @@ Set up the state the way it comes about in production:
 - `Publish(...)`, when the state comes from another module or system the app listens to.
 - `Action(...)`, for what's outside the app, such as advancing a fake clock.
 - `Attempt(...)`, for a Given request that may fail.
+- `On(otherApp, step)`, for a step on another app of the same test, such as the app that sends the message the tested app handles. The run waits until no app records anything new, and counts the messages, traces and metrics of every app.
 
 Never write into the app's storage or call its services from a test: production can't reach that state, and it skips the code under test.
 
