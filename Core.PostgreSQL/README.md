@@ -5,7 +5,7 @@ This project shows two ways to build a transactional outbox with plain [Npgsql](
 - **Offset-based**: rows stay in the table. Processors read them in commit order and keep a checkpoint, as the PostgreSQL event store in the JVM e-commerce sample does. You get a global order and replays, but you need a long-running poller.
 - **Publish-and-delete**: the code that stored the messages publishes them right after the commit and deletes the rows once they are sent. A sweep picks up the rows left behind. There is no order guarantee and no checkpoint, but nothing has to run between requests except an occasional sweep, so it fits serverless hosting. Wolverine with Marten works this way.
 
-[Core.EntityFramework](../Core.EntityFramework/Outbox/DbContextOutbox.cs) and [Core.Marten](../Core.Marten/Outbox/MartenOutbox.cs) plug both styles into a `DbContext` and a Marten session.
+[Core.EntityFramework](../Core.EntityFramework/Outbox/OutboxInterceptor.cs) and [Core.Marten](../Core.Marten/Outbox/OutboxSessionFactory.cs) plug both styles into plain `DbContext.SaveChangesAsync` and Marten `SaveChangesAsync`.
 
 ## Running the tests
 
@@ -199,28 +199,42 @@ HandledMessages.ShouldBe([new OrderPlaced("order-2")]);
 
 ## Entity Framework and Marten
 
-`DbContextOutbox<TDbContext>` saves the changes and stores the messages in one transaction, then publishes them. Register it with `AddDbContextOutbox<TDbContext>()`. From [DbContextOutboxTests](../Core.EntityFramework.Tests/DbContextOutboxTests.cs):
+The app publishes with `PostgreSQLOutbox` and saves as usual: plain `SaveChangesAsync` stores the messages in the same transaction as the changes, and with publish-and-delete publishes them after the commit.
+
+For Entity Framework, register `AddDbContextOutbox()` and add the [OutboxInterceptor](../Core.EntityFramework/Outbox/OutboxInterceptor.cs) with `UseOutbox(sp)`. From [DbContextOutboxTests](../Core.EntityFramework.Tests/DbContextOutboxTests.cs):
 
 ```csharp
-var outbox = scope.ServiceProvider.GetRequiredService<DbContextOutbox<TestDbContext>>();
-
-outbox.DbContext.ShoppingCarts.Add(new ShoppingCart { Id = id, ClientId = Guid.CreateVersion7() });
-outbox.Publish(new CartOpened(id), id.ToString());
-
-await outbox.SaveChangesAndPublish(ct);
+services
+    .AddDbContext<TestDbContext>((sp, options) => options.UseNpgsql(dataSource).UseOutbox(sp))
+    .AddDbContextOutbox();
 ```
 
-Call `SaveChangesAndPublish`, not `DbContext.SaveChanges`: plain `SaveChanges` stores no messages. If the app has already started a transaction, the outbox uses it and leaves the commit to the app.
+```csharp
+var dbContext = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+var outbox = scope.ServiceProvider.GetRequiredService<PostgreSQLOutbox>();
 
-`MartenOutbox` does the same for a Marten session. It uses the same table: each published message is queued in the session as an insert, so `SaveChangesAsync` commits it with the document changes in one transaction. Register it with `AddMartenOutbox()`. From [MartenOutboxTests](../Core.Marten.Tests/MartenOutboxTests.cs):
+dbContext.ShoppingCarts.Add(new ShoppingCart { Id = id, ClientId = Guid.CreateVersion7() });
+outbox.Publish(new CartOpened(id), id.ToString());
+
+await dbContext.SaveChangesAsync(ct);
+```
+
+The interceptor starts a transaction when the app has none, inserts the message rows after the changes, and commits. If the app has started its own transaction, the rows go into it, and the messages are published when the app commits it; a rollback drops them with the changes. Synchronous `SaveChanges` throws while the outbox has messages, because publishing needs async I/O; it never drops them silently.
+
+For Marten, call `UseOutbox()` after `AddMarten`. It opens sessions with [OutboxSessionFactory](../Core.Marten/Outbox/OutboxSessionFactory.cs), whose session listener queues the message inserts into the `SaveChangesAsync` batch, so they commit with the documents, and publishes after the commit. From [MartenOutboxTests](../Core.Marten.Tests/MartenOutboxTests.cs):
 
 ```csharp
-var outbox = scope.ServiceProvider.GetRequiredService<MartenOutbox>();
+services.AddMarten(options => { /* ... */ }).UseOutbox();
+```
 
-outbox.Session.Insert(new Order(orderId, "placed"));
+```csharp
+var session = scope.ServiceProvider.GetRequiredService<IDocumentSession>();
+var outbox = scope.ServiceProvider.GetRequiredService<PostgreSQLOutbox>();
+
+session.Insert(new Order(orderId, "placed"));
 outbox.Publish(new OrderPlaced(orderId), orderId);
 
-await outbox.SaveChangesAndPublish(ct);
+await session.SaveChangesAsync(ct);
 ```
 
 ## How other libraries do it

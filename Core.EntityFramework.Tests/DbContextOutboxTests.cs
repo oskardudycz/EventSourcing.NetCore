@@ -43,8 +43,8 @@ public class DbContextOutboxTests(
         services
             .AddLogging()
             .AddSingleton(postgres.DataSource)
-            .AddDbContext<TestDbContext>(options => options.UseNpgsql(postgres.DataSource))
-            .AddDbContextOutbox<TestDbContext>()
+            .AddDbContext<TestDbContext>((sp, options) => options.UseNpgsql(postgres.DataSource).UseOutbox(sp))
+            .AddDbContextOutbox()
             .AddSingleton(new MessageMapping().Trust(typeof(CartOpened).Namespace!))
             .AddSingleton(new InMemoryMessageBusOptions(false))
             .AddSingleton<IMessageBus, InMemoryMessageBus>()
@@ -82,13 +82,14 @@ public class DbContextOutboxTests(
         Step(async token =>
         {
             await using var scope = Services.CreateAsyncScope();
-            var outbox = scope.ServiceProvider.GetRequiredService<DbContextOutbox<TestDbContext>>();
+            var dbContext = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+            var outbox = scope.ServiceProvider.GetRequiredService<PostgreSQLOutbox>();
 
-            outbox.DbContext.ShoppingCarts.Add(new ShoppingCart { Id = id, ClientId = Guid.CreateVersion7() });
+            dbContext.ShoppingCarts.Add(new ShoppingCart { Id = id, ClientId = Guid.CreateVersion7() });
             if (withMessage)
                 outbox.Publish(new CartOpened(id), id.ToString());
 
-            await outbox.SaveChangesAndPublish(token);
+            await dbContext.SaveChangesAsync(token);
         });
 
     public async ValueTask DisposeAsync()
@@ -158,7 +159,7 @@ public class DbContextOutboxTests(
     }
 
     [Fact]
-    public async Task DbContextOutboxCommitsEntityAndMessageTogether()
+    public async Task SaveChangesCommitsEntityAndMessageTogether()
     {
         await StartApp(offsetBased: true);
 
@@ -185,29 +186,45 @@ public class DbContextOutboxTests(
     {
         await StartApp(offsetBased: false);
         await using var scope = Services.CreateAsyncScope();
-        var outbox = scope.ServiceProvider.GetRequiredService<DbContextOutbox<TestDbContext>>();
+        var dbContext = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+        var outbox = scope.ServiceProvider.GetRequiredService<PostgreSQLOutbox>();
 
-        await using (var transaction = await outbox.DbContext.Database.BeginTransactionAsync(ct))
-        {
-            outbox.DbContext.ShoppingCarts.Add(new ShoppingCart { Id = cartId, ClientId = Guid.CreateVersion7() });
-            outbox.Publish(new CartOpened(cartId), cartId.ToString());
-            await outbox.SaveChangesAndPublish(ct);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+        dbContext.ShoppingCarts.Add(new ShoppingCart { Id = cartId, ClientId = Guid.CreateVersion7() });
+        outbox.Publish(new CartOpened(cartId), cartId.ToString());
+        await dbContext.SaveChangesAsync(ct);
 
-            PublishedForThisCart.ShouldBeEmpty();
-            (await MessageRows(OutboxMigration.PublishAndDeleteSchema)).ShouldBe(0);
+        PublishedForThisCart.ShouldBeEmpty();
+        (await MessageRows(OutboxMigration.PublishAndDeleteSchema)).ShouldBe(0);
 
-            await transaction.CommitAsync(ct);
-        }
-        (await MessageRows(OutboxMigration.PublishAndDeleteSchema)).ShouldBe(1);
-
-        await Step(token => outbox.PublishStored(token));
+        await Step(token => transaction.CommitAsync(token));
 
         PublishedForThisCart.ShouldBe([new CartOpened(cartId)]);
         (await MessageRows(OutboxMigration.PublishAndDeleteSchema)).ShouldBe(0);
     }
 
     [Fact]
-    public async Task DbContextOutboxPublishesAndDeletesAfterCommit()
+    public async Task RolledBackAppTransactionPublishesNothing()
+    {
+        await StartApp(offsetBased: false);
+        await using var scope = Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+        var outbox = scope.ServiceProvider.GetRequiredService<PostgreSQLOutbox>();
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+        dbContext.ShoppingCarts.Add(new ShoppingCart { Id = cartId, ClientId = Guid.CreateVersion7() });
+        outbox.Publish(new CartOpened(cartId), cartId.ToString());
+        await dbContext.SaveChangesAsync(ct);
+
+        await Step(token => transaction.RollbackAsync(token));
+
+        PublishedForThisCart.ShouldBeEmpty();
+        (await MessageRows(OutboxMigration.PublishAndDeleteSchema)).ShouldBe(0);
+        (await CartExists()).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task SaveChangesPublishesAndDeletesAfterCommit()
     {
         await StartApp(offsetBased: false);
 
@@ -219,7 +236,7 @@ public class DbContextOutboxTests(
     }
 
     [Fact]
-    public async Task DbContextOutboxFeedsOffsetProcessors()
+    public async Task SaveChangesFeedsOffsetProcessors()
     {
         await StartApp(offsetBased: true,
             OutboxProcessor.Forwarder($"forwarder-{Guid.NewGuid():N}", typeof(CartOpened)));
@@ -230,25 +247,38 @@ public class DbContextOutboxTests(
     }
 
     [Fact]
-    public async Task PlainSaveChangesStoresNoMessages()
+    public async Task MessagesWithoutEntityChangesAreStored()
     {
-        await StartApp(offsetBased: false);
+        await StartApp(offsetBased: true);
 
         await Step(async token =>
         {
             await using var scope = Services.CreateAsyncScope();
-            var outbox = scope.ServiceProvider.GetRequiredService<DbContextOutbox<TestDbContext>>();
-            outbox.DbContext.ShoppingCarts.Add(new ShoppingCart { Id = cartId, ClientId = Guid.CreateVersion7() });
-            outbox.Publish(new CartOpened(cartId), cartId.ToString());
-            await outbox.DbContext.SaveChangesAsync(token);
+            scope.ServiceProvider.GetRequiredService<PostgreSQLOutbox>()
+                .Publish(new CartOpened(cartId), cartId.ToString());
+            await scope.ServiceProvider.GetRequiredService<TestDbContext>().SaveChangesAsync(token);
         });
 
-        (await CartExists()).ShouldBeTrue();
-        (await MessageRows(OutboxMigration.PublishAndDeleteSchema)).ShouldBe(0);
+        (await MessageRows(OutboxMigration.OffsetBasedSchema)).ShouldBe(1);
     }
 
     [Fact]
-    public async Task SaveChangesAndPublishWithNoMessagesOnlySaves()
+    public async Task SynchronousSaveChangesWithMessagesFailsInsteadOfDroppingThem()
+    {
+        await StartApp(offsetBased: false);
+        await using var scope = Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+        dbContext.ShoppingCarts.Add(new ShoppingCart { Id = cartId, ClientId = Guid.CreateVersion7() });
+        scope.ServiceProvider.GetRequiredService<PostgreSQLOutbox>().Publish(new CartOpened(cartId), cartId.ToString());
+
+        Should.Throw<InvalidOperationException>(() => dbContext.SaveChanges())
+            .Message.ShouldContain("SaveChangesAsync");
+
+        (await CartExists()).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task SaveChangesWithoutMessagesOnlySaves()
     {
         await StartApp(offsetBased: false);
 
@@ -259,18 +289,18 @@ public class DbContextOutboxTests(
     }
 
     [Fact]
-    public async Task SecondSaveChangesAndPublishDoesntRepublish()
+    public async Task SecondSaveChangesDoesntRepublish()
     {
         await StartApp(offsetBased: false);
 
         await Step(async token =>
         {
             await using var scope = Services.CreateAsyncScope();
-            var outbox = scope.ServiceProvider.GetRequiredService<DbContextOutbox<TestDbContext>>();
-            outbox.DbContext.ShoppingCarts.Add(new ShoppingCart { Id = cartId, ClientId = Guid.CreateVersion7() });
-            outbox.Publish(new CartOpened(cartId), cartId.ToString());
-            await outbox.SaveChangesAndPublish(token);
-            await outbox.SaveChangesAndPublish(token);
+            var dbContext = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+            dbContext.ShoppingCarts.Add(new ShoppingCart { Id = cartId, ClientId = Guid.CreateVersion7() });
+            scope.ServiceProvider.GetRequiredService<PostgreSQLOutbox>().Publish(new CartOpened(cartId), cartId.ToString());
+            await dbContext.SaveChangesAsync(token);
+            await dbContext.SaveChangesAsync(token);
         });
 
         PublishedForThisCart.ShouldBe([new CartOpened(cartId)]);

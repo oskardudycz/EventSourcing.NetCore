@@ -14,16 +14,27 @@ public class PostgreSQLOutbox(
 {
     private readonly List<(OutboxMessage Row, object Message)> published = [];
     private readonly List<(OutboxMessage Row, object Message)> stored = [];
+    private Action<string, object[]>? queueOnPublish;
 
     public bool HasMessages => published.Count > 0;
 
-    public void Publish(object message, string? streamId = null) =>
+    public void Publish(object message, string? streamId = null)
+    {
         published.Add((OutboxMessage.From(serializer, message, streamId), message));
+        if (queueOnPublish != null)
+            Store(queueOnPublish);
+    }
+
+    public void StoreOnPublish(Action<string, object[]> queueSqlCommand)
+    {
+        queueOnPublish = queueSqlCommand;
+        Store(queueSqlCommand);
+    }
 
     public Task Store(NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken ct = default) =>
         table.Insert(connection, transaction, TakeForStoring(), clock.GetUtcNow(), ct);
 
-    public void Store(Action<string, object[]> queueSqlCommand)
+    private void Store(Action<string, object[]> queueSqlCommand)
     {
         var created = clock.GetUtcNow();
         foreach (var row in TakeForStoring())

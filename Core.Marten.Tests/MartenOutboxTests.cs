@@ -46,13 +46,13 @@ public class MartenOutboxTests(PostgresContainerFixture postgres): IAsyncDisposa
                 published.Enqueue(envelope.Message);
                 return Task.CompletedTask;
             }))
-            .AddMartenOutbox()
             .AddMarten(options =>
             {
                 options.Connection(postgres.ConnectionString);
                 options.DatabaseSchemaName = schema;
                 options.AutoCreateSchemaObjects = AutoCreate.All;
-            });
+            })
+            .UseOutbox();
 
         if (offsetBased)
             services.AddOffsetBasedOutbox(options => options.Schema = schema);
@@ -74,14 +74,15 @@ public class MartenOutboxTests(PostgresContainerFixture postgres): IAsyncDisposa
         Step(async token =>
         {
             await using var scope = Services.CreateAsyncScope();
-            var outbox = scope.ServiceProvider.GetRequiredService<MartenOutbox>();
+            var session = scope.ServiceProvider.GetRequiredService<IDocumentSession>();
+            var outbox = scope.ServiceProvider.GetRequiredService<PostgreSQLOutbox>();
 
             if (withDocument)
-                outbox.Session.Insert(new Order(orderId, "placed"));
+                session.Insert(new Order(orderId, "placed"));
             if (withMessage)
                 outbox.Publish(new OrderPlaced(orderId), orderId);
 
-            await outbox.SaveChangesAndPublish(token);
+            await session.SaveChangesAsync(token);
         });
 
     private async Task<long> MessageRows()
@@ -127,7 +128,7 @@ public class MartenOutboxTests(PostgresContainerFixture postgres): IAsyncDisposa
     }
 
     [Fact]
-    public async Task MartenOutboxCommitsDocumentAndMessageTogether()
+    public async Task SaveChangesCommitsDocumentAndMessageTogether()
     {
         await StartApp(offsetBased: true);
 
@@ -150,7 +151,7 @@ public class MartenOutboxTests(PostgresContainerFixture postgres): IAsyncDisposa
     }
 
     [Fact]
-    public async Task MartenOutboxStoresMessagesWithoutDocuments()
+    public async Task SaveChangesStoresMessagesWithoutDocuments()
     {
         await StartApp(offsetBased: true);
 
@@ -160,7 +161,7 @@ public class MartenOutboxTests(PostgresContainerFixture postgres): IAsyncDisposa
     }
 
     [Fact]
-    public async Task MartenOutboxPublishesAndDeletesAfterCommit()
+    public async Task SaveChangesPublishesAndDeletesAfterCommit()
     {
         await StartApp(offsetBased: false);
 
@@ -171,7 +172,7 @@ public class MartenOutboxTests(PostgresContainerFixture postgres): IAsyncDisposa
     }
 
     [Fact]
-    public async Task MartenOutboxFeedsOffsetProcessors()
+    public async Task SaveChangesFeedsOffsetProcessors()
     {
         await StartApp(offsetBased: true, OutboxProcessor.Forwarder("forwarder", typeof(OrderPlaced)));
 
@@ -181,7 +182,7 @@ public class MartenOutboxTests(PostgresContainerFixture postgres): IAsyncDisposa
     }
 
     [Fact]
-    public async Task SaveChangesAndPublishWithNoMessagesOnlySaves()
+    public async Task SaveChangesWithoutMessagesOnlySaves()
     {
         await StartApp(offsetBased: false);
 
@@ -193,17 +194,17 @@ public class MartenOutboxTests(PostgresContainerFixture postgres): IAsyncDisposa
     }
 
     [Fact]
-    public async Task SecondSaveChangesAndPublishDoesntRepublish()
+    public async Task SecondSaveChangesDoesntRepublish()
     {
         await StartApp(offsetBased: false);
 
         await Step(async token =>
         {
             await using var scope = Services.CreateAsyncScope();
-            var outbox = scope.ServiceProvider.GetRequiredService<MartenOutbox>();
-            outbox.Publish(new OrderPlaced("order-1"), "order-1");
-            await outbox.SaveChangesAndPublish(token);
-            await outbox.SaveChangesAndPublish(token);
+            var session = scope.ServiceProvider.GetRequiredService<IDocumentSession>();
+            scope.ServiceProvider.GetRequiredService<PostgreSQLOutbox>().Publish(new OrderPlaced("order-1"), "order-1");
+            await session.SaveChangesAsync(token);
+            await session.SaveChangesAsync(token);
         });
 
         published.ShouldBe([new OrderPlaced("order-1")]);

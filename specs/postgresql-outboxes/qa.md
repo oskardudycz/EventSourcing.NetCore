@@ -196,3 +196,12 @@ Applied: the sweep takes rows older than the grace period without locking them. 
 Follow-up (spec r4): "What's the danger with no skip locked?" Answer given: duplicates when sweeps overlap, routine with the hosted sweep on several instances. Then "can we have a toggle which one?" Choices: "All three" (none, advisory lock, row locks). Default: Oskar asked how Wolverine keeps hosted recovery from duplicating. Wolverine elects a leader through a session advisory lock, and the leader assigns each database's durability agent to exactly one node, so only one node recovers rows. Following Wolverine: default is one sweep at a time through an advisory lock. Criterion 10.3 restored for the default, 10.3a/10.3b added, Out of Scope line removed.
 
 Follow-up (spec r5): "yes, I'm fine grouping it as much as I can, Imho update skip locked is the safest as default as it should work anywhere pg bouncer, aws rds proxy etc. Right?" Applied: default sweep locking is row locks (`for update skip locked`); one sweep at a time (advisory lock) and none stay as options. Steps stay grouped: step 3 is not split, step 2 creates Core.Marten.Tests.
+
+## Q25 (after implementation). EF Core and Marten API, reversing Q23
+
+**Question:** Oskar, "Call `SaveChangesAndPublish`, not `DbContext.SaveChanges` ... this is weird, why cannot it be transparent?" Proposal: make plain `SaveChangesAsync` store and publish the messages, replacing the `DbContextOutbox` and `MartenOutbox` wrappers.
+
+**Answer:** Yes, the transparent version.
+
+Note: this reverses Q23. EF Core uses a scoped interceptor (no EF mapping, so Core.PostgreSQL still owns the table and one DbContext can use any schema); Marten uses a scoped session factory with a listener, as Wolverine's `OutboxedSessionFactory` does.
+
