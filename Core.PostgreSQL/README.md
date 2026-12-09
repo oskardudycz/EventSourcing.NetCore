@@ -3,7 +3,7 @@
 This project shows two ways to build a transactional outbox with plain [Npgsql](https://www.npgsql.org/). Both store messages in the same `messages` table, in the same transaction as the business data. They differ in what happens after the commit:
 
 - **Offset-based**: rows stay in the table. Processors read them in commit order and keep a checkpoint, as the PostgreSQL event store in the JVM e-commerce sample does. You get a global order and replays, but you need a long-running poller.
-- **Publish-and-delete**: the code that stored the messages publishes them right after the commit and deletes each row once it is sent. A sweep picks up the rows left behind. There is no order guarantee and no checkpoint, but nothing has to run between requests except an occasional sweep, so it fits serverless hosting. Wolverine with Marten works this way.
+- **Publish-and-delete**: the code that stored the messages publishes them right after the commit and deletes the rows once they are sent. A sweep picks up the rows left behind. There is no order guarantee and no checkpoint, but nothing has to run between requests except an occasional sweep, so it fits serverless hosting. Wolverine with Marten works this way.
 
 [Core.EntityFramework](../Core.EntityFramework/Outbox/DbContextOutbox.cs) and [Core.Marten](../Core.Marten/Outbox/MartenOutbox.cs) plug both styles into a `DbContext` and a Marten session.
 
@@ -154,11 +154,11 @@ services.AddPublishAndDeleteOutbox(options =>
 });
 ```
 
-After the commit, `PublishStored` sends each message that still has a row, then deletes the row. A rolled-back transaction leaves no rows, so its messages are never sent. A failed send is retried at once, three times by default. Then the row stays for the sweep. Only exceptions you list with `RetryPolicy.DeadLetter<T>` go to `dead_letters`.
+After the commit, `PublishStored` sends each message that still has a row, then deletes the rows of all sent messages in one statement (`where message_id = any(@message_ids)`), as Wolverine does after the broker acknowledges a batch. A rolled-back transaction leaves no rows, so its messages are never sent. A failed send is retried at once, three times by default. Then the row stays for the sweep. Only exceptions you list with `RetryPolicy.DeadLetter<T>` go to `dead_letters`.
 
 ### The sweep
 
-[OutboxSweep](./PublishAndDelete/OutboxSweep.cs) publishes rows older than `GracePeriod` (1 minute by default). The grace period keeps the sweep away from rows the request is still publishing. Run it from a timer function in serverless hosting, or register the hosted loop, which sweeps every `SweepInterval` (5 seconds by default):
+[OutboxSweep](./PublishAndDelete/OutboxSweep.cs) publishes rows older than `GracePeriod` (1 minute by default) and deletes the sent ones in one statement, in the same transaction that read them. The grace period keeps the sweep away from rows the request is still publishing. Run it from a timer function in serverless hosting, or register the hosted loop, which sweeps every `SweepInterval` (5 seconds by default):
 
 ```csharp
 services.AddOutboxSweepService();
@@ -170,7 +170,7 @@ services.AddOutboxSweepService();
 - `SingleSweep`: a transaction-scoped advisory lock lets one sweep run at a time; the others return at once.
 - `None`: no locking, for a single sweeper.
 
-Messages from the sweep can arrive after newer ones, and a message can be sent twice if the process dies between the send and the delete. Consumers must be idempotent, as with any outbox ([Outbox, Inbox patterns and delivery guarantees explained](https://event-driven.io/en/outbox_inbox_patterns_and_delivery_guarantees_explained/)).
+Messages from the sweep can arrive after newer ones, and a message can be sent twice if the process dies between the sends and the delete. Consumers must be idempotent, as with any outbox ([Outbox, Inbox patterns and delivery guarantees explained](https://event-driven.io/en/outbox_inbox_patterns_and_delivery_guarantees_explained/)).
 
 ## Time and catching up in tests
 

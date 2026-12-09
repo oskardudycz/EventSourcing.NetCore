@@ -168,19 +168,22 @@ public class OutboxTable(string schema)
     public async Task Delete(
         NpgsqlConnection connection,
         NpgsqlTransaction? transaction,
-        Guid messageId,
+        IReadOnlyCollection<Guid> messageIds,
         CancellationToken ct
     )
     {
+        if (messageIds.Count == 0)
+            return;
+
         await using var command = new NpgsqlCommand(
             $"""
              delete from {Messages}
-             where message_id = @message_id
+             where message_id = any(@message_ids)
              """,
             connection,
             transaction
         );
-        command.Parameters.Add(new("message_id", messageId));
+        command.Parameters.Add(new("message_ids", messageIds.ToArray()));
         await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 

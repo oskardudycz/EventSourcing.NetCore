@@ -566,6 +566,27 @@ public class OffsetBasedOutboxTests(PostgresContainerFixture postgres)
         handled.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task CrashedInstanceRestartingWithTheSameIdTakesItsProcessorBackAtOnce()
+    {
+        var schema = OutboxTestApp.NewSchema();
+        var clock = OutboxTestApp.NewClock();
+        await using (var setup = await StartApp(schema, clock: clock))
+        {
+            await ClaimedByACrashedInstance(setup, 0, 0);
+            await Commit(setup, Orders(1));
+        }
+        await using var restarted = await StartApp(schema, options =>
+        {
+            options.InstanceId = "crashed";
+            options.LockTimeout = TimeSpan.FromMinutes(1);
+        }, clock, Recording(instance: "restarted"));
+
+        await restarted.CaughtUp();
+
+        HandledMessages.ShouldBe([new OrderPlaced("order-1")]);
+    }
+
     private async Task ClaimedByACrashedInstance(OutboxTestApp app, ulong transactionId, long globalPosition)
     {
         await using var command = app.DataSource.CreateCommand(
@@ -621,6 +642,38 @@ public class OffsetBasedOutboxTests(PostgresContainerFixture postgres)
         measurements.Of(DeadLetterCount.Name).ShouldContain(measurement =>
             Equals(measurement.Tags["messaging.destination.name"], name));
         handled.ShouldHaveSingleItem().Message.ShouldBe(new OrderPlaced("order-1"));
+    }
+
+    [Fact]
+    public async Task StoppingWhileAHandlerFailsDoesntDeadLetterTheMessage()
+    {
+        using var measurements = new RecordedMeasurements();
+        var handling = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var app = await StartApp(processors: new OutboxProcessor(name, [typeof(OrderPlaced)], async (_, token) =>
+        {
+            handling.TrySetResult();
+            await Task.Delay(Timeout.Infinite, token).ContinueWith(_ => { }, TaskScheduler.Default);
+            throw new UnreadableMessageException(nameof(OrderPlaced), "unreadable while stopping");
+        }));
+        await using (var scope = app.Services.CreateAsyncScope())
+        await using (var connection = await app.DataSource.OpenConnectionAsync(ct))
+        await using (var transaction = await connection.BeginTransactionAsync(ct))
+        {
+            var outbox = scope.ServiceProvider.GetRequiredService<PostgreSQLOutbox>();
+            outbox.Publish(new OrderPlaced("order-1"), "order-1");
+            await outbox.Store(connection, transaction, ct);
+            await transaction.CommitAsync(ct);
+        }
+        app.Clock.Advance(TimeSpan.FromSeconds(1));
+        await handling.Task.WaitAsync(ct);
+
+        await app.DisposeAsync();
+
+        app.Logs.Errors.ShouldBeEmpty();
+        measurements.Of(DeadLetterCount.Name).ShouldNotContain(measurement =>
+            Equals(measurement.Tags["messaging.destination.name"], name));
+        (await app.DeadLetters()).ShouldBeEmpty();
+        (await CheckpointOf(app, name)).ShouldBe(0);
     }
 
     [Fact]

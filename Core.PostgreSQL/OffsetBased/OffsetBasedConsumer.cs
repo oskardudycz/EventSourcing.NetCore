@@ -76,7 +76,7 @@ public class OffsetBasedConsumer(
                     idle = batch.Count < options.BatchSize;
                 }
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            catch (Exception) when (ct.IsCancellationRequested)
             {
                 break;
             }
@@ -156,7 +156,7 @@ public class OffsetBasedConsumer(
                 return new ValueTask(HandleInTransaction(processor, stored, message, token));
             }, ct).ConfigureAwait(false);
         }
-        catch (Exception failure) when (options.RetryPolicy.For(failure).DeadLetters)
+        catch (Exception failure) when (!ct.IsCancellationRequested && DeadLettersAfter(failure, attempts))
         {
             DeadLetterCount.Add(message.Message.MessageType, processor.Name);
             logger.LogError(
@@ -254,7 +254,9 @@ public class OffsetBasedConsumer(
             .Build();
 
     private bool DeadLettersAfter(Exception failure, int attempts) =>
-        options.RetryPolicy.For(failure) is { DeadLetters: true } rule && attempts >= rule.Attempts;
+        failure is not CheckpointMovedException
+        && options.RetryPolicy.For(failure) is { DeadLetters: true } rule
+        && attempts >= rule.Attempts;
 
     private sealed class ProcessorLoop(OutboxProcessor processor, CatchUpSignal signal)
     {

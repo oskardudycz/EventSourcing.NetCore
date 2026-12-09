@@ -28,14 +28,15 @@ public class OutboxSweep(
             ct
         ).ConfigureAwait(false);
 
-        var published = 0;
+        var published = new List<Guid>();
         foreach (var message in leftovers)
             if (await publisher.PublishLeftover(message, connection, transaction, ct).ConfigureAwait(false))
-                published++;
+                published.Add(message.MessageId);
 
+        await table.Delete(connection, transaction, published, ct).ConfigureAwait(false);
         await transaction.CommitAsync(ct).ConfigureAwait(false);
 
-        return published;
+        return published.Count;
     }
 
     private async Task<bool> TryLockSweep(NpgsqlConnection connection, NpgsqlTransaction transaction,
