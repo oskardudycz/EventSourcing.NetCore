@@ -1,3 +1,4 @@
+using ECommerce.Workshop;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Ogooreck.API;
@@ -26,5 +27,10 @@ public class Time(ShopApps shop)
                 .HandleAll(step.CancellationToken);
             await shop.Orders.Services.GetRequiredService<ScheduledUnpaidOrdersWorker>()
                 .HandleAll(step.CancellationToken);
+            foreach (var services in new[]
+                     {
+                         shop.Carts.Services, shop.Orders.Services, shop.Payments.Services, shop.Shipments.Services
+                     })
+                await services.GetRequiredService<SequenceGaps>().HandleAll(step.CancellationToken);
         });
 }

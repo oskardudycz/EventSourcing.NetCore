@@ -367,6 +367,11 @@ public sealed class KafkaMessageBus(
                 carrier.Add(name, Encoding.UTF8.GetBytes(value));
             });
 
+        await MessagingMetrics.Sending(topic, () => Produce(topic, key, headers, body, ct)).ConfigureAwait(false);
+    }
+
+    private async Task Produce(string topic, string? key, Headers headers, byte[] body, CancellationToken ct)
+    {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(options.PublishTimeout);
 

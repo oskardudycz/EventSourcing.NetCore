@@ -11,7 +11,7 @@ namespace ECommerce.Tests.Grafana;
 
 public sealed record TempoSpan(string Name, params TempoSpan[] Below);
 
-public sealed class GrafanaApi(TestGrafana grafana)
+public sealed class GrafanaApi(Func<Uri> grafanaUrl)
 {
     private static readonly TimeSpan Ingestion = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(500);
@@ -76,6 +76,117 @@ public sealed class GrafanaApi(TestGrafana grafana)
             sum.ShouldBePositive($"Value of {query}");
         }, ct);
 
+    public Task ExpectAlertRuleFiring(string rule, CancellationToken ct) =>
+        ExpectAlertRuleFiring(rule, new Dictionary<string, string>(), TimeSpan.FromMinutes(2), ct);
+
+    public Task ExpectAlertRuleFiring(string rule, IReadOnlyDictionary<string, string> labels, TimeSpan within,
+        CancellationToken ct) =>
+        Eventually(async () => (await AlertsOf(rule, labels, ct)).ShouldNotBeEmpty($"Firing alerts of {rule}"),
+            within, ct);
+
+    public Task ExpectAlertRuleNotFiring(string rule, IReadOnlyDictionary<string, string> labels, TimeSpan within,
+        CancellationToken ct) =>
+        Eventually(async () => (await AlertsOf(rule, labels, ct)).ShouldBeEmpty($"Firing alerts of {rule}"),
+            within, ct);
+
+    public async Task<IReadOnlyList<string>> DashboardTitles(CancellationToken ct)
+    {
+        IReadOnlyList<string> titles = [];
+        await Eventually(async () =>
+        {
+            titles = (await Get("/api/search?type=dash-db", ct)).EnumerateArray()
+                .Select(dashboard => dashboard.GetProperty("title").GetString()!)
+                .ToList();
+            titles.ShouldNotBeEmpty("Dashboards in Grafana");
+        }, ct);
+
+        return titles;
+    }
+
+    public async Task ExpectValidDashboardQueries(CancellationToken ct)
+    {
+        foreach (var dashboard in (await Get("/api/search?type=dash-db", ct)).EnumerateArray())
+            foreach (var query in QueriesOf(await PanelsOf(dashboard.GetProperty("uid").GetString()!, ct)))
+            {
+                using var answer = await Http.GetAsync(new Uri(grafanaUrl(), Proxied("prometheus", "/api/v1/query", "query", query)), ct);
+                var body = await answer.Content.ReadAsStringAsync(ct);
+
+                body.ShouldContain("\"status\":\"success\"", customMessage: $"Answer of {query}, HTTP {(int)answer.StatusCode}");
+            }
+    }
+
+    public async Task ExpectDashboardShowing(string dashboardUid, string[] panelTitles, CancellationToken ct)
+    {
+        foreach (var title in panelTitles)
+            await Eventually(async () =>
+            {
+                var queries = QueriesOf((await PanelsOf(dashboardUid, ct)).Where(panel => TitleOf(panel) == title));
+                queries.ShouldNotBeEmpty($"Queries of the panel {title} on {dashboardUid}");
+
+                var shown = new List<double>();
+                foreach (var query in queries)
+                    shown.AddRange((await Prometheus(query, ct)).Where(value => value > 0));
+
+                shown.ShouldNotBeEmpty($"Data of the panel {title} on {dashboardUid}");
+            }, ct);
+    }
+
+    public async Task ExpectEachQueryShowing(string dashboardUid, string panelTitle, CancellationToken ct)
+    {
+        var queries = QueriesOf((await PanelsOf(dashboardUid, ct)).Where(panel => TitleOf(panel) == panelTitle));
+        queries.ShouldNotBeEmpty($"Queries of the panel {panelTitle} on {dashboardUid}");
+
+        foreach (var query in queries)
+            await Eventually(async () =>
+                (await Prometheus(query, ct)).Where(value => value > 0)
+                .ShouldNotBeEmpty($"Data of the query {query} of the panel {panelTitle} on {dashboardUid}"), ct);
+    }
+
+    private async Task<IReadOnlyList<JsonElement>> PanelsOf(string dashboardUid, CancellationToken ct) =>
+        (await Get($"/api/dashboards/uid/{dashboardUid}", ct)).GetProperty("dashboard").GetProperty("panels")
+        .EnumerateArray().ToList();
+
+    private static string? TitleOf(JsonElement panel) =>
+        panel.TryGetProperty("title", out var title) ? title.GetString() : null;
+
+    private static IReadOnlyList<string> QueriesOf(IEnumerable<JsonElement> panels) =>
+        panels
+            .SelectMany(panel => panel.TryGetProperty("targets", out var targets) ? targets.EnumerateArray().ToList() : [])
+            .Where(target => target.TryGetProperty("expr", out _))
+            .Select(target => WithConcreteRanges(target.GetProperty("expr").GetString()!))
+            .ToList();
+
+    private static string WithConcreteRanges(string expression) =>
+        expression
+            .Replace("$__rate_interval", "5m")
+            .Replace("$__interval", "5m")
+            .Replace("$__range", "1h");
+
+    private async Task<IReadOnlyList<double>> Prometheus(string query, CancellationToken ct) =>
+        (await Get(Proxied("prometheus", "/api/v1/query", "query", query), ct))
+        .GetProperty("data").GetProperty("result").EnumerateArray()
+        .Select(result => double.Parse(result.GetProperty("value")[1].GetString()!,
+            System.Globalization.CultureInfo.InvariantCulture))
+        .ToList();
+
+    private async Task<IReadOnlyList<JsonElement>> AlertsOf(string rule, IReadOnlyDictionary<string, string> labels,
+        CancellationToken ct)
+    {
+        var answer = await Get("/api/prometheus/grafana/api/v1/rules", ct);
+
+        return answer.GetProperty("data").GetProperty("groups").EnumerateArray()
+            .SelectMany(group => group.GetProperty("rules").EnumerateArray())
+            .Where(candidate => candidate.GetProperty("name").GetString() == rule)
+            .SelectMany(candidate => candidate.TryGetProperty("alerts", out var alerts)
+                ? alerts.EnumerateArray().ToList()
+                : [])
+            .Where(alert => alert.GetProperty("state").GetString()?.StartsWith("Alerting") == true)
+            .Where(alert => labels.All(label =>
+                alert.GetProperty("labels").TryGetProperty(label.Key, out var value) &&
+                value.GetString() == label.Value))
+            .ToList();
+    }
+
     public async Task ScreenshotOf(IPage page, string dashboardUid, string file)
     {
         await page.SetViewportSizeAsync(1400, 1700);
@@ -97,7 +208,7 @@ public sealed class GrafanaApi(TestGrafana grafana)
     public async Task ScreenshotOfAlertRules(IPage page, string folder, string aRule, string file)
     {
         await page.SetViewportSizeAsync(1400, 980);
-        await page.GotoAsync(new Uri(grafana.Url, $"/alerting/list?view=list&search=namespace:{folder}").ToString());
+        await page.GotoAsync(new Uri(grafanaUrl(), $"/alerting/list?view=list&search=namespace:{folder}").ToString());
         await page.GetByText(aRule).First.WaitForAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await page.ScreenshotAsync(new PageScreenshotOptions { Path = file });
@@ -105,7 +216,7 @@ public sealed class GrafanaApi(TestGrafana grafana)
 
     private async Task OpenDashboard(IPage page, string dashboardUid)
     {
-        await page.GotoAsync(new Uri(grafana.Url, $"/d/{dashboardUid}?orgId=1&from=now-15m&to=now&kiosk").ToString());
+        await page.GotoAsync(new Uri(grafanaUrl(), $"/d/{dashboardUid}?orgId=1&from=now-15m&to=now&kiosk").ToString());
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await page.Locator("canvas").First.WaitForAsync();
     }
@@ -154,14 +265,16 @@ public sealed class GrafanaApi(TestGrafana grafana)
     }
 
     private async Task<JsonElement> Get(string path, CancellationToken ct) =>
-        await Http.GetFromJsonAsync<JsonElement>(new Uri(grafana.Url, path), ct);
+        await Http.GetFromJsonAsync<JsonElement>(new Uri(grafanaUrl(), path), ct);
 
     private static string Proxied(string datasource, string path, string parameter, string value) =>
         $"/api/datasources/proxy/uid/{datasource}{path}?{parameter}={Uri.EscapeDataString(value)}";
 
-    private static async Task Eventually(Func<Task> check, CancellationToken ct)
+    private static Task Eventually(Func<Task> check, CancellationToken ct) => Eventually(check, Ingestion, ct);
+
+    private static async Task Eventually(Func<Task> check, TimeSpan within, CancellationToken ct)
     {
-        var giveUpAt = DateTime.UtcNow + Ingestion;
+        var giveUpAt = DateTime.UtcNow + within;
         while (true)
         {
             try

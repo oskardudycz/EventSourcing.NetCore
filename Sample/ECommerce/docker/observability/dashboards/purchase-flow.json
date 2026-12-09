@@ -35,17 +35,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (messaging_destination_name) (increase(spring_kafka_template_milliseconds_count{error=\"none\"}[$__rate_interval]))",
-          "legendFormat": "{{messaging_destination_name}}",
-          "range": true
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (messaging_destination_name) (increase(spring_rabbit_template_milliseconds_count{error=\"none\"}[$__rate_interval]))",
+          "expr": "sum by (messaging_destination_name) (increase(messaging_client_sent_messages_total{error_type=\"\"}[$__rate_interval]))",
           "legendFormat": "{{messaging_destination_name}}",
           "range": true
         }
@@ -106,17 +96,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (messaging_source_name) (increase(spring_kafka_listener_milliseconds_count{error=\"none\"}[$__rate_interval]))",
-          "legendFormat": "{{messaging_source_name}}",
-          "range": true
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (messaging_destination_name) (increase(spring_rabbit_listener_milliseconds_count{error=\"none\"}[$__rate_interval]))",
+          "expr": "sum by (messaging_destination_name) (increase(messaging_process_duration_seconds_count{error_type=\"\"}[$__rate_interval]))",
           "legendFormat": "{{messaging_destination_name}}",
           "range": true
         }
@@ -177,8 +157,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (messaging_source_name) (increase(spring_kafka_listener_milliseconds_count{error!=\"none\"}[$__rate_interval]))",
-          "legendFormat": "handling {{messaging_source_name}}",
+          "expr": "sum by (messaging_destination_name) (increase(messaging_process_duration_seconds_count{error_type!=\"\"}[$__rate_interval]))",
+          "legendFormat": "handling {{messaging_destination_name}}",
           "range": true
         },
         {
@@ -187,27 +167,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (messaging_destination_name) (increase(spring_kafka_template_milliseconds_count{error!=\"none\"}[$__rate_interval]))",
-          "legendFormat": "publishing {{messaging_destination_name}}",
-          "range": true
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (messaging_destination_name) (increase(spring_rabbit_listener_milliseconds_count{error!=\"none\"}[$__rate_interval]))",
-          "legendFormat": "handling {{messaging_destination_name}}",
-          "range": true
-        },
-        {
-          "refId": "D",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (messaging_destination_name) (increase(spring_rabbit_template_milliseconds_count{error!=\"none\"}[$__rate_interval]))",
+          "expr": "sum by (messaging_destination_name) (increase(messaging_client_sent_messages_total{error_type!=\"\"}[$__rate_interval]))",
           "legendFormat": "publishing {{messaging_destination_name}}",
           "range": true
         }

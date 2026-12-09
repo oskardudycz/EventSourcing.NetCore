@@ -356,6 +356,12 @@ public sealed class RabbitMQMessageBus(
             TraceContext.Inject(new PropagationContext(context, default), properties.Headers!,
                 (carrier, name, value) => carrier[name] = value);
 
+        await MessagingMetrics.Sending(exchange, () => PublishToExchange(exchange, key, properties, body, ct)).ConfigureAwait(false);
+    }
+
+    private async Task PublishToExchange(string exchange, string? key, BasicProperties properties, byte[] body,
+        CancellationToken ct)
+    {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(options.PublishTimeout);
 

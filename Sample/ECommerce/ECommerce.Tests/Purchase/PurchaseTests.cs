@@ -220,6 +220,18 @@ public abstract class PurchaseTests: IAsyncDisposable
     }
 
     [Fact]
+    public Task ACheckoutIsCountedOnItsChannelAndOnTheQueueThatHandlesIt() =>
+        carts.Given(cartWithShoes)
+            .When(CheckOut(customerId, WeakETag(1)))
+            .Then([
+                ExpectMetric("messaging.client.sent.messages",
+                    new Dictionary<string, string> { ["messaging.destination.name"] = "shopping_carts-external" }, 1),
+                ExpectMetric("messaging.process.duration",
+                    new Dictionary<string, string> { ["messaging.destination.name"] = "orders-shopping_carts-external" },
+                    1)
+            ], ct);
+
+    [Fact]
     public async Task MessagesCausedByTheProvidersConfirmationTakeTheCustomerIdOverFromThePayment()
     {
         await payments.Given(orderWithOpenCheckout, MessagesFromHere())

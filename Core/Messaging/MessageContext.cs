@@ -111,7 +111,7 @@ public static class MessageContext
 
         using var handled = Handling(metadata.MessageId, metadata.CorrelationId);
 
-        await Observe(step, handling).ConfigureAwait(false);
+        await MessagingMetrics.Processing(queue, () => Observe(step, handling)).ConfigureAwait(false);
     }
 
     public static async Task Process(string processorName, Func<Task> handling)

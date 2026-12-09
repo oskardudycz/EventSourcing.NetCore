@@ -687,19 +687,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (messaging_source_name) (increase(spring_kafka_listener_milliseconds_count{error!=\"none\"}[$__interval]))",
-          "legendFormat": "kafka {{messaging_source_name}}",
-          "range": true,
-          "instant": false
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (messaging_destination_name) (increase(spring_rabbit_listener_milliseconds_count{error!=\"none\"}[$__interval]))",
-          "legendFormat": "rabbitmq {{messaging_destination_name}}",
+          "expr": "sum by (messaging_destination_name) (increase(messaging_process_duration_seconds_count{error_type!=\"\"}[$__interval]))",
+          "legendFormat": "kafka {{messaging_destination_name}}",
           "range": true,
           "instant": false
         }

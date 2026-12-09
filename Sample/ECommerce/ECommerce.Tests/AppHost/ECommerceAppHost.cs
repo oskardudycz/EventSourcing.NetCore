@@ -1,6 +1,7 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
+using ECommerce.Tests.Grafana;
 using Ogooreck.API;
 using Xunit;
 
@@ -23,6 +24,7 @@ public abstract class ECommerceAppHost: IAsyncLifetime
         Payments = Api("payments");
         Shipments = Api("shipments");
         Gateway = Api("gateway");
+        Grafana = new GrafanaApi(() => App.GetEndpoint("grafana", "http"));
     }
 
     public DistributedApplication App =>
@@ -37,6 +39,8 @@ public abstract class ECommerceAppHost: IAsyncLifetime
     public AppHostApi Shipments { get; }
 
     public AppHostApi Gateway { get; }
+
+    public GrafanaApi Grafana { get; }
 
     public async ValueTask InitializeAsync()
     {

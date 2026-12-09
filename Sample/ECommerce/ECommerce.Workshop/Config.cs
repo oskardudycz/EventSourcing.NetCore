@@ -31,6 +31,8 @@ public static class Config
             .AddSingleton(timings)
             .AddMessageFaults(new MessageFaults(TimeProvider.System))
             .AddSubscriptionFaults(new SubscriptionFaults(TimeProvider.System))
+            .AddSingleton<SequenceGaps>()
+            .AddHostedService(sp => sp.GetRequiredService<SequenceGaps>())
             .AddSingleton(sp =>
             {
                 if (scenario != null)
