@@ -21,6 +21,18 @@ public class MessageSerializerTests
 
     public record Unmapped(string Id);
 
+    public record RoomCleaned(DateTimeOffset CleanedAt);
+
+    [Fact]
+    public void AnInstantIsWrittenInUtcWithZ() =>
+        Encoding.UTF8.GetString(serializer.Write(new RoomCleaned(new DateTimeOffset(2026, 1, 1, 14, 0, 0, TimeSpan.FromHours(2)))))
+            .ShouldBe("""{"cleanedAt":"2026-01-01T12:00:00Z"}""");
+
+    [Fact]
+    public void AnInstantWithAnOffsetIsReadAsTheSameInstant() =>
+        serializer.Read(typeof(RoomCleaned).FullName!, Json("""{"cleanedAt":"2026-01-01T14:00:00+02:00"}"""))
+            .ShouldBe(new RoomCleaned(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero)));
+
     [Fact]
     public void AMessageWithAnExplicitNameIsWrittenUnderIt() =>
         serializer.TypeNameOf(typeof(RoomInspected)).ShouldBe("rooms.RoomInspected");

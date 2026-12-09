@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Bielu.AspNetCore.AsyncApi.Extensions;
+using Core.Messaging;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,7 +22,11 @@ public static class ApiDocumentation
         string tagDescription
     ) =>
         services
-            .ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict)
+            .ConfigureHttpJsonOptions(options =>
+            {
+                options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+                options.SerializerOptions.Converters.Add(new UtcInstantJsonConverter());
+            })
             .AddOpenApi(documentName, options =>
             {
                 options.ShouldInclude = description => description.GroupName == documentName;
@@ -32,8 +37,13 @@ public static class ApiDocumentation
                     document.Tags = new HashSet<OpenApiTag> { new() { Name = tag, Description = tagDescription } };
                     return Task.CompletedTask;
                 });
-                options.AddSchemaTransformer((schema, _, _) =>
+                options.AddSchemaTransformer((schema, context, _) =>
                 {
+                    if (context.JsonTypeInfo.Type == typeof(DateTimeOffset))
+                    {
+                        schema.Type = JsonSchemaType.String;
+                        schema.Format = "date-time";
+                    }
                     if (schema.Type == null && schema.Enum is { Count: > 0 } values &&
                         values.All(value => value?.GetValueKind() == JsonValueKind.String))
                         schema.Type = JsonSchemaType.String;

@@ -544,3 +544,11 @@ Oskar: "can we pass filter to subscription and allow to have stream names with p
 - KurrentDB Carts' test host registers a per-run prefix. Marten needs nothing: each test host's `SchemaName` already holds its own events and checkpoints.
 - Tests: `ASubscriptionWithAStreamPrefixGetsOnlyTheEventsOfStreamsWithThatPrefix` and `ASubscriptionWithAStreamPrefixKeepsItsCheckpointUnderItsOwnId`, both red first.
 - Open: `ShoppingCartDetails` throws on an event for a cart it never saw; not changed. The workshop test `RemovesExistingProductItemFromShoppingCart` (07-BusinessLogic.Slimmed, Mixed) fails when its random quantity is 1, because `RemoveProduct` applies the event and the test applies it again; not changed.
+
+## Step 11: dates in UTC with Z, and the orders document's 503 and 303
+
+Oskar: "Dates in the contract snapshots are written +00:00 instead of Z. - fix that", on the documented 503: "Delete it if it doesn't apply", on the checkout-session metadata saying 200 while the endpoint answers 303: "fix it".
+
+- Messages and the e-commerce HTTP responses write every `DateTimeOffset` in UTC with `Z`, as the JVM does (`UtcInstantJsonConverter` in `MessageSerializer.JsonOptions` and in the e-commerce HTTP JSON options); a date with another offset is read as the same instant. The OpenAPI documents keep `string`/`date-time` for those fields. The 65 contract snapshots of Orders, Payments and Shipments now use `Z`.
+- The orders document no longer lists 503 on order status (spec 14.7 changed), and `CreateCheckoutSession` documents 303 instead of 200. `JvmDocumentsComparisonTests` compares the orders document with the JVM copy with these two differences applied. The JVM document also says 200 for the checkout session while the JVM answers 303; that is a JVM fix for step 10.
+- Tests: `MessageSerializerTests.AnInstantIsWrittenInUtcWithZ` and `GetOrderStatus_Succeeds_WithThePlacingTimeInUtcWithZ`, both red first; `OrdersOpenApiDocumentMatchesTheJvmDocument` red first on the 503.

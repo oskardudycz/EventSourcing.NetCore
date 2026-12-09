@@ -46,11 +46,7 @@ public static class CustomerOrderEndpoints
             .Produces<OrderStatus>()
             .Produces<OrderStatus>(StatusCodes.Status304NotModified)
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
-            .WithMetadata(
-                new ResponseHeader(StatusCodes.Status200OK, "ETag", "The order's version, such as W/\"2\""),
-                new ResponseHeader(StatusCodes.Status503ServiceUnavailable, "Retry-After",
-                    "Seconds to wait before asking again"));
+            .WithMetadata(new ResponseHeader(StatusCodes.Status200OK, "ETag", "The order's version, such as W/\"2\""));
 
         orders.MapPost("/{orderId}/cancel",
                 async (
@@ -115,7 +111,7 @@ public static class CustomerOrderEndpoints
                     return Results.StatusCode(StatusCodes.Status303SeeOther);
                 })
             .WithName("CreateCheckoutSession")
-            .Produces(StatusCodes.Status200OK);
+            .Produces(StatusCodes.Status303SeeOther);
 
         return endpoints;
     }
