@@ -3,7 +3,7 @@
   "packages": {
     "ogooreck": {
       "versions": {
-        "1.6.2": {
+        "1.6.3": {
           "skills": [
             "ogooreck-tests"
           ]
