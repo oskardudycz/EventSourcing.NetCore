@@ -31,6 +31,9 @@ async Task WriteDocuments<TProgram>(params string[] documents) where TProgram : 
     foreach (var document in documents)
     {
         var json = JsonNode.Parse(await client.GetStringAsync(document))!;
+        if (json["paths"]?.AsObject().Remove("/messages") == true)
+            foreach (var schema in (string[])["PublishedMessage", "JsonElement"])
+                json["components"]!["schemas"]!.AsObject().Remove(schema);
         var file = Path.Combine(specs, document.Replace('/', '-'));
         await File.WriteAllTextAsync(file, json.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine($"Wrote {file}");
