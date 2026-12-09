@@ -19,7 +19,7 @@ public class KurrentDBSubscriptionsToAllCoordinator(
             var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             var token = cts.Token;
 
-            var checkpoint = await LoadCheckpoint(s.Key, token).ConfigureAwait(false);
+            var checkpoint = await LoadCheckpoint(s.Value.SubscriptionId, token).ConfigureAwait(false);
 
             await s.Value.SubscribeToAll(checkpoint, ct).ConfigureAwait(false);
         }, ct)).ToArray();

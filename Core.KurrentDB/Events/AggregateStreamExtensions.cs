@@ -1,4 +1,3 @@
-using Core.Events;
 using Core.KurrentDB.Serialization;
 using Core.Projections;
 using KurrentDB.Client;
@@ -10,14 +9,14 @@ public static class AggregateStreamExtensions
     public static async Task<T?> AggregateStream<T>(
         this KurrentDBClient eventStore,
         KurrentDBSerializer serializer,
-        Guid id,
+        string streamId,
         CancellationToken cancellationToken,
         ulong? fromVersion = null
     ) where T : class, IProjection
     {
         var readResult = eventStore.ReadStreamAsync(
             Direction.Forwards,
-            StreamNameMapper.ToStreamId<T>(id),
+            streamId,
             fromVersion ?? StreamPosition.Start,
             cancellationToken: cancellationToken
         );

@@ -1,5 +1,4 @@
 using Core.Aggregates;
-using Core.Events;
 using Core.KurrentDB.Events;
 using Core.KurrentDB.Serialization;
 using KurrentDB.Client;
@@ -14,20 +13,24 @@ public interface IKurrentDBRepository<T> where T : class, IAggregate
     Task<ulong> Delete(Guid id, T aggregate, ulong? expectedRevision = null, CancellationToken ct = default);
 }
 
-public class KurrentDBRepository<T>(KurrentDBClient eventStore, KurrentDBSerializer serializer): IKurrentDBRepository<T>
+public class KurrentDBRepository<T>(
+    KurrentDBClient eventStore,
+    KurrentDBSerializer serializer,
+    KurrentDBStreams streams
+): IKurrentDBRepository<T>
     where T : class, IAggregate
 {
     public Task<T?> Find(Guid id, CancellationToken cancellationToken) =>
         eventStore.AggregateStream<T>(
             serializer,
-            id,
+            streams.IdOf<T>(id),
             cancellationToken
         );
 
     public async Task<ulong> Add(Guid id, T aggregate, CancellationToken ct = default)
     {
         var result = await eventStore.AppendToStreamAsync(
-            StreamNameMapper.ToStreamId<T>(id),
+            streams.IdOf<T>(id),
             StreamState.NoStream,
             GetEventsToStore(aggregate),
             cancellationToken: ct
@@ -42,7 +45,7 @@ public class KurrentDBRepository<T>(KurrentDBClient eventStore, KurrentDBSeriali
         var nextVersion = expectedRevision ?? (ulong)(aggregate.Version - eventsToAppend.Count);
 
         var result = await eventStore.AppendToStreamAsync(
-            StreamNameMapper.ToStreamId<T>(id),
+            streams.IdOf<T>(id),
             nextVersion,
             eventsToAppend,
             cancellationToken: ct

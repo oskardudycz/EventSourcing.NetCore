@@ -1,5 +1,6 @@
 using Carts.Pricing;
 using Carts.ShoppingCarts.Products;
+using Core.KurrentDB;
 using Core.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -14,8 +15,9 @@ public class ShoppingCartsApplicationFactory: TestWebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
-        builder.ConfigureTestServices(services =>
-            services.AddSingleton<IProductPriceCalculator, FixedProductPriceCalculator>());
+        builder.ConfigureTestServices(services => services
+            .AddSingleton<IProductPriceCalculator, FixedProductPriceCalculator>()
+            .AddSingleton(new KurrentDBStreams($"test{Guid.CreateVersion7():N}_")));
     }
 
     private sealed class FixedProductPriceCalculator: IProductPriceCalculator
