@@ -303,21 +303,25 @@ public sealed class RabbitMQMessageBus(
         await channel.BasicAckAsync(delivery.DeliveryTag, false, CancellationToken.None).ConfigureAwait(false);
     }
 
-    private Task HandleOnce(
+    private async Task HandleOnce(
         string queue,
         object message,
         MessageMetadata metadata,
         IReadOnlyList<MessageHandler> messageHandlers,
         CancellationToken ct
-    ) =>
-        MessageContext.Handle($"handle {message.GetType().Name}", metadata, async () =>
+    )
+    {
+        using var outsideOfTheTrace = MessageContext.OutsideOfTheTrace();
+
+        await MessageContext.Handle($"handle {message.GetType().Name}", metadata, async () =>
         {
             await using var scope = serviceProvider.CreateAsyncScope();
             var envelope = MessageEnvelope.From(message, metadata);
 
             foreach (var handler in messageHandlers)
                 await handler.Handle(scope.ServiceProvider, envelope, ct).ConfigureAwait(false);
-        }, queue);
+        }, queue).ConfigureAwait(false);
+    }
 
     private ResiliencePipeline RetryOf(string typeName, object message)
     {
