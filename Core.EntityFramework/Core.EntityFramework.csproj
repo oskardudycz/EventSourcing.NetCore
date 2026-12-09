@@ -17,6 +17,7 @@
     <ItemGroup>
       <ProjectReference Include="..\Core.KurrentDB\Core.KurrentDB.csproj" />
       <ProjectReference Include="..\Core\Core.csproj" />
+      <ProjectReference Include="..\Core.PostgreSQL\Core.PostgreSQL.csproj" />
     </ItemGroup>
 
 </Project>

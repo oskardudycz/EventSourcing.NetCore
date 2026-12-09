@@ -14,6 +14,7 @@
     <ItemGroup>
         <ProjectReference Include="..\Core.Serialization\Core.Serialization.csproj" />
         <ProjectReference Include="..\Core\Core.csproj" />
+        <ProjectReference Include="..\Core.PostgreSQL\Core.PostgreSQL.csproj" />
     </ItemGroup>
 
     <Import Project="../Core.Build.props" />

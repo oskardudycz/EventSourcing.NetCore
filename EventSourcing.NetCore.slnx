@@ -11,7 +11,10 @@
     <Project Path="Core.KurrentDB/Core.KurrentDB.csproj" />
     <Project Path="Core.Kafka.Tests/Core.Kafka.Tests.csproj" />
     <Project Path="Core.Kafka/Core.Kafka.csproj" />
+    <Project Path="Core.Marten.Tests/Core.Marten.Tests.csproj" />
     <Project Path="Core.Marten/Core.Marten.csproj" />
+    <Project Path="Core.PostgreSQL.Tests/Core.PostgreSQL.Tests.csproj" />
+    <Project Path="Core.PostgreSQL/Core.PostgreSQL.csproj" />
     <Project Path="Core.RabbitMQ.Tests/Core.RabbitMQ.Tests.csproj" />
     <Project Path="Core.RabbitMQ/Core.RabbitMQ.csproj" />
     <Project Path="Core.Scheduling/Core.Scheduling.csproj" />
