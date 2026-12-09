@@ -8,7 +8,7 @@ The shop charges the customer only after the package has left. For Quinn, the pa
 
 ## How you can see it
 
-- **pgweb:** Quinn's payment stream ends with `PaymentCaptureFailed`, with the provider's reason, `UnexpectedError`. The order stream then has `OrderPaymentFailed`, and its `dueAt`, 10 minutes later, is the deadline to pay again.
+- **pgweb:** Quinn's payment stream ends with `PaymentCaptureFailed`, with the provider's reason, `UnexpectedError`. The order stream then has `OrderPaymentFailed`, and its `DueAt`, 10 minutes later, is the deadline to pay again.
 - **Kafbat UI:** on `payments-responses`, the payments module told the orders module with `PaymentFailed`. That message carries no reason: the reason stays in the payment stream.
 - **Loki:** the only place the provider's refusal shows: "Capturing payment … failed", with "The sandbox payment gateway refused the call for payment …". The spans stay green: the shop turned the refusal into the event `PaymentCaptureFailed`, not into an error.
 - **The shop:** Quinn's order page offers **Retry payment** until the deadline.
@@ -27,5 +27,5 @@ With all four servers, the agent can also read Quinn's payment and order streams
 
 Check its answers against these facts:
 
-- The provider's reason is in `PaymentCaptureFailed`, and the deadline is `dueAt` in `OrderPaymentFailed`.
+- The provider's reason is in `PaymentCaptureFailed`, and the deadline is `DueAt` in `OrderPaymentFailed`.
 - The order isn't canceled: the package has left, so there is nothing to give back.

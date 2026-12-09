@@ -11,6 +11,9 @@ public sealed class ShopInBrowser(ECommerceApps apps, Chromium chromium): IAsync
 {
     private const string StayedOnPage = "window.stayedOnPage";
 
+    private static readonly string Screenshots =
+        Environment.GetEnvironmentVariable("SCREENSHOTS_DIR") ?? Path.Combine(AppContext.BaseDirectory, "screenshots");
+
     private readonly GatewayApplicationFactory gateway = new(apps);
     private readonly List<string> browserErrors = [];
     private readonly List<string> failedResponses = [];
@@ -55,6 +58,13 @@ public sealed class ShopInBrowser(ECommerceApps apps, Chromium chromium): IAsync
             await tab.CloseAsync();
         }
     }
+
+    public static string ScreenshotPath(string name) => Path.Combine(Screenshots, name + ".png");
+
+    public static Task ScreenshotOf(IPage tab, string name, bool fullPage = true) =>
+        tab.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath(name), FullPage = fullPage });
+
+    public Task Screenshot(string name, bool fullPage = true) => ScreenshotOf(Page, name, fullPage);
 
     public Task MarkThePage() =>
         Page.EvaluateAsync(StayedOnPage + " = true");

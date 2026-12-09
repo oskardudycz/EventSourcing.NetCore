@@ -1,177 +1,390 @@
-# How to try the e-commerce sample
+# Try the e-commerce sample
 
-This guide takes you through one purchase in the running shop: you log in, buy, pay on the sandbox payment page, send the package from the sandbox warehouse, and then look at the same purchase in the web API, the message documents, EventCatalog and Grafana. [README.md](./README.md) explains why the shop works the way it does.
+This guide takes you through one purchase in the sample shop, step by step. After it, you look at the same purchase from the inside: the web API and the messages in Scalar, the whole system in EventCatalog, and the traces, metrics, logs and alerts in Grafana. The [README](./README.md) explains what happens in each step and why.
 
-- [What you need](#what-you-need)
-- [1. Start the application](#1-start-the-application)
-- [2. Log in](#2-log-in)
-- [3. Add products to the cart](#3-add-products-to-the-cart)
-- [4. Check out](#4-check-out)
-- [5. Pay on the sandbox payment page](#5-pay-on-the-sandbox-payment-page)
-- [6. Send the package from the sandbox warehouse](#6-send-the-package-from-the-sandbox-warehouse)
-- [7. Call the web API in Scalar](#7-call-the-web-api-in-scalar)
-- [8. Read the messages in Scalar](#8-read-the-messages-in-scalar)
-- [9. Make a payment or a shipment fail](#9-make-a-payment-or-a-shipment-fail)
-- [10. Browse the messages in EventCatalog](#10-browse-the-messages-in-eventcatalog)
-- [11. Look at the purchase in Grafana](#11-look-at-the-purchase-in-grafana)
-- [12. Run the tests](#12-run-the-tests)
+- [Try the e-commerce sample](#try-the-e-commerce-sample)
+  - [What you need](#what-you-need)
+  - [1. Start the application](#1-start-the-application)
+    - [Start it with Docker only](#start-it-with-docker-only)
+    - [Start the workshop setup from your code](#start-the-workshop-setup-from-your-code)
+    - [Start the applications one by one](#start-the-applications-one-by-one)
+  - [2. Log in](#2-log-in)
+  - [3. Add products to the cart](#3-add-products-to-the-cart)
+  - [4. Check out](#4-check-out)
+  - [5. Pay on the payment provider's page](#5-pay-on-the-payment-providers-page)
+  - [6. Send the package and see the completed order](#6-send-the-package-and-see-the-completed-order)
+  - [7. Call the web API in Scalar](#7-call-the-web-api-in-scalar)
+  - [8. Read the messages in Scalar](#8-read-the-messages-in-scalar)
+  - [9. Make a payment or a shipment fail](#9-make-a-payment-or-a-shipment-fail)
+  - [10. Browse the catalog in EventCatalog](#10-browse-the-catalog-in-eventcatalog)
+  - [11. Look at the purchase in Grafana](#11-look-at-the-purchase-in-grafana)
+  - [12. Run the tests](#12-run-the-tests)
+  - [13. Check what the agents answer in an exercise](#13-check-what-the-agents-answer-in-an-exercise)
 
 ## What you need
 
-- the .NET 10 SDK;
-- Docker, for PostgreSQL, Kafka, RabbitMQ and Grafana;
-- Node.js, only to build EventCatalog yourself;
-- PowerShell (`pwsh`), only to install the browser for the browser tests.
+- The .NET 10 SDK.
+- Docker. Aspire starts PostgreSQL, Kafka, RabbitMQ, Grafana and the other tools in it. The tests start their servers in it too.
+- Node.js, only to build EventCatalog yourself (step 10) and to run its tests.
+- PowerShell (`pwsh`), only to install the browser for the browser tests (step 12).
 
-Run the commands from the repository root.
+With Docker and no .NET SDK, you can run the shop from its Docker images (see [Start it with Docker only](#start-it-with-docker-only)). You can then follow steps 2 to 11.
+
+Run all commands in this folder, `Sample/ECommerce`.
 
 ## 1. Start the application
 
-**With Aspire.** The [ECommerce.AppHost](./ECommerce.AppHost/) starts everything: PostgreSQL with PgAdmin, Kafka, RabbitMQ, Grafana, EventCatalog, the Carts, Orders, Payments and Shipments applications, and the gateway in front of them.
-
 ```shell
-dotnet run --project Sample/ECommerce/ECommerce.AppHost
+dotnet run --project ECommerce.AppHost
 ```
 
-The console prints the address of the Aspire dashboard. The dashboard lists every resource with its state and links: the gateway links to the shop and the two sandbox pages, each application to its Scalar page, and Grafana and EventCatalog to their own pages. The applications use Kafka. To use RabbitMQ, set the `messaging-bus` parameter:
+[Aspire](https://aspire.dev) starts everything the shop needs, and the console prints the address of the Aspire dashboard. The dashboard lists every resource with its state, its logs and its links. The first start pulls the images and builds EventCatalog, which takes a few minutes.
+
+Aspire runs the shop's four modules (shopping carts, orders, payments and shipments) as four applications, `carts`, `orders`, `payments` and `shipments`, with the `gateway` in front of them on port 8080. The gateway also serves a payment provider and a warehouse. Kafka carries the messages between the modules, and PostgreSQL keeps their events and the views of the events, with Marten. Next to them, Aspire starts Grafana LGTM, EventCatalog, the browser tools, the read-only MCP servers and the shopper, all described in [Start it with Docker only](#start-it-with-docker-only).
+
+One setting changes that. Set it on the command line, for example `dotnet run --project ECommerce.AppHost -- --Parameters:messaging-bus=rabbitmq`:
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| `messaging-bus` | `kafka`, `rabbitmq` | `kafka` |
+
+PostgreSQL and Kafka keep their data in Docker volumes between starts. If you ran an older version of the sample, its queues, tables and stored events have an older shape. Remove the volumes once in the Aspire dashboard or with `docker volume ls` and `docker volume rm`, or start once with `-- --UseVolumes=false`, which keeps no data.
+
+When you stop the AppHost with Ctrl+C, Aspire stops everything it started.
+
+The payment provider and the warehouse are *sandboxes*: small stand-ins for the real services, built into the shop. The sandbox payment provider shows a payment page like Stripe's and accepts Stripe's test card numbers. The sandbox warehouse has a page where you send packages and change the stock. They let you go through a whole purchase without an account at a real provider.
+
+### Start it with Docker only
+
+The workshop on event-driven architecture, with its exercises in the [workshop kit](./workshop/README.md), runs the sample from Docker images, so you don't need the .NET SDK:
 
 ```shell
-dotnet run --project Sample/ECommerce/ECommerce.AppHost -- --Parameters:messaging-bus=rabbitmq
+docker compose -f docker/docker-compose.yml --profile workshop up
 ```
 
-**Without Aspire.** Start PostgreSQL and Kafka with Docker Compose:
+Compose pulls the applications' images from GitHub Container Registry and starts them with PostgreSQL as the event store and the views' database, Kafka as the bus, and Grafana LGTM. It also starts RabbitMQ and the browser tools:
+
+| Tool | Address |
+| --- | --- |
+| The shop | <http://localhost:8080/shop> |
+| Grafana | <http://localhost:3000> |
+| EventCatalog | <http://localhost:3001> |
+| Kafbat UI, for Kafka | <http://localhost:8090> |
+| RabbitMQ management UI | <http://localhost:15672>, user `guest`, password `guest` |
+| pgweb, for PostgreSQL | <http://localhost:8081> |
+
+Aspire starts the same tools on the same ports.
+
+pgweb opens the database read-only. On its **Query** tab, the **Template** menu loads saved queries: the events of one stream with their metadata, the events of one correlation id, the events of the latest purchase across the modules, the subscriptions' checkpoints and the views of one order. Each query shows the latest stream, correlation id or order, and its comment tells you where to put another id.
+
+Compose also starts four read-only MCP servers, so an AI agent can read the same data: Grafana MCP, Postgres MCP Pro, Kafbat UI's MCP and the RabbitMQ MCP server. The sample ships their config for Claude Code (`.mcp.json`), Codex (`.codex/config.toml`) and OpenCode (`opencode.json`), and instructions for the agent in `AGENTS.md`. The [workshop kit](./workshop/README.md#the-agent-and-its-mcp-servers) explains them.
+
+To use RabbitMQ instead of Kafka, set `MESSAGING_BUS`:
 
 ```shell
-docker compose -f Sample/ECommerce/docker/docker-compose.yml --profile postgres --profile kafka up -d
+MESSAGING_BUS=rabbitmq docker compose -f docker/docker-compose.yml --profile workshop up
+```
+
+Compose also starts the shopper: a program that buys in the shop, as a person does, through the shop's web API and the sandbox pages. About every 10 to 20 seconds a new customer buys something. One in 20 pays with a declined card, one in 20 buys the sold-out shoes and cancels, and one in 20 gets the package rejected, so the dashboards and the alerts have something to show. The shopper decides only its own customers' packages, so your own packages wait for you on the sandbox warehouse page.
+
+To pick a scenario, set `WORKSHOP_SCENARIO` when you start:
+
+```shell
+WORKSHOP_SCENARIO=observability docker compose -f docker/docker-compose.yml --profile workshop up
+```
+
+A scenario switches on its faults and brings its named customers, who shop at fixed moments with fixed ids, so the faults happen the same way on every machine. The scenarios are `tools`, `observability`, `idempotency`, `delivery-guarantees`, `concurrency-and-consistency`, `ordering`, `compensation-and-deadlines`, `tests` and `incident-01` to `incident-06`. An unknown name stops the applications with the list of names. **Developer tools** › **Developer tools: scenario and faults**, at <http://localhost:8080/developer-tools>, shows the running scenario and the switches of the faults that an exercise turns on or off while the workshop runs. In `ordering`, on Kafka and RabbitMQ, it also has the switch "Two consumers per queue".
+
+If a port is taken on your machine, set another one with its variable: `SHOP_PORT`, `GRAFANA_PORT`, `EVENTCATALOG_PORT`, `KAFBAT_UI_PORT`, `RABBITMQ_MANAGEMENT_PORT` and `PGWEB_PORT` for the browser tools, `POSTGRES_PORT`, `KAFKA_PORT`, `RABBITMQ_PORT`, `OTEL_GRPC_PORT` and `OTEL_HTTP_PORT` for the servers, and `GRAFANA_MCP_PORT`, `POSTGRES_MCP_PORT`, `POSTGRES_MCP_BRIDGE_PORT`, `KAFBAT_MCP_BRIDGE_PORT` and `RABBITMQ_MCP_PORT` for the MCP servers. If you change an MCP server's port, change it in your agent's config file too.
+
+The image tag comes from [docker/.env](./docker/.env), where `ECOMMERCE_IMAGE_TAG=latest`. For a workshop, put a commit SHA there, so that everybody runs the same version. Compose pulls an image only if you don't have it yet. To get a newer `latest`, run `docker compose -f docker/docker-compose.yml --profile workshop pull`.
+
+To build the images from your local code instead, with Docker only, run this before `up`:
+
+```shell
+docker compose -f docker/docker-compose.yml --profile workshop build
+```
+
+### Start the workshop setup from your code
+
+With the .NET SDK, Aspire runs the applications from your local code next to the same services:
+
+```shell
+dotnet run --project ECommerce.AppHost --launch-profile workshop
+```
+
+The `workshop` launch profile runs the applications in the `Workshop` environment, as the Docker images do. Add `-- --Parameters:workshop-scenario=<name>` to pick a scenario, for example `dotnet run --project ECommerce.AppHost --launch-profile workshop -- --Parameters:workshop-scenario=observability`. Both ways use the same short deadlines, from each application's `appsettings.Workshop.json`, so a deadline passes within a session: a payment times out after 5 minutes, the provider holds the money for 10 minutes, a customer whose payment failed has 10 minutes to pay again, and the workers look for what is due every 15 seconds. Add `--Parameters:messaging-bus=rabbitmq` to use RabbitMQ. The shopper's log is in the Aspire dashboard, under the `shopper` resource.
+
+To remove the services of the Docker-only way, run `docker compose -f docker/docker-compose.yml --profile workshop down`. Add `-v` to remove their data too.
+
+### Start the applications one by one
+
+Without Aspire, start PostgreSQL and Kafka with Docker Compose:
+
+```shell
+docker compose -f docker/docker-compose.yml --profile postgres --profile kafka up -d
 ```
 
 Then start each application and the gateway, each in its own terminal:
 
 ```shell
-dotnet run --project Sample/ECommerce/Carts/Carts.Api
-dotnet run --project Sample/ECommerce/Orders/Orders.Api
-dotnet run --project Sample/ECommerce/Payments/Payments.Api
-dotnet run --project Sample/ECommerce/Shipments/Shipments.Api
-dotnet run --project Sample/ECommerce/ECommerce.Gateway
+dotnet run --project Carts/Carts.Api
+dotnet run --project Orders/Orders.Api
+dotnet run --project Payments/Payments.Api
+dotnet run --project Shipments/Shipments.Api
+dotnet run --project ECommerce.Gateway
 ```
 
-Carts.Api listens on <http://localhost:5500>, Orders.Api on <http://localhost:5501>, Payments.Api on <http://localhost:5502>, Shipments.Api on <http://localhost:5503> and the gateway on <http://localhost:5504>. To use RabbitMQ instead of Kafka, start it from the repository's root Compose file, `docker compose --profile rabbitmq up -d`, and start each application with `Messaging__Bus=rabbitmq` set in its environment. Without Aspire there is no Grafana and no EventCatalog: [step 10](#10-browse-the-messages-in-eventcatalog) shows how to build the catalog yourself.
+Carts.Api listens on <http://localhost:5500>, Orders.Api on <http://localhost:5501>, Payments.Api on <http://localhost:5502>, Shipments.Api on <http://localhost:5503> and the gateway on <http://localhost:5504>, so the shop is at <http://localhost:5504/shop>. To use RabbitMQ instead of Kafka, start it too with `--profile rabbitmq`, and start each application with `Messaging__Bus=rabbitmq` set in its environment. To get Grafana, add `--profile otel`. This way has no EventCatalog: [step 10](#10-browse-the-catalog-in-eventcatalog) shows how to build it yourself.
 
 ## 2. Log in
 
-Open the shop at <http://localhost:5504/shop>. Type a name and press **Log in**. The shop gives you a new random customer id and keeps it, with your name, in the `customer` cookie for 30 days. The same name in another browser gives a new customer.
+Open <http://localhost:8080/shop>.
+
+![The login page](./assets/howto/1-login.png)
+
+Type any name and click **Log in**. There is no password. The shop gives you a new random customer id and keeps it, with your name, in a cookie. So when you come back in the same browser, you get the same cart and the same orders. The id says nothing about your name: if you log in with the same name in another browser, or after **Log out**, you are a new customer.
 
 ## 3. Add products to the cart
 
-The products page lists the demo products, each with a price. Choose a quantity and add a product. The first product starts your cart; the cart page shows the lines, their prices and the total. "Limited edition trail shoes" is out of stock in the sandbox warehouse from the start: the cart takes it, but the order with it is canceled, as in [step 9](#9-make-a-payment-or-a-shipment-fail).
+The shop opens the **Products** page. The header has links to your **Products**, **Cart** and **Orders**. **Developer tools** opens links to Grafana (step 11), Scalar for each module (steps 7 and 8), EventCatalog (step 10), the sandbox warehouse (step 6), the sandbox payments (step 9) and the page of the workshop's scenario and faults (step 1). The header also shows your name.
 
-The prices are random for each product and stay while Carts.Api runs. If you restart Carts.Api with a cart open, the checkout finds the changed prices, updates the cart and asks you to check out again.
+![The products page](./assets/howto/2-products.png)
+
+Click **Add to cart** on two products. After each click, the shop shows your cart. To add the second product, go back to **Products**.
+
+![The cart with two products](./assets/howto/3-cart.png)
 
 ## 4. Check out
 
-On the cart page, press **Check out**. The shop opens the order status page. For a moment it can say "Your order is being placed": the order is placed in Orders.Api after the cart's event has gone through the broker. Then the page shows the order with **Awaiting payment**, the **Pay now** button and **Cancel order**. The page keeps itself up to date: it asks Orders.Api every second whether the order changed.
+Click **Check out**. The shop opens the **Order status** page of your new order.
 
-## 5. Pay on the sandbox payment page
+![The order waits for the payment](./assets/howto/4-order-awaiting-payment.png)
 
-Press **Pay now**. The shop sends you to the sandbox payment page, at `/sandbox/checkout/<payment id>`, laid out like Stripe Checkout. The card number field suggests two Stripe test cards:
+The order shows **Awaiting payment**. In the moment between the click and this page, the modules have exchanged messages:
 
-- `4242 4242 4242 4242` pays;
-- `4000 0000 0000 0002` is declined, and the page lets you try again.
+1. The shopping carts module recorded that you checked out and told the orders module.
+2. The orders module placed the order.
+3. The orders module asked the payments module for a payment, and asked the shipments module to set aside your products in the warehouse.
+4. The warehouse set the products aside and answered.
 
-Any other number asks you to use a test card. Pay with the first card. The sandbox sends you back to the order status page, which shows **Processing**: the payment is authorized, the products are reserved, and the order waits for the warehouse.
+The payment can't go further without you. Only you can enter your card details.
 
-## 6. Send the package from the sandbox warehouse
+## 5. Pay on the payment provider's page
 
-Open the sandbox warehouse at <http://localhost:5504/sandbox/warehouse>. It lists the stock of each product, the packages that the warehouse was asked to send, and the stock checks and requests of each shipment. Press **Send** next to your package. The warehouse sends the package with the carrier "Sandbox Express" and a tracking number, the shop charges the payment, and the order status page shows **Completed**, with the carrier and the tracking number. **Reject** instead cancels the order and releases the payment, and **Deliver**, after the package was sent, records the delivery.
+Click **Pay now**. The shop sends you to the payment provider's page. This is the sandbox page.
 
-The sandbox payment page at <http://localhost:5504/sandbox/payments> lists each payment with the calls that the sandbox got for it, such as `capture:200`.
+![The sandbox payment page](./assets/howto/5-sandbox-checkout.png)
+
+Click the card number field and pick `4242 4242 4242 4242`, the test card that pays, or type it. Then click the **Pay** button, which shows the amount. You can leave the other fields empty.
+
+To see a declined card, pick `4000 0000 0000 0002` instead. The page says the card was declined, and you can try again, as on Stripe's page.
+
+## 6. Send the package and see the completed order
+
+After the payment, the payment provider sends you back to the **Order status** page. The order shows **Processing**: it waits for the warehouse. Meanwhile:
+
+1. The payment provider told the payments module that you authorized the payment. Authorized means that the provider keeps the amount for the shop, but doesn't charge you yet.
+2. The payments module told the orders module. Because the products were already set aside, the order was confirmed.
+3. The orders module asked the shipments module to send the products, and the shipments module asked the warehouse.
+
+Open **Developer tools** › **Sandbox warehouse** in a new tab. Your package waits there:
+
+![The sandbox warehouse page](./assets/howto/6-sandbox-warehouse.png)
+
+Click **Send**. Go back to the order tab: the page updates by itself.
+
+![The completed order](./assets/howto/6-order-completed.png)
+
+The order shows **Completed**, with the carrier and the tracking number. After the package left, the orders module asked the payments module to charge you. The payment provider confirmed the charge, and the order completed. The shop charges only for what it sent.
+
+The **Orders** page lists all your orders.
+
+![The orders page](./assets/howto/7-orders.png)
 
 ## 7. Call the web API in Scalar
 
-Each application serves [Scalar](https://scalar.com/) at `/scalar/`, with its OpenAPI and AsyncAPI documents:
+The shop pages call the same code as the web API. Each module serves [Scalar](https://scalar.com/) through the gateway: <http://localhost:8080/carts/scalar/>, <http://localhost:8080/orders/scalar/>, <http://localhost:8080/payments/scalar/> and <http://localhost:8080/shipments/scalar/>. Open the orders one.
 
-- the shopping carts' web API: <http://localhost:5500/scalar/>;
-- the orders' web API: <http://localhost:5501/scalar/>;
-- the payments' checkout-session endpoint, which Orders.Api calls: <http://localhost:5502/scalar/>.
+![Scalar with the orders' web API](./assets/howto/8-scalar-web-api.png)
 
-Under Aspire, each application's Scalar link is in the dashboard, because the applications get their ports from Aspire. Each endpoint has a **Test Request** button. Try the orders of your customer: copy your customer id from the shop's address bar, call `GET /customers/{customerId}/orders`, and then `GET /customers/{customerId}/orders/{orderId}` with the id of an order. The answer carries an `ETag`. Send it back in `If-None-Match`: if the order doesn't change within a second, the answer is `304 Not Modified`.
+Each module has its own OpenAPI document: a file that lists the module's endpoints, what they take and what they return. Scalar opens it as "orders: web API"; the document picker at the top switches between the module's documents. To call an endpoint:
 
-The cart's web API is not routed through the gateway, so call it on Carts.Api itself. Adding a product answers with the cart's version in `ETag`. Removing a product and checking out need that version in `If-Match`: an older one answers `412 Precondition Failed`, and none at all `428 Precondition Required`.
+1. Open it and click **Test Request**.
+2. For `customerId`, use your customer id. It is the part after `/customers/` in the address of any shop page.
+3. Click **Send**.
+
+For example, `GET /customers/{customerId}/orders` returns the orders that you placed in the shop.
 
 ## 8. Read the messages in Scalar
 
-Scalar also shows each module's AsyncAPI document, `/asyncapi/{module}.json`: the channels the module owns or reads, the messages on each channel, whether the module sends or receives each of them, and what each message carries. Open the AsyncAPI document in the document picker of each application's Scalar page; Shipments.Api has only its AsyncAPI document, at <http://localhost:5503/scalar/>. The README's [Documenting the messages](./README.md#documenting-the-messages) explains what the documents hold.
+The modules talk through messages, which have no URLs to call. A module publishes its messages on named *channels*, such as `payments-internal`, and other modules receive them from there. An AsyncAPI document describes them: each channel, the messages on it, which module sends or receives them, and what each message means. Each application writes its document from its code, and Scalar shows it. [Documenting the messages](./README.md#documenting-the-messages) explains both. In Scalar for orders, pick "orders: messages" in the document picker.
 
-Scalar only shows the messages. It can't publish one on the bus.
+![Scalar with the orders' messages](./assets/howto/9-scalar-messages.png)
+
+Each module has its own document, at `/carts/asyncapi/shopping_carts.json`, `/orders/asyncapi/orders.json`, `/payments/asyncapi/payments.json` and `/shipments/asyncapi/shipments.json`.
+
+Each module's web API also has `POST /messages`, which sends a message to the module's message bus. Its body has the message's `type`, as the messages document names it, and its `payload`. The optional `correlationId`, `causationId` and `customerId` headers set the ids that the message carries. The module handles it like any other message. The next step uses it.
 
 ## 9. Make a payment or a shipment fail
 
-**Out of stock.** On the sandbox warehouse page, press **Mark out of stock** next to a product, then buy it. The reservation fails, and the order is canceled once the payment has answered. If you paid before the warehouse answered, the shop cancels the payment, so no money stays held. **Restock** puts the product back.
+In a real shop, a payment fails when the customer doesn't pay in time. In the sample, that time is 24 hours, or 5 minutes with the workshop setup. You can make it happen at once, by sending the message that the payments module sends itself when the time runs out.
 
-**A rejected package.** Buy and pay, then press **Reject** next to the package on the warehouse page. The order is canceled, and the payment is released.
+1. Add a product to the cart and check out, but don't pay.
+2. Copy the order's id from the address of the **Order status** page: the part after `/orders/`. It looks like `b7313efd-c0b2-3d42-bdf9-3eb4c7a5c2af-1`. The payment has the same id.
+3. Open Scalar for payments, as in [step 7](#7-call-the-web-api-in-scalar), and open `POST /messages`.
+4. Send this body, with `paymentId` set to `urn:ecommerce:payment:` followed by the order's id, and `timedOutAt` set to a date at least 24 hours later than now. The payment ignores a time-out that comes before its deadline.
 
-**A declined card.** On the sandbox payment page, pay with `4000 0000 0000 0002`. The page shows the decline, and you can pay again with the other card.
+   ```json
+   {
+     "type": "Payments.Messaging.TimeOutPayment",
+     "payload": {
+       "paymentId": "urn:ecommerce:payment:<order id>",
+       "timedOutAt": "<a date 24 hours from now, such as 2030-01-01T00:00:00Z>"
+     }
+   }
+   ```
 
-**A failed charge.** On the sandbox payment page at <http://localhost:5504/sandbox/payments>, switch on **RefuseTheFirstCapture** for your payment before you send the package. The charge fails, the order shows **Payment failed**, and **Retry payment** makes a new payment that you pay with **Pay now**; the charge follows at once. The other faults of the payment page are **Unreachable**, which fails every call to the sandbox for that payment, and **RefuseEverythingAfterAuthorizing**, which fails the charge, the cancel and the expiry of the payment page. The warehouse page has **StockCheckFails**, **Unreachable** and **TooLongTrackingNumbers** for each shipment.
+Reload the **Order status** page. The order now shows **Payment failed** and offers **Retry payment**. The order keeps your products set aside and waits for you to pay again.
 
-**A payment that times out.** A payment that the customer doesn't pay times out after `Payments:Validity`, 24 hours in the running shop, and the workers check every `Workers:Interval`, one minute. To see a time-out without waiting a day, start Payments.Api with a shorter validity, for example `Payments__Validity=00:02:00`, then check out and don't pay. About two minutes later the order shows **Payment failed** and offers **Retry payment**. If you still don't pay, `UnpaidOrdersWorker` cancels the order at its due date (`Orders:PaymentTerms`, 7 days; shorten it the same way on Orders.Api with `Orders__PaymentTerms`).
+You can make a shipment fail on the sandbox warehouse page:
 
-## 10. Browse the messages in EventCatalog
+- **Out of stock.** Add **Limited edition trail shoes** to the cart and check out. The warehouse doesn't have them, so the order shows **Out of stock** and offers only **Cancel order**. To try it with another product, click **Mark out of stock** next to it on the warehouse page.
+- **Rejected.** Pay for an order, then click **Reject** next to its package. The order is canceled: the payments module releases the money it held, and the shipments module puts the products back.
 
-[EventCatalog](https://www.eventcatalog.dev/) builds one website from the OpenAPI and AsyncAPI documents of all modules. Under Aspire, its link is in the dashboard. To build it yourself, write the documents and the catalog's pages, then build the website and serve it:
+Each sandbox can also fail for one payment or one shipment. Below the packages, the warehouse page lists every stock check and fulfillment request that the shop sent, per shipment, with a switch for each fault: **StockCheckFails** fails the shipment's stock check, **Unreachable** fails its fulfillment request, and **TooLongTrackingNumbers** sends the package with a tracking number longer than the shop accepts. A fault acts on the next request: check out, switch on **Unreachable** for the shipment, then pay, and the warehouse never gets the package. **Developer tools** › **Sandbox payments** lists every call that the shop made to the payment provider, per payment, such as `capture:200`, with three faults: **Unreachable** fails all of the payment's calls, **RefuseEverythingAfterAuthorizing** fails the capture, the cancel and the expiry, and **RefuseTheFirstCapture** fails the next capture only. Click the same button again to switch the fault off.
+
+## 10. Browse the catalog in EventCatalog
+
+EventCatalog builds a website from the OpenAPI and AsyncAPI documents. Aspire and the Docker-only way build it and serve it on <http://localhost:3001>. To build and open it yourself, run:
 
 ```shell
-dotnet run --project Sample/ECommerce/ECommerce.EventCatalog
-cd Sample/ECommerce/eventcatalog
+dotnet run --project ECommerce.EventCatalog
+cd eventcatalog
 npm install
 npm run build
 npm run preview
 ```
 
-The first command starts each application in memory, saves its documents to `eventcatalog/specs` and runs `npm run generate`. `npm run preview` serves the catalog on <http://localhost:3001>. Open **E-Commerce** in the domains to see the context map and the purchase flow, then a service, such as **Payments**, to see what it sends and receives, and a message, such as **PaymentAuthorized**, to see who sends it and who reads it.
+The first command starts each application in memory, saves its documents to [eventcatalog/specs](./eventcatalog/specs/) and runs `npm run generate`, which writes the catalog's pages from them. `npm run preview` serves the catalog on <http://localhost:3001>. The first run downloads the catalog's packages, which takes a few minutes.
+
+![The catalog's home page](./assets/howto/10-eventcatalog-home.png)
+
+The catalog shows the E-Commerce domain with four subdomains, one for each module. Each subdomain is a bounded context. **Domains** › **E-Commerce** › **Diagrams** › **Context map** is the context map: the contexts and the two outside systems, with the pattern on each side of every relationship. The E-Commerce page explains the patterns. **Top level diagrams** › **System Context Diagram** draws the same contexts as systems, with the customer who uses them.
+
+![The context map in the catalog](./assets/howto/16-eventcatalog-context-map.png)
+
+The domain's **Diagram** draws the messages between the contexts, from the documents. **Flows** › **Purchase** walks through the purchase step by step, with what the shop undoes when a step fails. Each subdomain also has its dictionary of terms, under **Ubiquitous language**, and a page for its aggregate, such as **Order**, with its state and its state diagram.
+
+![The domain diagram in the catalog](./assets/howto/17-eventcatalog-domain-diagram.png)
+
+Each module is a service in its subdomain. A service page shows what the module receives and sends, and which team owns it.
+
+![The Payments service in the catalog](./assets/howto/11-eventcatalog-service.png)
+
+**Discover** lists all commands, events and queries. For each event, it shows which module produces it and which consumes it.
+
+![The events in the catalog](./assets/howto/12-eventcatalog-events.png)
 
 ## 11. Look at the purchase in Grafana
 
-Under Aspire, Grafana's link is in the dashboard; the shop's header links to it too. Without Aspire, there is no Grafana.
+The applications report what they do as *traces*, *metrics* and *logs*. A trace follows one request through every module, as a tree of *spans*: one span for each step, with the time it took. Metrics count and time what happens. Logs are the applications' log lines. [Seeing what happens](./README.md#seeing-what-happens-traces-metrics-and-logs) explains them.
+
+Aspire and the Docker-only way run Grafana LGTM: Grafana, with Tempo for the traces, Prometheus for the metrics and Loki for the logs. After a purchase, open Grafana at <http://localhost:3000>. It needs no login. If Grafana doesn't run, the shop works the same.
+
+Under Aspire, the applications send the same traces, metrics and logs to the Aspire dashboard too:
+
+- **Traces** lists every trace, with the same spans as Tempo. Filter by resource, such as `orders`, or open a trace from a log line.
+- **Structured logs** lists the log lines of all applications, with their `traceId` and `correlationId`. Filter by resource and level, or search for text, such as `Subscription`.
+- **Metrics** shows each application's metrics. Pick a resource, such as `orders`, then the `eventsourcing.net` meter: it holds the business metrics, such as `ecommerce.order.revenue`, `ecommerce.order.lead.time`, `ecommerce.orders.in.progress` and `ecommerce.orders.awaiting.payment`, and the metrics of the commands, the message handlers, the dead letters and the subscriptions' lag. Marten's own metrics are under the `Marten` meter.
+
+The dashboard keeps what it gets in memory only, and it has no dashboards across applications and no alert rules. Grafana has both, so the rest of this step uses Grafana.
 
 ### Find the purchase's traces
 
-In Grafana, open **Explore**, choose **Tempo** and search with TraceQL by the order's stream:
+A purchase has two traces: one from **Check out** and one from **Pay now**, because each click is a new HTTP request. Open **Explore**, choose the **Tempo** data source and search with TraceQL. `{ span.eventdriven.command.type = "PlaceOrder" }` finds the orders placed, and `{ span.eventdriven.stream.name = "Order-<order id>" }` finds both traces of one order.
 
-```
-{ span.eventdriven.stream.name = "Order-<order id>" }
-```
+Open the trace of the checkout. It goes from the HTTP request through every module:
 
-The order id is the last part of the order status page's address. A purchase has two traces: **Check out** starts one, and **Pay now** starts the other. Open one: it starts with the HTTP request and goes through `handle <message type>` and `process <handler>` spans in each module, down to the `command.handle` spans and Marten's appends.
+- each `handle ...` span handles one message. Its `messaging.message.id` says which message it was, `messaging.message.correlation_id` which request it came from, and `messaging.message.causation_id` which message caused it;
+- inside it, a `command.handle` span shows the command (`eventdriven.command.type`), the stream, the stream's versions before and after, and the events it appended;
+- the `eventStore.readStream` and `eventStore.appendToStream` spans show each read and append.
 
-### Look at the dashboards
+To see the log lines of a span, open its **Logs**, or choose the **Loki** data source in **Explore**. Each application logs under its own service name: `carts`, `orders`, `payments`, `shipments` and `gateway`. Each log line has the `traceId` of its span and the `correlationId` of its request.
 
-Open **Dashboards**. **Purchases** counts orders, payments and shipments, shows what went wrong under **Watch out**, and the business numbers under **Business**. **Commands and event store** shows the command handlers and how far each subscription lags behind. **Purchase flow** shows the messages published, handled and failed in each channel. A panel needs two readings of a counter to show growth, so after your first purchase, some panels fill in only with the second one.
+### Read the dashboards
+
+Open **Dashboards**. Three dashboards come with the sample, and each chart links to its traces in Tempo.
+
+**Purchases** counts what customers do and what goes wrong, from the events that the modules append: the orders placed, completed, canceled and closed unpaid, and the payments and shipments. Under **Watch out**, it shows the failed commands, append conflicts, timeouts, dead letters and failed message handlers. **Dead letters** and **Failed message handlers** show "No data" until a message fails.
+
+![The Purchases dashboard](./assets/howto/13-grafana-purchases.png)
+
+Scroll down to **Business**. It shows the numbers a shop owner asks about: how many checkouts became orders, how many orders got paid, how many payments failed, how many reservations found a product out of stock, the revenue and the average order value, how many orders are still running or wait for the customer to pay again, and how long an order takes to be paid, sent and completed.
+
+![The Business row of the Purchases dashboard](./assets/howto/18-grafana-business.png)
+
+**Commands and event store** shows how the command handlers and the event store work: the commands by type and status, their latency, the reads and appends of the event store, and how far each subscription is behind the appends. It has the same shape as Emmett's dashboard.
+
+![The Commands and event store dashboard](./assets/howto/14-grafana-commands-and-event-store.png)
+
+**Purchase flow** shows the messages published, handled and failed in each channel, and the dead letters.
+
+![The Purchase flow dashboard](./assets/howto/15-grafana-purchase-flow.png)
 
 ### See the alert rules
 
-Open **Alerting**, then **Alert rules**. The eight rules of the sample are in the **E-Commerce** folder. They have no contact point, so they show only here. Fail a charge, as in [step 9](#9-make-a-payment-or-a-shipment-fail), and **Capture failed** fires.
+Open **Alerting** › **Alert rules** and choose **List**. The folder **E-Commerce** holds the sample's eight rules. Each says what it watches, such as **Capture failed**: a package left the warehouse, but the provider refused to charge. A rule shows **Normal** while what it watches doesn't happen. **Capture failed**, **Money lost** and **Dead letters** fire at once, because each of them means one customer or one message needs a person. The other rules show **Pending** first and fire only when what they watch stays bad: a rate for 2 or 5 minutes, or, for **Views falling behind**, a subscription's lag for 1 minute. A single slow moment doesn't do that. The [alerts table](./README.md#seeing-what-happens-traces-metrics-and-logs) in the README lists when each one fires.
+
+![The alert rules](./assets/howto/19-grafana-alert-rules.png)
+
+To see one fire, time out five payments as in [step 9](#9-make-a-payment-or-a-shipment-fail), within 15 minutes. **Payments failing** counts the payments that timed out, failed to capture or expired. It needs at least five payments in the last 15 minutes, with more than 20% of them failed. Then it shows **Pending**, and after 5 more minutes **Firing**.
 
 ## 12. Run the tests
 
-The tests need only Docker: they use the running Compose services, or start PostgreSQL, Kafka and RabbitMQ with Testcontainers. Run one project or the sample's whole solution:
-
 ```shell
-dotnet test --project Sample/ECommerce/Orders/Orders.Api.Tests/Orders.Api.Tests.csproj
-dotnet test --project Sample/ECommerce/ECommerce.Tests/ECommerce.Tests.csproj
-dotnet test --solution Sample/ECommerce/PracticalEventSourcing.slnx
+dotnet test --solution ECommerce.slnx
 ```
 
-The browser tests run Chromium through Playwright. Install it once after building:
+The tests of the web API and the business logic run each application in the test process. The tests of the Kafka, RabbitMQ and PostgreSQL implementations, and the tests that run a purchase on real servers, use the repository's Docker Compose services when they run, and start their own servers with Testcontainers when they don't. The same goes for Grafana LGTM: when the Docker Compose one runs, the tests send their traces, logs and metrics to it, so you can look at a test run there. To run one project, use `dotnet test --project`, such as `dotnet test --project Orders/Orders.Api.Tests`.
+
+The browser tests in ECommerce.Tests start the applications and go through the purchase above in Chromium. Install it once, after the first build:
 
 ```shell
-pwsh Sample/ECommerce/ECommerce.Tests/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
+pwsh ECommerce.Tests/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
 ```
 
-The catalog's tests build its preview and check it in Chromium:
+One of them shops on Kafka and PostgreSQL, where the views catch up after the writes. It checks that the pages never show an error while they wait, that the order page updates in place until the order is completed, and that the purchase reaches Grafana as one trace, as metrics and as logs.
 
 ```shell
-cd Sample/ECommerce/eventcatalog
+dotnet test --project ECommerce.WorkshopKit.Tests
+```
+
+These tests check the workshop kit: the Compose file, the agent configs, the links in the docs and, in the tests marked `SkipCI`, [the Docker-only](#start-it-with-docker-only) way in. Those build the images, start the workshop on Kafka and on RabbitMQ, buys through the shop, and check that the shop, the browser tools and the MCP servers answer. They use their own Compose projects, so the services you run stay as they are. They take several minutes.
+
+```shell
+cd eventcatalog
 npx playwright install chromium
 npm test
 ```
+
+This builds the catalog and checks it in Chromium: each service lists what it sends and receives and shows its team, the listings have every command, event and query, and the browser reports no errors.
+
+The screenshots in this guide come from the same tests. To take them again, run:
+
+```shell
+SCREENSHOTS_DIR=$PWD/assets/howto dotnet test --project ECommerce.Tests -- --filter-class '*ShopInBrowserTests' --filter-class '*ShopTelemetryInBrowserTests'
+(cd eventcatalog && SCREENSHOTS_DIR=$PWD/../assets/howto npm test)
+```
+
+## 13. Check what the agents answer in an exercise
+
+For trainers: before a workshop, or after changing an exercise, check what Claude Code and Codex answer to its "Ask the agent" questions against a running workshop. In Claude Code or OpenCode, opened in this folder, run:
+
+```text
+/check-exercise e02_integration
+```
+
+The command starts the exercise's scenario in its own Compose project, `workshop-check`, on fresh volumes, so your own data stays as it is. It asks both agents the README's questions word for word, each with only the agent config this folder ships, lists every MCP call behind each answer next to the facts that the exercise's `SOLUTION.md` lists under "Check its answer against these facts", and checks each claim against the running workshop and those facts. For a new or changed exercise, it also lets Claude Code play an attendee who does the tasks without a browser and reports where the README gave the answer away, left it guessing or linked the wrong line. A wrong answer becomes one more fact in that list, with the call that shows it; a question the agents can't answer becomes a fix in the README or in `AGENTS.md`.
+
+The command never starts on its own: the model can't call it, only you can. In a session started in this folder, Claude Code, Codex and OpenCode can't read the exercises' `SOLUTION.md` files or `ECommerce.Workshop/Scenarios.cs`: `.claude/settings.json`, `.codex/config.toml` and `opencode.json` deny it, so an attendee's agent can't spoil the exercises. To change them, start the agent at the repository root. Its scripts are in [.agents/check-exercise](./.agents/check-exercise/), and you can run them directly, such as `node .agents/check-exercise/ask.ts e02_integration --customer <customer id>`. Codex has no project commands, so the scripts ask it from the command line. Run their tests with `node --test .agents/check-exercise/*.spec.ts`.

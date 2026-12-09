@@ -25,13 +25,13 @@ Background reading: [Internal and external events, or how to design event-driven
 Start the workshop with the scenario `integration`. It has no faults and no named customers. The shopper buys in the background; every twentieth purchase pays with a declined card, one buys a sold-out product, and one has its package rejected by the warehouse.
 
 ```shell
-WORKSHOP_SCENARIO=integration docker compose --profile workshop up
+WORKSHOP_SCENARIO=integration docker compose -f docker/docker-compose.yml --profile workshop up
 ```
 
-Or, with a JDK, run the shop and the shopper from your local code, next to the same services:
+Or, with the .NET SDK, run the shop and the shopper from your local code with Aspire, next to the same services:
 
 ```shell
-./gradlew workshop -Pscenario=integration
+dotnet run --project ECommerce.AppHost --launch-profile workshop -- --Parameters:workshop-scenario=integration
 ```
 
 The shop uses one broker at a time: Kafka by default. Task 3 asks you to run it on RabbitMQ too.
@@ -44,15 +44,15 @@ This task shows which events a module keeps and which it publishes.
 
 Buy something, pay with `4242 4242 4242 4242`, and send the package on the [sandbox warehouse page](http://localhost:8080/sandbox/warehouse). Copy your order id with **Show ids** on the order page.
 
-1. In [pgweb](http://localhost:8081), run the [saved query](../README.md#stored-events-views-and-checkpoints-pgweb) "Events of one purchase" with your `<customer id>-1`. List the events of your payment stream, `Payment-<customer id>-1`.
+1. In [pgweb](http://localhost:8081), run the [saved query](../README.md#stored-events-views-and-checkpoints-pgweb) "Events of one purchase" with your `<customer id>-1`. List the events of your payment stream, `urn:ecommerce:payment:<customer id>-1`.
 2. In [Kafbat UI](http://localhost:8090), open [`payments-responses`](http://localhost:8090/ui/clusters/e-commerce/all-topics/payments-responses/messages) and search for your `<customer id>-1`. Which of your payment's events are there, and which aren't?
-3. Compare the stored `PaymentAuthorized` with the one on `payments-responses`: the class in `message_type` and in the `__TypeId__` header, and the fields. Which field is only in the published one? Which field is only in the stored one?
+3. Compare the stored `PaymentAuthorized` with the one on `payments-responses`: the name in the stored event's `type` and in the published one's `__TypeId__` header, and the fields. Which field is only in the published one? Which field is only in the stored one?
 4. Do the same for your cart: the stored `ShoppingCartCheckedOut` and the one on [`shopping_carts-external`](http://localhost:8090/ui/clusters/e-commerce/all-topics/shopping_carts-external/messages).
 
 <details>
 <summary>Hint</summary>
 
-The class names tell the two apart: one is in a package named `external`. For the cart, look at which fields the orders module needs to place an order.
+The type names tell the two apart, and in the code the published events are in files named `...ExternalEvent.cs`. For the cart, look at which fields the orders module needs to place an order.
 
 </details>
 
@@ -60,7 +60,7 @@ The class names tell the two apart: one is in a package named `external`. For th
 
 This task shows who turns the stored events into published ones, and from what.
 
-1. In [Tempo][tempo], find the spans that published your payment's answers: `{ name =~ "forward .*" && span.customerId = "<customer id>" }`. Which class forwards them? Open one trace: which span is its parent? Then search `{ name =~ "project .*Summaries" && span.customerId = "<customer id>" }`: under which stored events do the payment's and the cart's summaries run, and where are they compared with the forward spans? The saved query "Subscription checkpoints" in pgweb lists the [store subscriptions](../README.md#store-subscription-and-checkpoint): which one would run both a summary and its forwarder?
+1. In [Tempo][tempo], find the spans that published your payment's answers: `{ name =~ "process .*Forwarder" && span.customerId = "<customer id>" }`. Which class forwards them? Open one trace: which span is its parent? The saved query "Subscription checkpoints" in pgweb lists the [store subscriptions](../README.md#store-subscription-and-checkpoint): which one runs the forwarder? Then look for a span that updates the payment's summary, the view the forwarder reads. Is there one? When is the summary updated?
 2. The published `PaymentAuthorized` carries a field that the stored one doesn't have. Find a table in pgweb's **Tables** list that holds it for your payment.
 3. Find a failed payment: the shopper pays with a declined card every twentieth purchase, and such a payment times out after 5 minutes. The first one comes about five minutes after the shopper's first declined card; you can instead leave one of your own orders unpaid, and its payment times out the same way. Search Tempo for `{ name = "handle PaymentTimedOut" }`, and take the customer id from `span.customerId`. Read that payment's stream in pgweb with the saved query "Events of one stream, with their metadata", and its answer on `payments-responses` in Kafbat UI, searched for `<customer id>-1`. Which stored event became the `PaymentFailed`? Which other stored events would become the same `PaymentFailed`?
 4. On the [sandbox warehouse page](http://localhost:8080/sandbox/warehouse), mark one product out of stock, buy it, look at your order, and restock the product. Then buy another product, pay, and **Reject** the package on the warehouse page. Compare the two `ShipmentFailed` on [`shipments-responses`](http://localhost:8090/ui/clusters/e-commerce/all-topics/shipments-responses/messages) with the stored events of the two shipments. Compare what the two `ShipmentFailed` and the `PaymentFailed` from step 3 carry. Why might they differ?
@@ -68,7 +68,7 @@ This task shows who turns the stored events into published ones, and from what.
 <details>
 <summary>Hint</summary>
 
-A forward span's parent is the `handle` span of one stored event; a stored event gets one `handle` span for each store subscription that reads it. A summary is updated from the events that hold what it keeps, which aren't always the ones forwarded. The spans don't name the subscription; its name does. For the failures, compare what the orders module does with each: look at the order page after each one.
+A forwarder's span's parent is the `handle` span of one stored event, from the store subscription that reads it. The summaries are views, and the [views](../README.md#store-subscription-and-checkpoint) are updated in the same transaction as the append, so they have no span of their own: look at the `eventStore.appendToStream` span instead. For the failures, compare what the orders module does with each: look at the order page after each one.
 
 </details>
 
@@ -77,16 +77,16 @@ A forward span's parent is the `handle` span of one stored event; a stored event
 This task shows the topology: where each message goes, and how an answer gets back to the module that asked.
 
 1. On Kafka, in Kafbat UI, open **Topics** and **Consumers**. For [`payments-responses`](http://localhost:8090/ui/clusters/e-commerce/all-topics/payments-responses/messages), what is the **Key** of your payment's answers? Where does it come from?
-2. Find the topic [`orders-payments-responses`](http://localhost:8090/ui/clusters/e-commerce/all-topics/orders-payments-responses/messages). What's in it, compared with `payments-responses`? Which consumer groups read each of the two topics? Kafka keeps no binding: the queue's page in EventCatalog shows it, such as [`orders-payments-responses`](http://localhost:3001/docs/channels/orders-payments-responses/1.0.0).
-3. Do the same for [`payments-requests`](http://localhost:8090/ui/clusters/e-commerce/all-topics/payments-requests/messages), where your order's `AuthorizePayment` is. Is there a second topic for its queue? Why not?
+2. Open **Consumers** and find the consumer group `orders-payments-responses`. Which topic does it read? Is there a topic of that name? Kafka keeps no binding and no pattern: the queue's page in EventCatalog shows them, such as [`orders-payments-responses`](http://localhost:3001/docs/channels/orders-payments-responses/1.0.0). What does the consumer group do with a record whose key doesn't match the pattern?
+3. Do the same for [`payments-requests`](http://localhost:8090/ui/clusters/e-commerce/all-topics/payments-requests/messages), where your order's `AuthorizePayment` is. Which consumer group reads it, and with which pattern? Why does it need none?
 4. Open [`payments-internal`](http://localhost:8090/ui/clusters/e-commerce/all-topics/payments-internal/messages). Which messages are on it, and who sends them?
-5. Restart the workshop on RabbitMQ (`MESSAGING_BUS=rabbitmq WORKSHOP_SCENARIO=integration docker compose --profile workshop up`, or `./gradlew workshop -Pscenario=integration -Pbus=rabbitmq`) and buy again. In the [RabbitMQ management UI](http://localhost:15672) › **Exchanges**, open `payments-responses` and `payments-requests`. Which type is each exchange? Which queues are bound to each, and with which routing key? What are the exchanges whose names end in `-dlx` for?
+5. Restart the workshop on RabbitMQ (`MESSAGING_BUS=rabbitmq WORKSHOP_SCENARIO=integration docker compose -f docker/docker-compose.yml --profile workshop up`, or `dotnet run --project ECommerce.AppHost --launch-profile workshop -- --Parameters:workshop-scenario=integration --Parameters:messaging-bus=rabbitmq`) and buy again. In the [RabbitMQ management UI](http://localhost:15672) › **Exchanges**, open `payments-responses` and `payments-requests`. Which type is each exchange? Which queues are bound to each, and with which routing key? What are the exchanges whose names end in `-dlx` for?
 6. If a refunds module asked payments for money tomorrow, what would payments have to change to send its answers to refunds?
 
 <details>
 <summary>Hint</summary>
 
-Look at the payment's `referenceId` and at the routing key next to each other. In Kafbat UI, a consumer group's page shows the topics it reads.
+Look at the payment's `referenceId` and at the record's key next to each other. In Kafbat UI, a consumer group's page shows the topics it reads.
 
 </details>
 

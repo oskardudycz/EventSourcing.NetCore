@@ -9,6 +9,14 @@ public sealed class WarehouseKeeper(ShopInBrowser shop)
     public Task SendsThePackageOf(Customer customer) =>
         shop.InAnotherTab(tab => Press(tab, customer, "Send"));
 
+    public Task SendsThePackageOf(Customer customer, string screenshotBefore) =>
+        shop.InAnotherTab(async tab =>
+        {
+            await (await PackageOf(tab, customer)).WaitForAsync();
+            await ShopInBrowser.ScreenshotOf(tab, screenshotBefore);
+            await Press(tab, customer, "Send");
+        });
+
     public Task RejectsThePackageOf(Customer customer) =>
         shop.InAnotherTab(tab => Press(tab, customer, "Reject"));
 

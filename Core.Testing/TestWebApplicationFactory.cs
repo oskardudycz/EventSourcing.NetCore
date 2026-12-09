@@ -1,5 +1,6 @@
 using Core.Events;
 using Core.Messaging;
+using Marten;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -23,7 +24,12 @@ public class TestWebApplicationFactory<TProject>(string bus = "in-memory"): WebA
             services
                 .AddSingleton<IEventBus>(sp =>
                     new EventCatcher(eventListener, (IEventBus)sp.GetRequiredService<IMessageBus>()))
-                .AddSingleton(eventListener);
+                .AddSingleton(eventListener)
+                .ConfigureMarten(options =>
+                {
+                    options.Events.DatabaseSchemaName = schemaName;
+                    options.DatabaseSchemaName = schemaName;
+                });
         });
 
         Environment.SetEnvironmentVariable("Messaging__Bus", bus);

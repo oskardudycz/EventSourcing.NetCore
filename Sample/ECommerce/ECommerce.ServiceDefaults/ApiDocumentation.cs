@@ -4,11 +4,14 @@ using System.Reflection.Metadata.Ecma335;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Bielu.AspNetCore.AsyncApi.Attributes;
 using Bielu.AspNetCore.AsyncApi.Extensions;
 using Bielu.AspNetCore.AsyncApi.Services;
 using Core.Messaging;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
@@ -17,6 +20,8 @@ using Scalar.AspNetCore;
 namespace ECommerce.ServiceDefaults;
 
 public record ResponseHeader(int StatusCode, string Name, string Description);
+
+public record PublishedMessage(string Type, JsonElement Payload);
 
 public static class ApiDocumentation
 {
@@ -45,6 +50,8 @@ public static class ApiDocumentation
                     document.Info.Title = "E-Commerce";
                     document.Info.Version = "1.0.0";
                     document.Tags = new HashSet<OpenApiTag> { new() { Name = tag, Description = tagDescription } };
+                    if (document.Paths.GetValueOrDefault("/messages") is OpenApiPathItem messages)
+                        messages.Servers = [new OpenApiServer { Url = "..", Description = "The app that serves this document" }];
                     return Task.CompletedTask;
                 });
                 options.AddSchemaTransformer((schema, context, _) =>
@@ -115,6 +122,69 @@ public static class ApiDocumentation
             if (asyncApiDocument != null)
                 options.AddAsyncApiDocument(asyncApiDocument, $"{asyncApiDocument}: messages", $"asyncapi/{asyncApiDocument}.json");
         });
+
+    public static RouteHandlerBuilder MapMessagePublishing(this IEndpointRouteBuilder app, string documentName) =>
+        app.MapPost("/messages", async (
+                PublishedMessage message,
+                [FromHeader(Name = MessageContext.CorrelationId)] string? correlationId,
+                [FromHeader(Name = MessageContext.CausationId)] string? causationId,
+                [FromHeader(Name = MessageContext.CustomerId)] string? customerId,
+                MessageTypeMapper typeMapper,
+                IMessageBus bus,
+                CancellationToken ct) =>
+            {
+                if (typeMapper.ToType(message.Type) is not { } type)
+                    return Results.Problem($"The bus doesn't know the message type '{message.Type}'",
+                        statusCode: StatusCodes.Status400BadRequest);
+
+                object payload;
+                try
+                {
+                    payload = message.Payload.Deserialize(type, PublishingJsonOptions)!;
+                }
+                catch (JsonException exception)
+                {
+                    return Results.Problem(exception.Message, statusCode: StatusCodes.Status400BadRequest);
+                }
+
+                using (IdsFrom(correlationId, causationId, customerId))
+                    await bus.Publish([payload], ct);
+
+                return Results.Ok();
+            })
+            .WithGroupName(documentName)
+            .WithSummary("Publish a message on the bus")
+            .WithDescription(
+                "Publishes a message as if a module sent it. The type is the message type name from the messages document; the payload is the message as JSON. The optional headers set the ids that the message and the messages it causes carry.")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+    private static readonly JsonSerializerOptions PublishingJsonOptions =
+        new(MessageSerializer.JsonOptions)
+        {
+            RespectNullableAnnotations = true,
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver
+            {
+                Modifiers =
+                {
+                    typeInfo =>
+                    {
+                        foreach (var property in typeInfo.Properties)
+                            property.IsRequired = !property.IsSetNullable;
+                    }
+                }
+            }
+        };
+
+    private static IDisposable? IdsFrom(string? correlationId, string? causationId, string? customerId)
+    {
+        if (string.IsNullOrWhiteSpace(correlationId))
+            return string.IsNullOrWhiteSpace(customerId) ? null : MessageContext.ForCustomer(customerId);
+
+        return MessageContext.Publishing(
+            correlationId,
+            string.IsNullOrWhiteSpace(causationId) ? correlationId : causationId,
+            string.IsNullOrWhiteSpace(customerId) ? null : customerId);
+    }
 
     private static string WithECommerceConventions(
         string json,

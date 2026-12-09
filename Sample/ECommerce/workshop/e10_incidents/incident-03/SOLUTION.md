@@ -12,9 +12,9 @@ The store subscription `order-statuses` tried three times, then set the event as
 
 ## How you can see it
 
-- **The shop and Swagger UI:** Olga's order status has no package and no tracking number. Her later events, such as `OrderCompleted`, do reach it.
-- **pgweb:** Olga's order stream has `OrderPackageSent` with the long tracking number. `subscription_dead_letters` has that event for `order-statuses`, with its position and the reason, `org.postgresql.util.PSQLException: ERROR: value too long for type character varying(255)`. The `order-statuses` checkpoint in `processor_checkpoints` is past it.
-- **Loki:** "Subscription 'order-statuses' failed; it continues from its checkpoint in … ms" twice, with the same PostgreSQL error, then "Subscription 'order-statuses' dead-lettered the event at Checkpoint[…] after 3 attempts; it goes on with the next one".
+- **The shop and Scalar:** Olga's order status has no package and no tracking number. Her later events, such as `OrderCompleted`, do reach it.
+- **pgweb:** Olga's order stream has `OrderPackageSent` with the long tracking number. `orders_management_write.mt_doc_deadletterevent` has that event for `order-statuses`, with its sequence and the exception in `data`: the type `MartenCommandException` and the message "Failure to apply event #<sequence> …". The `order-statuses:All` checkpoint in `orders_management_write.mt_event_progression` is past it.
+- **Loki:** "Subscription 'order-statuses' failed; it continues from its checkpoint in … ms" twice, with the same PostgreSQL error, then "Subscription 'order-statuses' dead-lettered the event at <sequence> after 3 attempts; it goes on with the next one", all under `{service_name="orders"}`.
 - **Tempo:** in the trace of Olga's package, three `handle OrderPackageSent` spans with that error, the attempts of `order-statuses`. A fourth, without an error, is another subscription handling the same event.
 - **Grafana:** the alert **Dead letters** fires. **Views falling behind** doesn't: the subscription went on, so its lag stays short.
 
@@ -28,7 +28,7 @@ Why the subscription set the event aside instead of retrying it: the database re
 
 With only the `grafana` server, the agent can read traces, metrics, logs and alerts. That shows the three failed attempts on Olga's `OrderPackageSent`, the PostgreSQL error, the dead-letter line and the **Dead letters** alert. It doesn't show the dead letter's row, Olga's events or her order status: they are in the database, and the `grafana` server can't read it.
 
-With all four servers, the agent can also read `subscription_dead_letters`, Olga's order stream and her row in `order_status` with the `postgres` server.
+With all four servers, the agent can also read `orders_management_write.mt_doc_deadletterevent`, Olga's order stream and her row in `orders_management_read.mt_doc_orderstatusdocument` with the `postgres` server.
 
 Check its answers against these facts:
 

@@ -129,6 +129,14 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
         await apps.Grafana.ExpectMetricInPrometheus("sum(eventdriven_processor_handle_milliseconds_count)", ct);
         await apps.Grafana.ExpectMetricInPrometheus("sum(eventdriven_subscription_lag_milliseconds_count)", ct);
         await apps.Grafana.ExpectMetricInPrometheus("max(eventdriven_subscription_lag_max_milliseconds)", ct);
+        await apps.Grafana.ScreenshotOf(shop.Page, "purchases", ShopInBrowser.ScreenshotPath("13-grafana-purchases"));
+        await apps.Grafana.ScreenshotOf(shop.Page, "eventdriven-internals",
+            ShopInBrowser.ScreenshotPath("14-grafana-commands-and-event-store"));
+        await apps.Grafana.ScreenshotOf(shop.Page, "purchase-flow", ShopInBrowser.ScreenshotPath("15-grafana-purchase-flow"));
+        await apps.Grafana.ScreenshotOfRow(shop.Page, "purchases", "Business", "Order lead time",
+            ShopInBrowser.ScreenshotPath("18-grafana-business"));
+        await apps.Grafana.ScreenshotOfAlertRules(shop.Page, "E-Commerce", "Capture failed",
+            ShopInBrowser.ScreenshotPath("19-grafana-alert-rules"));
     }
 
     public ValueTask DisposeAsync() => shop.DisposeAsync();

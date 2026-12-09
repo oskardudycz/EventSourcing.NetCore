@@ -10,6 +10,11 @@
       "action": "read",
       "resource": "*ECommerce.Workshop/Scenarios.cs",
       "effect": "deny"
+    },
+    {
+      "action": "aspire_execute_resource_command",
+      "resource": "*",
+      "effect": "deny"
     }
   ],
   "mcp": {
@@ -33,6 +38,14 @@
         "type": "remote",
         "url": "http://localhost:8095/mcp",
         "oauth": false
+      },
+      "aspire": {
+        "type": "local",
+        "command": [
+          "aspire",
+          "agent",
+          "mcp"
+        ]
       }
     }
   }

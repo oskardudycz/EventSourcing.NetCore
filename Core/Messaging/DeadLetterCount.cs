@@ -10,8 +10,10 @@ public static class DeadLetterCount
             description: "Counts the messages a consumer moved to its dead-letter destination");
 
     public static void Add(MessageSerializer serializer, string? typeName, string queue) =>
+        Add(typeName != null && serializer.IsKnown(typeName) ? typeName : UnreadableMessageException.UnknownType, queue);
+
+    public static void Add(string typeName, string destination) =>
         Counter.Add(1,
-            new KeyValuePair<string, object?>("message.type",
-                typeName != null && serializer.IsKnown(typeName) ? typeName : UnreadableMessageException.UnknownType),
-            new KeyValuePair<string, object?>("messaging.destination.name", queue));
+            new KeyValuePair<string, object?>("message.type", typeName),
+            new KeyValuePair<string, object?>("messaging.destination.name", destination));
 }

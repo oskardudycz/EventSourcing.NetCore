@@ -306,6 +306,7 @@ services:
                 project_name: Carts.Api
         environment:
             <<: *ecommerce-app
+            OTEL_SERVICE_NAME: carts
             ConnectionStrings__carts: *ecommerce-database
         depends_on: *ecommerce-app-dependencies
         networks: *ecommerce-app-networks
@@ -320,6 +321,7 @@ services:
                 project_name: Orders.Api
         environment:
             <<: *ecommerce-app
+            OTEL_SERVICE_NAME: orders
             ConnectionStrings__orders: *ecommerce-database
             Payments__BaseAddress: http://payments:8080
         depends_on: *ecommerce-app-dependencies
@@ -335,6 +337,7 @@ services:
                 project_name: Payments.Api
         environment:
             <<: *ecommerce-app
+            OTEL_SERVICE_NAME: payments
             ConnectionStrings__payments: *ecommerce-database
         depends_on: *ecommerce-app-dependencies
         networks: *ecommerce-app-networks
@@ -349,6 +352,7 @@ services:
                 project_name: Shipments.Api
         environment:
             <<: *ecommerce-app
+            OTEL_SERVICE_NAME: shipments
             ConnectionStrings__shipments: *ecommerce-database
         depends_on: *ecommerce-app-dependencies
         networks: *ecommerce-app-networks
@@ -362,6 +366,7 @@ services:
             args:
                 project_name: ECommerce.Gateway
         environment:
+            OTEL_SERVICE_NAME: gateway
             Grafana__OtlpEndpoint: http://otel-lgtm:4318
             ReverseProxy__Clusters__carts__Destinations__carts__Address: http://carts:8080
             ReverseProxy__Clusters__orders__Destinations__orders__Address: http://orders:8080
@@ -374,6 +379,24 @@ services:
             - orders
             - payments
             - shipments
+        networks:
+            - default
+
+    shopper:
+        profiles: [ workshop ]
+        image: ghcr.io/oskardudycz/eventsourcing.netcore/e-commerce-shopper:${ECOMMERCE_IMAGE_TAG:-latest}
+        build:
+            context: ../../..
+            dockerfile: Sample/ECommerce/Dockerfile
+            args:
+                project_name: ECommerce.Shopper
+        environment:
+            OTEL_SERVICE_NAME: shopper
+            Shop__Url: http://gateway:8080
+            Workshop__Scenario: ${WORKSHOP_SCENARIO:-}
+        restart: unless-stopped
+        depends_on:
+            - gateway
         networks:
             - default
 

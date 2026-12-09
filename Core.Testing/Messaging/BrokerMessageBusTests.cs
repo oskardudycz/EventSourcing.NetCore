@@ -53,6 +53,28 @@ public abstract class BrokerMessageBusTests: MessageBusTests
     }
 
     [Fact]
+    public async Task TheSpanOfAHandledMessageNamesTheQueueItWasReadFrom()
+    {
+        var ownOrders = $"own-orders-{Id}";
+        var handlerSpanIds = new ConcurrentQueue<ActivitySpanId?>();
+        var bus = await NewBus(
+            [OrdersRoutes()],
+            [new MessageChannel(Orders)],
+            [new Listener(ownOrders, Orders)],
+            services => services.AddMessageHandler<OrderPlaced>((_, _) =>
+            {
+                handlerSpanIds.Enqueue(Activity.Current?.SpanId);
+                return Task.CompletedTask;
+            })
+        ).ConfigureAwait(false);
+
+        await Publish(bus, new OrderPlaced("order-1")).ConfigureAwait(false);
+
+        FinishedSpans.All.Where(span => handlerSpanIds.Contains(span.SpanId)).ShouldHaveSingleItem()
+            .GetTagItem("messaging.destination.name").ShouldBe(ownOrders);
+    }
+
+    [Fact]
     public async Task ResponseReachesOnlyTheQueueWhosePatternMatches()
     {
         var responses = $"responses-{Id}";

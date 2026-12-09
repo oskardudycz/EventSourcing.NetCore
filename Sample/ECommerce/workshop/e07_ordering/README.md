@@ -25,13 +25,13 @@ Background reading: the [Events Ordering guide](https://event-driven.io/en/guide
 Start the workshop with the scenario `ordering` on RabbitMQ. The last step of task 7 compares it with Kafka, so you'll restart it there at the end.
 
 ```shell
-MESSAGING_BUS=rabbitmq WORKSHOP_SCENARIO=ordering docker compose --profile workshop up
+MESSAGING_BUS=rabbitmq WORKSHOP_SCENARIO=ordering docker compose -f docker/docker-compose.yml --profile workshop up
 ```
 
-Or, with a JDK, run the shop and the shopper from your local code, next to the same services:
+Or, with the .NET SDK, run the shop and the shopper from your local code with Aspire, next to the same services:
 
 ```shell
-./gradlew workshop -Pscenario=ordering -Pbus=rabbitmq
+dotnet run --project ECommerce.AppHost --launch-profile workshop -- --Parameters:workshop-scenario=ordering --Parameters:messaging-bus=rabbitmq
 ```
 
 | Customer | Id | Shops |
@@ -66,13 +66,13 @@ This task is about a person and the outside world racing for one order.
 
 1. Read Hugo's order stream, with the [saved query](../README.md#stored-events-views-and-checkpoints-pgweb) "Events of one stream, with their metadata" in [pgweb](http://localhost:8081) and `'Order-b771d6a4-b683-4363-ab75-ae7b91f6ee07-1'`. What does `OrderCanceled` say about the payment and the stock, and what follows it?
 2. In Tempo, with [`{ span.eventdriven.stream.name = "Order-b771d6a4-b683-4363-ab75-ae7b91f6ee07-1" }`][hugo], what happened after the authorization reached the canceled order?
-3. Read Hugo's payment stream, `'Payment-b771d6a4-b683-4363-ab75-ae7b91f6ee07-1'`, and his payment on the sandbox payment page (<http://localhost:8080/sandbox/payments>). Which calls did the provider get?
+3. Read Hugo's payment stream, `'urn:ecommerce:payment:b771d6a4-b683-4363-ab75-ae7b91f6ee07-1'`, and his payment on the sandbox payment page (<http://localhost:8080/sandbox/payments>). Which calls did the provider get?
 4. Is money still held for Hugo? Did **Money lost** fire?
 
 <details>
 <summary>Hint</summary>
 
-Read `paymentStatus` and `shipmentStatus` in `OrderCanceled`'s `message_data`, then look for the order's events after it, and for the command span that appended each.
+Read `PaymentStatus` and `ShipmentStatus` in `OrderCanceled`'s `data`, then look for the order's events after it, and for the command span that appended each.
 
 </details>
 
@@ -87,7 +87,7 @@ This task is about an answer that arrives for something the order no longer want
 <details>
 <summary>Hint</summary>
 
-Read `shipmentStatus` in `OrderCanceled`, then the shipment stream's last event.
+Read `ShipmentStatus` in `OrderCanceled`, then the shipment stream's last event.
 
 </details>
 
@@ -96,8 +96,8 @@ Read `shipmentStatus` in `OrderCanceled`, then the shipment stream's last event.
 This task is about what another module sees of a cart's changes.
 
 1. Log in, add two products, remove one, and check out. You don't need to pay: after 5 minutes the payment times out, and the order records that too.
-2. Read your cart's stream with the [saved query](../README.md#stored-events-views-and-checkpoints-pgweb) "Events of one stream, with their metadata" in [pgweb](http://localhost:8081) and `'ShoppingCart-<customer id>-<n>'`. Which events are there?
-3. On Kafka, read what the orders module received on [`shopping_carts-external`](http://localhost:8090/ui/clusters/e-commerce/all-topics/shopping_carts-external/messages) in [Kafbat UI](http://localhost:8090). On RabbitMQ, find the span that handled it in the orders module: the span doesn't show what a message carries, so read its schema in Springwolf UI and the values in the order's `OrderPlaced`. How many messages, and what do they carry?
+2. Read your cart's stream with the [saved query](../README.md#stored-events-views-and-checkpoints-pgweb) "Events of one stream, with their metadata" in [pgweb](http://localhost:8081) and `'urn:ecommerce:cart:<customer id>-<n>'`. Which events are there?
+3. On Kafka, read what the orders module received on [`shopping_carts-external`](http://localhost:8090/ui/clusters/e-commerce/all-topics/shopping_carts-external/messages) in [Kafbat UI](http://localhost:8090). On RabbitMQ, find the span that handled it in the orders module: the span doesn't show what a message carries, so read its schema in the carts module's messages document in Scalar (<http://localhost:8080/carts/scalar>) and the values in the order's `OrderPlaced`. How many messages, and what do they carry?
 4. What would break if the cart published each add and each remove instead?
 
 <details>
@@ -111,9 +111,9 @@ Filter `shopping_carts-external` by your cart id. Count the cart's events in its
 
 This task is about the two numbers each stored event has.
 
-1. Read your order's stream from task 4, with the [saved query](../README.md#stored-events-views-and-checkpoints-pgweb) "Events of one stream, with their metadata" in [pgweb](http://localhost:8081): `stream_position` and `global_position` ([revision and global position](../README.md#revision-and-global-position)). What do you notice about each?
-2. Read `processor_checkpoints`. Which numbers does each subscription keep?
-3. Look at the `global_position` values of all the events stored around your order. Is every number used by an event? If not, what could have taken the missing ones?
+1. Read your order's stream from task 4, with the [saved query](../README.md#stored-events-views-and-checkpoints-pgweb) "Events of one stream, with their metadata" in [pgweb](http://localhost:8081): `version` and `seq_id` ([revision and global position](../README.md#revision-and-global-position)). What do you notice about each?
+2. Read `mt_event_progression` in the orders module's write schema, `orders_management_write`. Which numbers does each subscription keep?
+3. Look at the `seq_id` values of all the events stored around your order, in `orders_management_write.mt_events`. Is every number used by an event? If not, what could have taken the missing ones?
 4. If one event of your order were missing, which number would show it, and why not the other?
 
 <details>
@@ -145,9 +145,9 @@ Ask which of a purchase's messages could be on one queue at the same time. For a
 This task is about two causally related messages on one queue.
 
 1. Turn the switch off again, and wait for one of Igor's purchases. How long until his shipment stream records `PackageWasDelivered`? Watch the depth of [`shipments-internal`](http://localhost:15672/#/queues/%2F/shipments-internal) in the [RabbitMQ management UI](http://localhost:15672) while it waits, about 30 seconds, and compare **Ready** and **Unacked**. What waits with it?
-2. Turn the switch on, and wait for Igor's next purchase. In [Tempo][tempo], in which order were `ConfirmPackageSent` and `DeliverPackage` handled? Compare `eventdriven.stream.version.before` and `.after` on the delivery's `command.handle` span. Search with `{ span.eventdriven.stream.name = "Shipment-6594af4d-f9bc-458b-ae0b-c8de908216fd-<n>" }`, where `<n>` is the number of his purchase.
-3. Read Igor's shipment stream, `'Shipment-6594af4d-f9bc-458b-ae0b-c8de908216fd-<n>'`, with the [saved query](../README.md#stored-events-views-and-checkpoints-pgweb) "Events of one stream, with their metadata" in [pgweb](http://localhost:8081), and his package on the [sandbox warehouse page](http://localhost:8080/sandbox/warehouse). What does each say? Is there anything in [Loki][loki] or in the [alert rules](http://localhost:3000/alerting/list)?
-4. Restart on Kafka (`WORKSHOP_SCENARIO=ordering docker compose --profile workshop up`, or `./gradlew workshop -Pscenario=ordering`) and turn the switch on. In [Kafbat UI](http://localhost:8090) › **Consumers**, how many members does each consumer group have, and which partitions does each read? What happens to Igor's next purchase? Why the difference?
+2. Turn the switch on, and wait for Igor's next purchase. In [Tempo][tempo], in which order were `ConfirmPackageSent` and `DeliverPackage` handled? Compare `eventdriven.stream.version.before` and `.after` on the delivery's `command.handle` span. Search with `{ span.eventdriven.stream.name = "urn:ecommerce:shipment:6594af4d-f9bc-458b-ae0b-c8de908216fd-<n>" }`, where `<n>` is the number of his purchase.
+3. Read Igor's shipment stream, `'urn:ecommerce:shipment:6594af4d-f9bc-458b-ae0b-c8de908216fd-<n>'`, with the [saved query](../README.md#stored-events-views-and-checkpoints-pgweb) "Events of one stream, with their metadata" in [pgweb](http://localhost:8081), and his package on the [sandbox warehouse page](http://localhost:8080/sandbox/warehouse). What does each say? Is there anything in [Loki][loki] or in the [alert rules](http://localhost:3000/alerting/list)?
+4. Restart on Kafka (`WORKSHOP_SCENARIO=ordering docker compose -f docker/docker-compose.yml --profile workshop up`, or `dotnet run --project ECommerce.AppHost --launch-profile workshop -- --Parameters:workshop-scenario=ordering`) and turn the switch on. In [Kafbat UI](http://localhost:8090) › **Consumers**, how many members does each consumer group have, and which partitions does each read? What happens to Igor's next purchase? Why the difference?
 5. Name a way to make Igor's delivery count, and what it costs.
 
 <details>
@@ -190,6 +190,6 @@ Agree in your group:
 [SOLUTION.md](./SOLUTION.md)
 
 [tempo]: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22tempo%22%2C%22uid%22%3A%22tempo%22%7D%2C%22query%22%3A%22%22%2C%22queryType%22%3A%22traceql%22%2C%22limit%22%3A20%2C%22tableType%22%3A%22traces%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-6h%22%2C%22to%22%3A%22now%22%7D%7D%7D
-[loki]: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22query%22%3A%22%7Bservice_name%3D%5C%22e-commerce%5C%22%7D%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-6h%22%2C%22to%22%3A%22now%22%7D%7D%7D
+[loki]: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22query%22%3A%22%7Bservice_name%3D%5C%22shipments%5C%22%7D%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-6h%22%2C%22to%22%3A%22now%22%7D%7D%7D
 [gaby]: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22tempo%22%2C%22uid%22%3A%22tempo%22%7D%2C%22query%22%3A%22%7B%20span.customerId%20%3D%20%5C%22b6f6dfed-a0fc-4fb6-aaad-599ecb433e33%5C%22%20%26%26%20%28name%20%3D%20%5C%22handle%20PaymentAuthorized%5C%22%20%7C%7C%20name%20%3D%20%5C%22handle%20StockReserved%5C%22%29%20%7D%22%2C%22queryType%22%3A%22traceql%22%2C%22limit%22%3A20%2C%22tableType%22%3A%22traces%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-6h%22%2C%22to%22%3A%22now%22%7D%7D%7D
 [hugo]: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22tempo%22%2C%22uid%22%3A%22tempo%22%7D%2C%22query%22%3A%22%7B%20span.eventdriven.stream.name%20%3D%20%5C%22Order-b771d6a4-b683-4363-ab75-ae7b91f6ee07-1%5C%22%20%7D%22%2C%22queryType%22%3A%22traceql%22%2C%22limit%22%3A20%2C%22tableType%22%3A%22traces%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-6h%22%2C%22to%22%3A%22now%22%7D%7D%7D

@@ -9,8 +9,20 @@ using Yarp.ReverseProxy.Forwarder;
 
 namespace ECommerce.Tests.Shop;
 
-public sealed class GatewayApi(ECommerceApps apps): ApiSpecification<gateway::Program>(
-    _ => new GatewayApplicationFactory(apps), spec => spec);
+public sealed class GatewayApi: ApiSpecification<gateway::Program>
+{
+    private readonly AppServices appServices;
+
+    public GatewayApi(ECommerceApps apps) : this(apps, new AppServices())
+    {
+    }
+
+    private GatewayApi(ECommerceApps apps, AppServices appServices) : base(
+        _ => new GatewayApplicationFactory(apps), spec => spec.Use(appServices)) =>
+        this.appServices = appServices;
+
+    public HttpMessageHandler Handler() => appServices.Handler();
+}
 
 public sealed class GatewayApplicationFactory(ECommerceApps apps): WebApplicationFactory<gateway::Program>
 {

@@ -1,4 +1,5 @@
 using System.Net;
+using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -19,8 +20,7 @@ public abstract class AppHostTests(ECommerceAppHost appHost)
     [Fact]
     public async Task StartingTheAppHostBringsEveryResourceToHealthy()
     {
-        var notHealthy = await Task.WhenAll(Resources.Select(async resource =>
-            await IsHealthy(resource) ? null : resource.Name));
+        var notHealthy = await Task.WhenAll(Resources.Select(WhyNotHealthy));
 
         notHealthy.OfType<string>().ShouldBeEmpty();
     }
@@ -28,7 +28,7 @@ public abstract class AppHostTests(ECommerceAppHost appHost)
     [Fact]
     public async Task EveryLinkOfTheDashboardOpensItsPage()
     {
-        await Task.WhenAll(Resources.Select(IsHealthy));
+        await Task.WhenAll(Resources.Select(WhyNotHealthy));
         var links = Resources
             .SelectMany(resource => resource.Annotations.OfType<ResourceUrlAnnotation>())
             .Where(url => url.DisplayLocation == UrlDisplayLocation.SummaryAndDetails)
@@ -49,17 +49,18 @@ public abstract class AppHostTests(ECommerceAppHost appHost)
         notOpening.ShouldBeEmpty();
     }
 
-    private async Task<bool> IsHealthy(IResource resource)
+    private async Task<string?> WhyNotHealthy(IResource resource)
     {
         try
         {
             await appHost.App.ResourceNotifications.WaitForResourceHealthyAsync(resource.Name, ct)
                 .WaitAsync(HealthyTimeout, ct);
-            return true;
+            return null;
         }
-        catch (TimeoutException)
+        catch (Exception exception) when (exception is TimeoutException or DistributedApplicationException)
         {
-            return false;
+            appHost.App.ResourceNotifications.TryGetCurrentState(resource.Name, out var current);
+            return $"{resource.Name}: {current?.Snapshot.State?.Text}, exit code {current?.Snapshot.ExitCode}";
         }
     }
 }

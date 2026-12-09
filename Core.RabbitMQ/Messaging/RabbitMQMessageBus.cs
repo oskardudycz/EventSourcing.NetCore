@@ -26,7 +26,7 @@ public sealed class RabbitMQMessageBus(
     RabbitMQQueues queues,
     IEnumerable<MessageHandler> handlers,
     ILogger<RabbitMQMessageBus> logger
-): IMessageBus, IEventBus, ICommandBus, IHostedService, IDisposable
+): IMessageBus, IEventBus, ICommandBus, IConsumersPerQueue, IHostedService, IDisposable
 {
     public const string TypeId = "__TypeId__";
     public const string DeadLettered = DeadLetterCount.Name;
@@ -44,11 +44,46 @@ public sealed class RabbitMQMessageBus(
     private readonly SemaphoreSlim publishing = new(1, 1);
     private readonly ConcurrentDictionary<Task, byte> handling = new();
     private readonly ConcurrentQueue<(IChannel Channel, string Tag)> consumers = new();
+    private readonly ConcurrentQueue<string> consumedQueues = new();
+    private readonly SemaphoreSlim switchingConsumers = new(1, 1);
+    private List<(IChannel Channel, string Tag)> secondConsumers = [];
     private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Task starting = Task.CompletedTask;
     private IChannel? publisher;
 
     public Task WaitUntilStarted(CancellationToken ct) => started.Task.WaitAsync(ct);
+
+    public int ConsumersPerQueue { get; private set; } = 1;
+
+    public async Task SwitchConsumersPerQueue(int count, CancellationToken ct)
+    {
+        await switchingConsumers.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (count == 2 && secondConsumers.Count == 0)
+            {
+                foreach (var queue in consumedQueues)
+                    secondConsumers.Add(await Consumer(queue, ct).ConfigureAwait(false));
+            }
+            else if (count == 1)
+            {
+                foreach (var (channel, tag) in secondConsumers)
+                {
+                    await channel.BasicCancelAsync(tag, cancellationToken: ct).ConfigureAwait(false);
+                    await channel.CloseAsync(ct).ConfigureAwait(false);
+                }
+                secondConsumers = [];
+            }
+            else if (count is < 1 or > 2)
+                throw new ArgumentOutOfRangeException(nameof(count), count, "The bus runs one or two consumers per queue");
+
+            ConsumersPerQueue = count;
+        }
+        finally
+        {
+            switchingConsumers.Release();
+        }
+    }
 
     public async Task Publish(IReadOnlyList<object> messages, CancellationToken ct)
     {
@@ -156,7 +191,7 @@ public sealed class RabbitMQMessageBus(
     {
         await stopping.CancelAsync().ConfigureAwait(false);
         await starting.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        foreach (var (channel, tag) in consumers.Where(consumer => consumer.Channel.IsOpen))
+        foreach (var (channel, tag) in consumers.Concat(secondConsumers).Where(consumer => consumer.Channel.IsOpen))
             await channel.BasicCancelAsync(tag, cancellationToken: cancellationToken).ConfigureAwait(false);
         await Task.WhenAll(handling.Keys).WaitAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -165,6 +200,7 @@ public sealed class RabbitMQMessageBus(
     {
         stopping.Dispose();
         publishing.Dispose();
+        switchingConsumers.Dispose();
     }
 
     private static async Task Declare(IChannel admin, RabbitMQQueue queue, CancellationToken ct)
@@ -198,6 +234,12 @@ public sealed class RabbitMQMessageBus(
 
     private async Task Consume(string queue, CancellationToken ct)
     {
+        consumers.Enqueue(await Consumer(queue, ct).ConfigureAwait(false));
+        consumedQueues.Enqueue(queue);
+    }
+
+    private async Task<(IChannel Channel, string Tag)> Consumer(string queue, CancellationToken ct)
+    {
         var channel = await serviceProvider.GetRequiredService<IConnection>().CreateChannelAsync(cancellationToken: ct).ConfigureAwait(false);
         await channel.BasicQosAsync(0, Prefetch, false, ct).ConfigureAwait(false);
 
@@ -217,7 +259,7 @@ public sealed class RabbitMQMessageBus(
         };
 
         var tag = await channel.BasicConsumeAsync(queue, autoAck: false, consumer, ct).ConfigureAwait(false);
-        consumers.Enqueue((channel, tag));
+        return (channel, tag);
     }
 
     private async Task Handle(IChannel channel, string queue, BasicDeliverEventArgs delivery, CancellationToken ct)
@@ -249,7 +291,7 @@ public sealed class RabbitMQMessageBus(
             await RetryOf(typeName!, message).ExecuteAsync(async token =>
             {
                 attempts++;
-                await HandleOnce(message, metadata, messageHandlers, token).ConfigureAwait(false);
+                await HandleOnce(queue, message, metadata, messageHandlers, token).ConfigureAwait(false);
             }, ct).ConfigureAwait(false);
         }
         catch (Exception failure) when (!ct.IsCancellationRequested)
@@ -262,6 +304,7 @@ public sealed class RabbitMQMessageBus(
     }
 
     private Task HandleOnce(
+        string queue,
         object message,
         MessageMetadata metadata,
         IReadOnlyList<MessageHandler> messageHandlers,
@@ -274,7 +317,7 @@ public sealed class RabbitMQMessageBus(
 
             foreach (var handler in messageHandlers)
                 await handler.Handle(scope.ServiceProvider, envelope, ct).ConfigureAwait(false);
-        });
+        }, queue);
 
     private ResiliencePipeline RetryOf(string typeName, object message)
     {

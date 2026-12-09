@@ -33,20 +33,24 @@ public static class CustomerOrderEndpoints
                     string orderId,
                     [FromHeader(Name = "If-None-Match")] string? ifNoneMatch,
                     [FromServices] Orders.OrderStatuses.OrderStatuses orderStatuses,
+                    [FromServices] OrderFacade facade,
                     [FromServices] LongPollingDeadline longPolling,
                     CancellationToken ct
                 ) =>
                     await ConditionalRead.NewerThan(
                         ifNoneMatch,
                         async token => (await FindStatus(orderStatuses, customerId, orderId, token))?.ToResponse(),
-                        () => NotFound(orderId),
+                        token => NotFoundOrNotCaughtUp(orderStatuses, facade, orderId, token),
                         longPolling.Deadline,
                         ct))
             .WithName("OrderStatus")
             .Produces<OrderStatus>()
             .Produces<OrderStatus>(StatusCodes.Status304NotModified)
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .WithMetadata(new ResponseHeader(StatusCodes.Status200OK, "ETag", "The order's version, such as W/\"2\""));
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .WithMetadata(new ResponseHeader(StatusCodes.Status200OK, "ETag", "The order's version, such as W/\"2\""))
+            .WithMetadata(new ResponseHeader(StatusCodes.Status503ServiceUnavailable, "Retry-After",
+                "Seconds to wait before asking again"));
 
         orders.MapPost("/{orderId}/cancel",
                 async (
@@ -58,7 +62,7 @@ public static class CustomerOrderEndpoints
                     CancellationToken ct
                 ) =>
                 {
-                    var status = await StatusOf(orderStatuses, longPolling, customerId, orderId, ct);
+                    var status = await StatusOf(orderStatuses, facade, longPolling, customerId, orderId, ct);
                     await facade.CancelOrder(new CancelOrder(status.OrderId, CancellationReason.Requested, null), ct);
 
                     return Results.Accepted();
@@ -76,7 +80,7 @@ public static class CustomerOrderEndpoints
                     CancellationToken ct
                 ) =>
                 {
-                    var status = await StatusOf(orderStatuses, longPolling, customerId, orderId, ct);
+                    var status = await StatusOf(orderStatuses, facade, longPolling, customerId, orderId, ct);
                     await facade.RetryOrderPayment(new RetryOrderPayment(status.OrderId, null), ct);
 
                     return Results.Accepted();
@@ -90,13 +94,14 @@ public static class CustomerOrderEndpoints
                     string orderId,
                     string paymentId,
                     HttpContext context,
+                    [FromServices] OrderFacade facade,
                     [FromServices] Orders.OrderStatuses.OrderStatuses orderStatuses,
                     [FromServices] LongPollingDeadline longPolling,
                     [FromServices] PaymentsClient payments,
                     CancellationToken ct
                 ) =>
                 {
-                    var status = await StatusOf(orderStatuses, longPolling, customerId, orderId, ct);
+                    var status = await StatusOf(orderStatuses, facade, longPolling, customerId, orderId, ct);
                     var request = context.Request;
                     var orderStatusPage =
                         new Uri($"{request.Scheme}://{request.Host}{request.PathBase}/shop/customers/{customerId}/orders/{orderId}");
@@ -118,6 +123,7 @@ public static class CustomerOrderEndpoints
 
     internal static async Task<OrderStatusDocument> StatusOf(
         Orders.OrderStatuses.OrderStatuses orderStatuses,
+        OrderFacade facade,
         LongPollingDeadline longPolling,
         Guid customerId,
         string orderId,
@@ -125,7 +131,7 @@ public static class CustomerOrderEndpoints
     ) =>
         await LongPolling.RetryIfNotFound(
             token => FindStatus(orderStatuses, customerId, orderId, token), longPolling.Deadline, ct)
-        ?? throw NotFound(orderId);
+        ?? throw await NotFoundOrNotCaughtUp(orderStatuses, facade, orderId, ct);
 
     internal static async Task<OrderStatusDocument?> FindStatus(
         Orders.OrderStatuses.OrderStatuses orderStatuses,
@@ -137,7 +143,15 @@ public static class CustomerOrderEndpoints
             ? status
             : null;
 
-    private static KeyNotFoundException NotFound(string orderId) => new($"Order '{orderId}' was not found");
+    private static async Task<Exception> NotFoundOrNotCaughtUp(
+        Orders.OrderStatuses.OrderStatuses orderStatuses,
+        OrderFacade facade,
+        string orderId,
+        CancellationToken ct
+    ) =>
+        await orderStatuses.Get(OrderFacade.IdOf(orderId), ct) == null && await facade.IsPlaced(OrderFacade.IdOf(orderId), ct)
+            ? new ViewNotCaughtUpException($"Order '{orderId}' is still being processed")
+            : new KeyNotFoundException($"Order '{orderId}' was not found");
 }
 
 public record LongPollingDeadline(TimeSpan Deadline);

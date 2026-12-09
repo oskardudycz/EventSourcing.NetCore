@@ -1,3 +1,5 @@
+using Core.Marten.Subscriptions.Faults;
+using Microsoft.Extensions.DependencyInjection;
 using Ogooreck.API;
 using Orders.Messaging;
 using Shouldly;
@@ -148,6 +150,34 @@ public abstract class OrdersApiTests
             api.Given(placedOrder)
                 .When(GetOrderStatus(customerId, orderId, WeakETag(1)))
                 .Then([ExpectResponse(NotModified, ETag(WeakETag(1)))], ct);
+
+        [Fact]
+        public async Task GetOrderStatus_Fails_WithServiceUnavailableAndRetryAfter_WhileThePlacedOrdersStatusIsBehind()
+        {
+            await using var app = OrdersApi.NotWaitingFor("order-statuses");
+            var anotherCustomer = Guid.NewGuid();
+            var slowView = new SubscriptionFaults.SlowWrite(
+                new SubscriptionFaults.EventMatch("order-statuses", typeof(OrderEvent.OrderPlaced), null),
+                TimeSpan.FromMinutes(1));
+
+            try
+            {
+                await app.Given(
+                        Action(_ =>
+                        {
+                            app.Services.GetRequiredService<SubscriptionFaults>().SwitchOn(slowView);
+                            return Task.CompletedTask;
+                        }),
+                        Publish(CheckedOut(anotherCustomer, ShoppingCartId.Of(anotherCustomer, 1))),
+                        Publish(CheckedOut(customerId, cartId)))
+                    .When(GetOrderStatus(customerId, orderId))
+                    .Then([ExpectResponse(ServiceUnavailable, Headers(("Retry-After", "1")))], ct);
+            }
+            finally
+            {
+                app.Services.GetRequiredService<SubscriptionFaults>().SwitchOff(slowView);
+            }
+        }
 
         [Fact]
         public Task GetOrderStatus_Fails_WithNotFound_ForUnknownOrder() =>

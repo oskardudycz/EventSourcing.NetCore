@@ -55,7 +55,7 @@ public class WorkshopComposeOnKafkaTests(WorkshopOnKafka workshop): IClassFixtur
         (await workshop.Workshop.DeveloperToolsPage())
             .ShouldSatisfyAllConditions(
                 page => page.ShouldContain("delivery-guarantees"),
-                page => page.ShouldContain("The warehouse&#39;s stock check fails for Eva"),
+                page => page.ShouldContain("The warehouse&#x27;s stock check fails for Eva"),
                 page => page.ShouldContain("Switch off"));
         await RunningWorkshop.Retrying(
             async () => (await workshop.Compose.Logs("shopper"))

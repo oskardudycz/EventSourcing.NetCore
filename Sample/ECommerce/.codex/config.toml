@@ -23,3 +23,9 @@ default_tools_approval_mode = "approve"
 [mcp_servers.rabbitmq]
 url = "http://localhost:8095/mcp"
 default_tools_approval_mode = "approve"
+
+[mcp_servers.aspire]
+command = "aspire"
+args = ["agent", "mcp"]
+disabled_tools = ["execute_resource_command"]
+default_tools_approval_mode = "approve"

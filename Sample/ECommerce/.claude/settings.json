@@ -2,7 +2,8 @@
   "permissions": {
     "deny": [
       "Read(/workshop/**/SOLUTION.md)",
-      "Read(/ECommerce.Workshop/Scenarios.cs)"
+      "Read(/ECommerce.Workshop/Scenarios.cs)",
+      "mcp__aspire__execute_resource_command"
     ]
   }
 }

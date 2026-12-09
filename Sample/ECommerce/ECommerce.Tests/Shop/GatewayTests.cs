@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+using Shouldly;
 using Xunit;
 using static System.Net.HttpStatusCode;
 using static ECommerce.Tests.Purchase.OrderRequests;
@@ -84,4 +86,30 @@ public class GatewayTests(ECommerceApps apps)
         gateway.Given()
             .When(Get(document))
             .Then([ExpectResponse(OK)], ct);
+
+    [Theory]
+    [InlineData("/carts/openapi/shopping_carts.json", "/carts")]
+    [InlineData("/orders/openapi/orders.json", "/orders")]
+    [InlineData("/payments/openapi/payments.json", "/payments")]
+    [InlineData("/shipments/openapi/shipments.json", "/shipments")]
+    public Task TheWebApiDocumentReadThroughTheGateway_SendsMessagesToItsApp(string document, string app) =>
+        gateway.Given()
+            .When(Get(document))
+            .Then([
+                ExpectResponse(OK, Satisfying(async response =>
+                    new Uri(new Uri($"http://localhost:8080{document}"),
+                            JsonNode.Parse(await response.Content.ReadAsStringAsync(ct))!
+                                ["paths"]!["/messages"]!["servers"]![0]!["url"]!.GetValue<string>())
+                        .AbsolutePath.ShouldBe($"{app}/")))
+            ], ct);
+
+    [Theory]
+    [InlineData("/carts/messages")]
+    [InlineData("/orders/messages")]
+    [InlineData("/payments/messages")]
+    [InlineData("/shipments/messages")]
+    public Task PublishingAMessageThroughTheGateway_ReachesTheApp(string messages) =>
+        gateway.Given()
+            .When(Post(messages, new { type = "Unknown", payload = new { } }))
+            .Then([ExpectError(BadRequest, new { detail = "The bus doesn't know the message type 'Unknown'" })], ct);
 }

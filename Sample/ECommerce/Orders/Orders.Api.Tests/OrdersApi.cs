@@ -23,9 +23,12 @@ public sealed class OrdersApi: ApiSpecification<Program>
     public static OrdersApi WithPayments(HttpMessageHandler payments) =>
         new(new OrdersApplicationFactory(TimeProvider.System, payments: payments), new AppServices());
 
-    private OrdersApi(OrdersApplicationFactory factory, AppServices appServices) : base(
+    public static OrdersApi NotWaitingFor(string subscription) =>
+        new(new OrdersApplicationFactory(), new AppServices(), new MartenPlugin().NotWaitingFor(subscription));
+
+    private OrdersApi(OrdersApplicationFactory factory, AppServices appServices, MartenPlugin? marten = null) : base(
         _ => factory,
-        spec => spec.Use(new MartenPlugin())
+        spec => spec.Use(marten ?? new MartenPlugin())
             .Use(InMemoryBusPlugin.ReceivingFromOtherModules())
             .Use(appServices)) =>
         this.appServices = appServices;

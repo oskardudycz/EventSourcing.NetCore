@@ -114,7 +114,7 @@ builder.AddContainer("rabbitmq-mcp", "supercorp/supergateway", "4.2.4-uvx")
     .WithUrlForEndpoint("mcp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
     .WaitFor(rabbitmq);
 
-var shoppingCarts = builder.AddProject<Projects.Carts_Api>("api-shopping-carts")
+var shoppingCarts = builder.AddProject<Projects.Carts_Api>("carts")
     .WithHttpHealthCheck("/healthz/ready")
     .WithReference(ecommerceDb, "carts")
     .WithReference(kafka)
@@ -129,7 +129,7 @@ var shoppingCarts = builder.AddProject<Projects.Carts_Api>("api-shopping-carts")
     .WaitFor(kafka)
     .WaitFor(rabbitmq);
 
-var payments = builder.AddProject<Projects.Payments_Api>("paymentsapi")
+var payments = builder.AddProject<Projects.Payments_Api>("payments")
     .WithHttpHealthCheck("/healthz/ready")
     .WithReference(ecommerceDb, "payments")
     .WithReference(kafka)
@@ -142,7 +142,7 @@ var payments = builder.AddProject<Projects.Payments_Api>("paymentsapi")
     .WaitFor(kafka)
     .WaitFor(rabbitmq);
 
-var shipments = builder.AddProject<Projects.Shipments_Api>("api-shipments")
+var shipments = builder.AddProject<Projects.Shipments_Api>("shipments")
     .WithHttpHealthCheck("/healthz/ready")
     .WithReference(ecommerceDb, "shipments")
     .WithReference(kafka)
@@ -155,7 +155,7 @@ var shipments = builder.AddProject<Projects.Shipments_Api>("api-shipments")
     .WaitFor(kafka)
     .WaitFor(rabbitmq);
 
-var orders = builder.AddProject<Projects.Orders_Api>("api-orders")
+var orders = builder.AddProject<Projects.Orders_Api>("orders")
     .WithHttpHealthCheck("/healthz/ready")
     .WithReference(ecommerceDb, "orders")
     .WithReference(kafka)
@@ -173,7 +173,7 @@ var orders = builder.AddProject<Projects.Orders_Api>("api-orders")
     .WaitFor(kafka)
     .WaitFor(rabbitmq);
 
-builder.AddProject<Projects.ECommerce_Gateway>("gateway")
+var gateway = builder.AddProject<Projects.ECommerce_Gateway>("gateway")
     .WithEndpoint("http", endpoint => endpoint.Port = 8080)
     .WithReference(shoppingCarts)
     .WithReference(orders)
@@ -191,6 +191,11 @@ builder.AddProject<Projects.ECommerce_Gateway>("gateway")
     })
     .WithUrlForEndpoint("http", _ => new() { Url = "/sandbox/warehouse", DisplayText = "Sandbox warehouse" })
     .WithUrlForEndpoint("http", _ => new() { Url = "/sandbox/payments", DisplayText = "Sandbox payments" });
+
+builder.AddProject<Projects.ECommerce_Shopper>("shopper")
+    .WithEnvironment("Shop__Url", gateway.GetEndpoint("http"))
+    .WithEnvironment("Workshop__Scenario", workshopScenario)
+    .WaitFor(gateway);
 
 if (builder.Configuration["APPS_ENVIRONMENT"] is { Length: > 0 } appsEnvironment)
     foreach (var app in (IResourceBuilder<ProjectResource>[])[shoppingCarts, payments, shipments, orders])

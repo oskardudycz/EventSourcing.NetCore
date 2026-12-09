@@ -1,9 +1,12 @@
 using Core.Events;
+using Core.Marten;
 using Core.Marten.Subscriptions;
 using Core.Messaging;
 using Core.Testing.Fixtures;
 using JasperFx.Events.Daemon;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 using Xunit;
 
@@ -98,13 +101,36 @@ public class MartenEventPublisherTests(PostgresContainerFixture postgres): Store
 
         attempts.ShouldBe(5);
         Messages.ShouldReceiveSingleMessage(new ProductAdded("cart-1", "product-1"));
-        var failedState = Measurements.Of("eventdriven.subscription.failed")
-            .Where(measurement => Equals(measurement.Tags["eventdriven.subscription.name"], nameof(MartenEventPublisher)))
+    }
+
+    [Fact]
+    public async Task ASubscriptionRetryingAnEventPastTheThirdAttemptIsFailedUntilTheEventIsHandled()
+    {
+        const string subscription = "FailedStatePublisher";
+        await StartApp(services => services
+            .AddEventHandler<ProductAdded>((added, ct) =>
+                FailedStateOf(subscription).Count == 0
+                    ? throw new InvalidOperationException("The outside service is unreachable")
+                    : Messages.Catch(added, ct))
+            .ConfigureMarten((sp, options) =>
+                options.Events.Subscribe(new MartenEventPublisher(
+                    sp,
+                    sp.GetRequiredService<MartenConfig>(),
+                    sp.GetRequiredService<ILogger<MartenEventPublisher>>()
+                )
+                { Name = subscription })));
+
+        await Append(new ProductAdded("cart-1", "product-1"));
+        await CaughtUp();
+
+        FailedStateOf(subscription).ShouldBe([1, -1]);
+    }
+
+    private List<double> FailedStateOf(string subscription) =>
+        Measurements.Of("eventdriven.subscription.failed")
+            .Where(measurement => Equals(measurement.Tags["eventdriven.subscription.name"], subscription))
             .Select(measurement => measurement.Value)
             .ToList();
-        failedState.ShouldContain(1);
-        failedState.ShouldContain(-1);
-    }
 
     [Fact]
     public async Task AnUnreadableEventIsDeadLetteredAfterTheThirdAttemptAndTheNextEventIsHandled()

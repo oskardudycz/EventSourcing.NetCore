@@ -21,7 +21,11 @@ builder.AddECommerceTelemetry(OpenTelemetryOptions.Build(options =>
 
 builder.Services
     .AddNpgsqlDataSource(builder.Configuration.GetRequiredConnectionString("shipments"))
-    .AddOpenApi()
+    .AddECommerceOpenApi(
+        "shipments",
+        "Shipments",
+        "Messages sent to the warehouse as if a module sent them"
+    )
     .AddECommerceAsyncApi(
         "shipments",
         "The warehouse. It sets aside products, sends packages through a fulfillment service, puts products back on sale, and answers on shipments-responses.",
@@ -56,8 +60,10 @@ app.UseExceptionHandler()
     {
         endpoints.MapControllers();
         endpoints.MapWorkshop();
+        endpoints.MapMessagePublishing("shipments");
+        endpoints.MapOpenApi();
         endpoints.MapAsyncApi();
-        endpoints.MapECommerceApiReference(openApiDocument: null, asyncApiDocument: "shipments");
+        endpoints.MapECommerceApiReference(openApiDocument: "shipments", asyncApiDocument: "shipments");
     });
 
 app.MapDefaultEndpoints();

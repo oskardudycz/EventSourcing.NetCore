@@ -16,12 +16,21 @@ public static class ConditionalRead
         Func<Exception> whenMissing,
         TimeSpan deadline,
         CancellationToken ct
+    ) where TDocument : class, IVersioned =>
+        await NewerThan(ifNoneMatch, find, _ => Task.FromResult(whenMissing()), deadline, ct).ConfigureAwait(false);
+
+    public static async Task<IResult> NewerThan<TDocument>(
+        string? ifNoneMatch,
+        Func<CancellationToken, Task<TDocument?>> find,
+        Func<CancellationToken, Task<Exception>> whenMissing,
+        TimeSpan deadline,
+        CancellationToken ct
     ) where TDocument : class, IVersioned
     {
         var seen = VersionIn(ifNoneMatch);
         var document = await LongPolling.RetryUntil(find, found => found.Version > seen, deadline, ct)
                            .ConfigureAwait(false)
-                       ?? throw whenMissing();
+                       ?? throw await whenMissing(ct).ConfigureAwait(false);
 
         var result = document.Version > seen
             ? Results.Ok(document)

@@ -145,9 +145,7 @@ Most tasks start from one purchase. These steps take you from the order page to 
 
 Open the order page: **Orders** in the top bar, then the order; a checkout takes you there too. Under the **Order status** title, next to **Order #1**, click **Show ids**. It opens the order's ids, each with a **Copy** button; **Hide ids** closes them. Right after a checkout, while the page says "Your order is being placed", it shows the order and the customer only; once the order status shows, the payment is there too.
 
-![The order page with its ids open](../assets/howto/20-order-ids.png)
-
-- **Order:** `urn:ecommerce:order:<customer id>-1`. Its end, `<customer id>-1`, also names the purchase's four streams: `ShoppingCart-<customer id>-1`, `Order-<customer id>-1`, `Payment-<customer id>-1` and `Shipment-<customer id>-1`. A payment made again with **Retry payment** adds the attempt: `Payment-<customer id>-1-2`.
+- **Order:** `urn:ecommerce:order:<customer id>-1`. Its end, `<customer id>-1`, also names the purchase's four streams: `urn:ecommerce:cart:<customer id>-1`, `Order-<customer id>-1`, `urn:ecommerce:payment:<customer id>-1` and `urn:ecommerce:shipment:<customer id>-1`. A payment made again with **Retry payment** adds the attempt: `urn:ecommerce:payment:<customer id>-1-2`.
 - **Customer:** the id of the customer who bought. It's also in the shop's address after you log in.
 - **Payment:** the id of the order's current payment.
 
@@ -170,17 +168,21 @@ The result is a table of traces, newest first. Click a trace id to open the trac
 
 ### Stored events, views and checkpoints: pgweb
 
-[pgweb](http://localhost:8081) shows the event store's database, read-only. Every stored event is one row of the table `messages`:
+[pgweb](http://localhost:8081) shows the event store's database, read-only. Each module keeps its events in its own schema: `carts_management_write`, `orders_management_write`, `payments_management_write` and `shipments_write`. Every stored event is one row of that schema's table `mt_events`:
 
 | Column | What it holds |
 | --- | --- |
-| `stream_id` | the stream, such as `Order-<customer id>-1` |
-| `stream_position` | the event's place in its stream, from 0 |
-| `global_position` | its place among all stored events |
-| `message_type` | the event's Java class, ending with its name, such as `OrderEvent$OrderPlaced` |
-| `message_id` | the event's own id. A message that this event caused has it as its `causationId` |
-| `message_data` | what the event says, as JSON |
-| `message_metadata` | the ids it carries, as JSON: `correlationId`, `causationId`, `customerId`, `traceId` and `spanId`. The saved queries also show the first two as the columns `correlation_id` and `causation_id` |
+| `stream_id` | the stream, such as `Order-<customer id>-1` or `urn:ecommerce:payment:<customer id>-1` |
+| `version` | the event's place in its stream, from 1 |
+| `seq_id` | its place among all events stored by that module |
+| `type` | the event's name, such as `order_placed` |
+| `id` | the event's own id. A message that this event caused has it as its `causationId` |
+| `data` | what the event says, as JSON |
+| `correlation_id` and `causation_id` | the ids that link it to its flow and to the message that caused it |
+| `headers` | the other ids it carries, as JSON: `customerId`, `traceparent` and `baggage` |
+| `timestamp` | when it was stored. Each module counts `seq_id` on its own, so the saved queries put the events of several modules in order by `timestamp` |
+
+The views are documents in the read schemas, such as `orders_management_read`: one table per view, each row with the view's document in `data`.
 
 You don't need to write SQL. pgweb has saved queries: open the **Query** tab, click **Template**, and pick one. It fills the editor; press **Run Query**.
 
@@ -190,15 +192,13 @@ Each saved query shows the newest purchase, stream, flow or order. To see yours,
 
 | Saved query | Shows | To see yours, replace |
 | --- | --- | --- |
-| Events of one purchase | the events of the cart, the order, its payments and the shipment, in the order they were stored | in the line that starts with `with`, the `(select … limit 1)` with `(values ('<customer id>-1'))` |
+| Events of one purchase | the events of the cart, the order, its payments and the shipment, in the order they were stored | in the line that starts with `picked`, the `(select … limit 1)` with `(values ('<customer id>-1'))` |
 | Events of one stream, with their metadata | the events of one stream | after `where stream_id =`, the `(select … limit 1)` with `'Order-<customer id>-1'` |
-| Events of one correlation id | the events of one flow | after `where message_metadata->>'correlationId' =`, the `(select … limit 1)` with `'<correlation id>'` |
-| Views of one order | the order's rows in the views `order_status`, `customer_order`, `pending_order` and `order_awaiting_payment` | in the line that starts with `with`, the `(select … limit 1)` with `(values ('urn:ecommerce:order:<customer id>-1'))` |
-| Subscription checkpoints | how far each [store subscription](#store-subscription-and-checkpoint) has read, next to the last position in the store | nothing |
+| Events of one correlation id | the events of one flow, from every module | after `where correlation_id =`, the `(select … limit 1)` with `'<correlation id>'` |
+| Views of one order | the order's documents in the views order status, customer order, pending order and order awaiting payment | in the line that starts with `with`, the `(select … limit 1)` with `(values ('Order-<customer id>-1'))` |
+| Subscription checkpoints | how far each module's [store subscriptions](#store-subscription-and-checkpoint) have read, next to the last event in that module's store | nothing |
 
-![The saved query "Events of one purchase" and its result](../assets/workshop/pgweb-purchase-events.png)
-
-To see all rows of a table, such as `subscription_dead_letters`, click it in the list on the left: pgweb opens it in **Rows**.
+To see all rows of a table, such as `orders_management_write.mt_doc_deadletterevent`, click it in the list on the left: pgweb opens it in **Rows**.
 
 ### Messages: Kafbat UI and the RabbitMQ management UI
 
@@ -208,7 +208,7 @@ On RabbitMQ, open the [management UI](http://localhost:15672), user `guest`, pas
 
 ### Logs: Loki
 
-Open [Loki][loki]. It's Grafana's **Explore**, with Loki and the query `{service_name="e-commerce"}`: every log line of the shop. To keep only the lines with some text, add a filter, such as `{service_name="e-commerce"} |= "order-statuses"`, and press **Run query**.
+Open [Loki][loki]. It's Grafana's **Explore**, with Loki. Each app logs under its own service name, the same under Docker Compose and Aspire: `carts`, `orders`, `payments`, `shipments` and `gateway`. So `{service_name="orders"}` shows every log line of the orders module. To keep only the lines with some text, add a filter, such as `{service_name="orders"} |= "Subscription"`, and press **Run query**.
 
 ## The agent and its MCP servers
 
@@ -221,7 +221,9 @@ The workshop starts four MCP servers next to the shop. They are read-only: an ag
 | `kafbat`: [Kafbat UI](https://github.com/kafbat/kafka-ui)'s MCP | Kafka messages with their headers, dead-letter topics and consumer lag | <http://localhost:8090/mcp/sse>, and <http://localhost:8094/mcp> through a bridge |
 | `rabbitmq`: [the RabbitMQ MCP server](https://github.com/amazon-mq/mcp-server-rabbitmq) | Queue depths and the messages still in a queue, such as dead letters | <http://localhost:8095/mcp> |
 
-The sample ships a config file for each agent, so the agent connects to all four when you open it in `Sample/ECommerce`:
+The configs also name a fifth server, `aspire`, which the agent starts with the Aspire CLI's `aspire agent mcp`. It works only when you run the shop with Aspire. It reads the AppHost's resources, their console and structured logs, and the traces. Under Docker Compose it is absent, and the agent works with the four above. The agent uses only its reading tools: the configs deny `execute_resource_command`, which changes a resource.
+
+The sample ships a config file for each agent, so the agent connects to all of them when you open it in `Sample/ECommerce`:
 
 - Claude Code reads [.mcp.json](../.mcp.json) and asks you to approve the project's servers. Check them with `/mcp`.
 - Codex reads [.codex/config.toml](../.codex/config.toml), but only after you trust the folder. Check the servers with `/mcp`.
@@ -242,7 +244,7 @@ If you changed a port with its variable, for example `GRAFANA_MCP_PORT`, change 
 
 ## Named customers
 
-A scenario's faults hit only its named customers. Each exercise lists its named customers with their ids, which are the same on every machine, and when the shopper plays them after it starts. Everybody else, you included, shops normally. A customer's first order is `urn:ecommerce:order:<customer id>-1`, its payment `urn:ecommerce:payment:<customer id>-1` and its shipment `urn:ecommerce:shipment:<customer id>-1`. Their streams in the event store are `Order-<customer id>-1`, `Payment-<customer id>-1` and `Shipment-<customer id>-1`. A customer who buys again gets `-2`, `-3` and so on. In the paths of the shop and the web API, an order is `<customer id>-1`, without `urn:ecommerce:order:`, for example `/customers/<customer id>/orders/<customer id>-1`.
+A scenario's faults hit only its named customers. Each exercise lists its named customers with their ids, which are the same on every machine, and when the shopper plays them after it starts. Everybody else, you included, shops normally. A customer's first order is `urn:ecommerce:order:<customer id>-1`, its payment `urn:ecommerce:payment:<customer id>-1` and its shipment `urn:ecommerce:shipment:<customer id>-1`. Their streams in the event store are `Order-<customer id>-1`, `urn:ecommerce:payment:<customer id>-1` and `urn:ecommerce:shipment:<customer id>-1`. A customer who buys again gets `-2`, `-3` and so on. In the paths of the shop and the web API, an order is `<customer id>-1`, without `urn:ecommerce:order:`, for example `/customers/<customer id>/orders/<customer id>-1`.
 
 Your own customer id is in the shop's address after you log in, for example `/shop/customers/<your customer id>/products`. Each login gets a new random id.
 
@@ -276,7 +278,9 @@ The outbox pattern stores the state change and the message to publish in one tra
 
 ### Store subscription and checkpoint
 
-A store subscription is a named reader of the event store, such as `order-statuses` or `payments-external`. Its *checkpoint* in `processor_checkpoints` says how far it got. The PostgreSQL event store feeds its subscriptions one after another, from one thread, so one slow subscription holds back all the others. A subscription whose handler fails tries the event again from its checkpoint. If the failure may go away, such as a lost connection, it keeps trying; if it happens the same way every time, it sets the event aside as a [dead letter](#dead-letter) after three attempts. A subscription that keeps a view saves its change to the view and its checkpoint in one transaction, so a failed commit undoes both, and the event is handled again. Its `handle` span covers the whole attempt, commit included; the `project` span under it covers only the change to the view. Some subscriptions keep a *view* up to date: a table that the pages and the web API read, such as `order_status` behind an order's page and `customer_order` behind a customer's list of orders. The logs, the metrics and the checkpoints name a subscription, `order-statuses`; its spans name the class that does the work, `OrderStatuses`. Read [Checkpointing the message processing](https://event-driven.io/en/checkpointing_message_processing/).
+A store subscription is a named reader of a module's event store, run by Marten's async daemon, such as `MartenEventPublisher:All`, which hands each stored event to the module's handlers and forwarders, or `shopping-carts-external:All` in the carts module. Its *checkpoint* is a row in that module's `mt_event_progression`: the subscription's `name` and the `seq_id` of the last event it handled, in `last_seq_id`. A subscription whose handler fails tries the event again. If the failure may go away, such as a lost connection or an unreachable broker, it keeps trying; if it happens the same way every time, such as data the database refuses or an event that can't be read, it sets the event aside as a [dead letter](#dead-letter) after three attempts. Each try has its own `handle <event type>` span in [Tempo][tempo].
+
+A *view* is a document that the pages and the web API read, such as the order status behind an order's page and the customer order behind a customer's list of orders. In this sample, Marten updates most views *inline*: in the same transaction that appends the events, not in a store subscription. So such a view is never behind its own module's events, and a change to it that the database refuses also undoes the append. The order status is different: the store subscription `order-statuses` updates it after the events are stored. It can be a moment behind, and an event it can't write is set aside as a [dead letter](#dead-letter) while the order's events stay stored. Read [Checkpointing the message processing](https://event-driven.io/en/checkpointing_message_processing/).
 
 ### Retry policy
 
@@ -286,27 +290,25 @@ What the shop does when handling fails: whether it tries again, how many times, 
 | --- | --- | --- | --- | --- |
 | A command's append, because another writer appended to the stream first | 3 | none | the conflict goes back to the caller: `412 Precondition Failed` for a web request, a failed handler for a message | one `command.handle` span per try in [Tempo][tempo]; **Append conflicts** on the [Purchases](http://localhost:3000/d/purchases) dashboard |
 | A command sent with the version the client read, in `If-Match` | 1 | none | `412 Precondition Failed`; the client reads again | the `command.handle` span; **Append conflicts** |
-| A message handler on a queue | 3 | 1 to 1.5 seconds, then 1 to 3 seconds | the message goes to the queue's [dead letters](#dead-letter), `<queue>-dlt` on Kafka, `<queue>-dlq` on RabbitMQ | one `handle` span per try; **Dead letters** on the dashboard and in the [alert rules](http://localhost:3000/alerting/list) |
+| A message handler on a queue | 3 | 1 to 1.5 seconds, then 2 to 2.5 seconds | the message goes to the queue's [dead letters](#dead-letter), `<queue>-dlt` on Kafka, `<queue>-dlq` on RabbitMQ | one `handle` span per try; **Dead letters** on the dashboard and in the [alert rules](http://localhost:3000/alerting/list) |
 | A message that can't be read | 1 | none | the dead letters, at once | **Dead letters** |
-| On Kafka, copying a message from a channel to a queue | until it works | 1 second | none: after 3 tries, `messaging.routing.failed` is 1 and the log says "is failed … it keeps retrying it" | [Loki][loki] |
-| A [store subscription](#store-subscription-and-checkpoint)'s handler, with a failure that may go away, such as a lost connection or an unreachable broker | until it works | 1 to 1.5 seconds, 1 to 3 seconds, then again from 1 second | none: after 3 attempts, `eventdriven.subscription.failed` is 1 and the log says "is failed … it keeps retrying it" | **Subscription lag** and **Views falling behind**; [Loki][loki] |
-| A store subscription's handler, with a failure that happens the same way every time, such as data the database refuses or an event that can't be read | 3 | as above | the event goes to `subscription_dead_letters` with the reason, and the subscription goes on with the next one | **Dead letters**; the table in [pgweb](http://localhost:8081) |
-| A web API read of a view that is behind the write | for up to 1 second | 10 milliseconds, growing to 50, plus jitter | `503 Service Unavailable` with `Retry-After: 1`; the client asks again | the time each call takes |
+| A [store subscription](#store-subscription-and-checkpoint)'s handler, with a failure that may go away, such as a lost connection or an unreachable broker | until it works | about 1 second, growing to at most 2 seconds, with jitter | none: after 3 attempts, `eventdriven.subscription.failed` is 1 and the log says "is failed after 3 attempts; it keeps retrying the event" | **Subscription lag** on the dashboard and the **Views falling behind** alert, both from the subscriptions' lag; [Loki][loki] |
+| A store subscription's handler, with a failure that happens the same way every time, such as data the database refuses or an event that can't be read | 3 | as above | the event goes to the module's `mt_doc_deadletterevent`, and the subscription goes on with the next one | **Dead letters**; the table in [pgweb](http://localhost:8081) |
+| A web API read of a view that doesn't have the order yet | for up to 1 second | 10 milliseconds, growing to 50, with jitter | `404 Not Found`; the client asks again | the time each call takes |
 
-The wait doubles with each try, and the *jitter*, a random part of the wait, keeps many failing readers from trying again at the same moment. A conflict has no wait: it already says that the stream has changed, so reading it again at once gets the new state. A command sent with `If-Match` isn't retried, because the person decided on the version they saw; trying again on a newer one would decide for them. A message on a queue goes to the dead letters after its tries, so the messages behind it get through. A copy from a channel to a queue, and an event of a store subscription, keep their order, so skipping one would break it or lose the message; they keep trying, unless the failure happens the same way every time.
+The wait grows with each try, and the *jitter*, a random part of the wait, keeps many failing readers from trying again at the same moment. A conflict has no wait: it already says that the stream has changed, so reading it again at once gets the new state. A command sent with `If-Match` isn't retried, because the person decided on the version they saw; trying again on a newer one would decide for them. A message on a queue goes to the dead letters after its tries, so the messages behind it get through. An event of a store subscription keeps its order, so skipping it would break that order; the subscription keeps trying, unless the failure happens the same way every time.
 
 Two policies can stack. A command from a message that still conflicts after its 3 tries fails the message handler, and the queue's policy tries the whole message again, after its wait.
 
-The numbers are settings in [application.properties](../src/main/resources/application.properties#L24-L28): `messaging.retry.initial-interval`, `messaging.routing.retry-interval`, `messaging.routing.failed-after-attempts`, `eventstore.subscriptions.retry.initial-interval` and `eventstore.subscriptions.failed-after-attempts`, and `api.long-polling.deadline` in [line 83](../src/main/resources/application.properties#L83). In the code:
+The numbers are settings: `Messaging:Retry:InitialInterval` for the queues, read in [KafkaMessageBusOptions.cs](../../../Core.Kafka/Messaging/KafkaMessageBusOptions.cs) and [RabbitMQMessageBusOptions.cs](../../../Core.RabbitMQ/Messaging/RabbitMQMessageBusOptions.cs), `SubscriptionRetryInterval` in [MartenConfig.cs](../../../Core.Marten/MartenConfig.cs), and `LongPolling:Deadline` in each module's `appsettings.json`, such as [Orders.Api/appsettings.json](../Orders/Orders.Api/appsettings.json). All retries use [Polly](https://www.pollydocs.org/strategies/retry.html). In the code:
 
-- the command handler's retry is Spring Framework's `RetryTemplate`, in [CommandHandler.java:31-35](../src/main/java/io/eventdriven/core/commands/CommandHandler.java#L31-L35);
-- the waits of the queues and the store subscriptions are one Spring `ExponentialBackOff`, in [RetryBackOff.java](../src/main/java/io/eventdriven/core/processing/RetryBackOff.java#L10-L15);
-- on Kafka, Spring Kafka's `DefaultErrorHandler` retries and publishes the dead letters, in [KafkaMessageBus.java:520-544](../src/main/java/io/eventdriven/core/messaging/kafka/KafkaMessageBus.java#L520-L544), and retries the copies to the queues in [KafkaMessageBus.java:504-505](../src/main/java/io/eventdriven/core/messaging/kafka/KafkaMessageBus.java#L504-L505);
-- on RabbitMQ, Spring AMQP's retry interceptor retries inside the listener, in [RabbitMQMessageBus.java:454-462](../src/main/java/io/eventdriven/core/messaging/rabbitmq/RabbitMQMessageBus.java#L454-L462);
-- a store subscription decides between trying again and the dead letters in [SubscriptionProgress.java:59](../src/main/java/io/eventdriven/core/eventstore/SubscriptionProgress.java#L59) and [SubscriptionProgress.java:97](../src/main/java/io/eventdriven/core/eventstore/SubscriptionProgress.java#L97), and waits in [PostgreSQLSubscription.java:152-163](../src/main/java/io/eventdriven/core/eventstore/postgresql/PostgreSQLSubscription.java#L152-L163);
-- the web API's reads of a view retry in [LongPolling.java:29-49](../src/main/java/io/eventdriven/core/projections/LongPolling.java#L29-L49), and answer `503` in [ApiExceptionHandler.java:46-51](../src/main/java/io/eventdriven/ecommerce/ApiExceptionHandler.java#L46-L51).
+- the command handler's retry on conflicts is in [CommandHandler.cs](../../../Core.Marten/Commands/CommandHandler.cs);
+- the waits of the queues are in [RetryBackOff.cs](../../../Core/Messaging/RetryBackOff.cs), and the choice between trying again and the dead letters at once in [MessageFailureStrategy.cs](../../../Core/Messaging/MessageFailureStrategy.cs);
+- on Kafka, the retries and the dead-letter topic are in [KafkaMessageBus.cs](../../../Core.Kafka/Messaging/KafkaMessageBus.cs), and on RabbitMQ the retries and the dead-letter queue in [RabbitMQMessageBus.cs](../../../Core.RabbitMQ/Messaging/RabbitMQMessageBus.cs);
+- a store subscription decides between trying again and the dead letters, and waits, in [MartenEventPublisher.cs](../../../Core.Marten/Subscriptions/MartenEventPublisher.cs);
+- the web API's reads of a view retry in [LongPolling.cs](../../../Core/Projections/LongPolling.cs).
 
-Docs: [Spring Framework: Resilience features](https://docs.spring.io/spring-framework/reference/core/resilience.html), [ExponentialBackOff](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/util/backoff/ExponentialBackOff.html), Spring Kafka's [Handling Exceptions](https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html) and Spring AMQP's [Resilience: Recovering from Errors and Broker Failures](https://docs.spring.io/spring-amqp/reference/amqp/resilience-recovering-from-errors-and-broker-failures.html). Read [Requeuing Roulette in Event-Driven Architecture and Messaging](https://event-driven.io/en/requeuing_roulette_in_messaging/) and [Long-polling, how to make our async API synchronous](https://event-driven.io/en/long_polling_and_eventual_consistency/).
+Read [Requeuing Roulette in Event-Driven Architecture and Messaging](https://event-driven.io/en/requeuing_roulette_in_messaging/) and [Long-polling, how to make our async API synchronous](https://event-driven.io/en/long_polling_and_eventual_consistency/).
 
 ### Channel, queue and routing key
 
@@ -314,7 +316,7 @@ A *channel* is where a module publishes messages, such as `payments-responses`. 
 
 ### Dead letter
 
-A message that failed every retry, moved aside to its own queue or topic, `<queue>-dlt` on Kafka and `<queue>-dlq` on RabbitMQ. A store subscription sets aside an event that fails the same way on every attempt, such as data the database refuses, as a row in `subscription_dead_letters`, with the reason, and goes on. It's only useful if someone watches it and handles what lands there. Read [On rebuilding read models, Dead-Letter Queues and Why Letting Go is Sometimes the Answer](https://event-driven.io/en/rebuilding_read_models_skipping_events/) and [Requeuing Roulette in Event-Driven Architecture and Messaging](https://event-driven.io/en/requeuing_roulette_in_messaging/).
+A message that failed every retry, moved aside to its own queue or topic, `<queue>-dlt` on Kafka and `<queue>-dlq` on RabbitMQ. A store subscription sets aside an event that fails the same way on every attempt, such as data the database refuses, as a document in its module's `mt_doc_deadletterevent`, and goes on. It's only useful if someone watches it and handles what lands there. Read [On rebuilding read models, Dead-Letter Queues and Why Letting Go is Sometimes the Answer](https://event-driven.io/en/rebuilding_read_models_skipping_events/) and [Requeuing Roulette in Event-Driven Architecture and Messaging](https://event-driven.io/en/requeuing_roulette_in_messaging/).
 
 ### Our facts and their rumours
 
@@ -326,7 +328,7 @@ An external event that carries the result of many internal ones, so readers don'
 
 ### Revision and global position
 
-The *revision* of a record is a number that grows by one with each change of that record, such as the version of one order's stream. The *global position* orders events across all streams. Global positions are "useful for knowing the order of things", but "they're monotonic but may have gaps". Read [Handling Events Coming in an Unknown Order](https://event-driven.io/en/strict_ordering_in_event_handling/) and [Let's talk about positions in event stores](https://event-driven.io/en/lets_talk_about_positions_in_event_stores/).
+The *revision* of a record is a number that grows by one with each change of that record, such as the version of one order's stream. The *global position* orders events across all streams of one store: in this sample, the `seq_id` of `mt_events`, counted by each module on its own. Global positions are "useful for knowing the order of things", but "they're monotonic but may have gaps". Read [Handling Events Coming in an Unknown Order](https://event-driven.io/en/strict_ordering_in_event_handling/) and [Let's talk about positions in event stores](https://event-driven.io/en/lets_talk_about_positions_in_event_stores/).
 
 ### Queue order and processing order
 
@@ -341,4 +343,4 @@ Messages where one only makes sense after the other: a deposit only after the ac
 The value that keeps causally related messages together and in order, while different groups run in parallel, such as an order id: the message group id in SQS FIFO, the session in Azure Service Bus, the record key in Kafka. Grouping costs throughput: "A slow task in one group delays all subsequent tasks in that group." Read [Ordering, Grouping and Consistency in Messaging systems](https://event-driven.io/en/ordering-grouping-and-consistency/).
 
 [tempo]: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22tempo%22%2C%22uid%22%3A%22tempo%22%7D%2C%22query%22%3A%22%22%2C%22queryType%22%3A%22traceql%22%2C%22limit%22%3A20%2C%22tableType%22%3A%22traces%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-6h%22%2C%22to%22%3A%22now%22%7D%7D%7D
-[loki]: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22query%22%3A%22%7Bservice_name%3D%5C%22e-commerce%5C%22%7D%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-6h%22%2C%22to%22%3A%22now%22%7D%7D%7D
+[loki]: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%2C%22query%22%3A%22%7Bservice_name%3D%5C%22orders%5C%22%7D%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-6h%22%2C%22to%22%3A%22now%22%7D%7D%7D

@@ -15,6 +15,13 @@
     "rabbitmq": {
       "type": "http",
       "url": "http://localhost:8095/mcp"
+    },
+    "aspire": {
+      "command": "aspire",
+      "args": [
+        "agent",
+        "mcp"
+      ]
     }
   }
 }

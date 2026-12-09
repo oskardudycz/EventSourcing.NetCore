@@ -64,6 +64,7 @@ app.UseExceptionHandler()
         endpoints.MapCurrentShoppingCartEndpoints();
         endpoints.MapControllers();
         endpoints.MapWorkshop();
+        endpoints.MapMessagePublishing("shopping_carts");
         endpoints.MapOpenApi();
         endpoints.MapAsyncApi();
         endpoints.MapECommerceApiReference(openApiDocument: "shopping_carts", asyncApiDocument: "shopping_carts");

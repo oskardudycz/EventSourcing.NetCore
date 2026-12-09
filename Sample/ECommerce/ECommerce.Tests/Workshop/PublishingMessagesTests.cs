@@ -28,7 +28,7 @@ public class PublishingMessagesTests(ECommerceApps apps)
             .When(PublishMessage(ConfirmPackageSentType, new { shipmentId, carrier = "DHL", trackingNumber = "123" }))
             .Then([
                 ExpectResponse(OK),
-                ExpectPublished(new ConfirmPackageSent(shipmentId, "DHL", "123", null))
+                ExpectPublishedIn(apps.OnKafka.Published, new ConfirmPackageSent(shipmentId, "DHL", "123", null))
             ], ct);
 
     [Fact]
@@ -63,6 +63,6 @@ public class PublishingMessagesTests(ECommerceApps apps)
                     body.ShouldContain("ConfirmPackageSent");
                     body.ShouldContain("trackingNumber");
                 })),
-                ExpectNothingPublished()
+                ExpectNothingPublishedIn(apps.OnKafka.Published)
             ], ct);
 }

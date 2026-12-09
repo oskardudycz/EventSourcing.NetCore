@@ -18,7 +18,7 @@ public class SubscriptionFaultsTests(PostgresContainerFixture postgres): StoreSu
 {
     public record CounterStarted(string CounterId);
 
-    private record StartedCounter(string StreamId, long Sequence);
+    private record StartedCounter(string StreamId, long Sequence, Guid EventId);
 
     private const string Subscription = nameof(MartenEventPublisher);
     private const string OtherSubscription = "OtherEventPublisher";
@@ -30,6 +30,7 @@ public class SubscriptionFaultsTests(PostgresContainerFixture postgres): StoreSu
     private readonly string otherCustomersCounter = Guid.CreateVersion7().ToString();
     private readonly ConcurrentDictionary<string, int> deliveries = new();
     private readonly ConcurrentDictionary<string, bool> counters = new();
+    private readonly ErrorLogs errors = new();
 
     [Fact]
     public async Task FailingOnceAfterTheHandlerDeliversTheEventAgainForTheMatchedCustomerOnly()
@@ -46,6 +47,27 @@ public class SubscriptionFaultsTests(PostgresContainerFixture postgres): StoreSu
         DeliveriesOf(otherCustomersCounter).ShouldBe(1);
         counters.ShouldContainKey(otherCustomersCounter);
     }
+
+    [Fact]
+    public async Task FailingOnceAfterTheHandlerLogsTheFailureAndMarksTheHandleSpanOfThatAttemptAsAnError()
+    {
+        faults.SwitchOn(new FailOnceAfterHandling(EventMatch.Of(Subscription, typeof(CounterStarted), customer)));
+        await SubscribeTheCounters(services => services.AddSingleton<ILoggerProvider>(errors));
+
+        var started = await StartCounterAs(customer, customersCounter);
+        await Eventually(() => HandleSpansOf(started).Count == 2);
+
+        HandleSpansOf(started).Select(span => span.Status).ShouldBe([ActivityStatusCode.Error, ActivityStatusCode.Unset]);
+        errors.Messages.ShouldContain(message =>
+            message.StartsWith($"Subscription '{Subscription}' failed; it continues from its checkpoint in "));
+    }
+
+    private List<Activity> HandleSpansOf(StartedCounter started) =>
+        FinishedSpans.All
+            .Where(span => span.DisplayName == $"handle {nameof(CounterStarted)}"
+                           && Equals(span.GetTagItem("messaging.message.id"), started.EventId.ToString()))
+            .OrderBy(span => span.StartTimeUtc)
+            .ToList();
 
     [Fact]
     public async Task FailingEveryWriteKeepsTheCheckpointBeforeTheEventAndSwitchingItOffLetsTheSubscriptionCatchUp()
@@ -127,7 +149,8 @@ public class SubscriptionFaultsTests(PostgresContainerFixture postgres): StoreSu
         var streamId = await Append(new CounterStarted(counterId));
 
         await using var session = Store.QuerySession();
-        return new StartedCounter(streamId, (await session.Events.FetchStreamAsync(streamId, token: Ct)).Single().Sequence);
+        var started = (await session.Events.FetchStreamAsync(streamId, token: Ct)).Single();
+        return new StartedCounter(streamId, started.Sequence, started.Id);
     }
 
     private async Task<long> CheckpointOf(string subscription)
@@ -159,5 +182,25 @@ public class SubscriptionFaultsTests(PostgresContainerFixture postgres): StoreSu
 
             await Task.Delay(10, Ct);
         }
+    }
+
+    private sealed class ErrorLogs: ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Messages { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Error;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Error)
+                Messages.Enqueue(formatter(state, exception));
+        }
+
+        public void Dispose() { }
     }
 }

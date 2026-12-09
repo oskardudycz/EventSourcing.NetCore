@@ -17,7 +17,8 @@ var polling = TimeSpan.FromMilliseconds(50);
 var patienceWithTheShop = TimeSpan.FromMinutes(1);
 using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
 {
-    BaseAddress = shopUrl, Timeout = TimeSpan.FromSeconds(15)
+    BaseAddress = shopUrl,
+    Timeout = TimeSpan.FromSeconds(15)
 };
 var shop = new ShopClient(http, TimeProvider.System);
 var shopper = new Shopper(shop, scenario, () => DateTimeOffset.UtcNow, logger);

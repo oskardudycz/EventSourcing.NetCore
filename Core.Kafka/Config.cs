@@ -28,7 +28,7 @@ public static class Config
                 .AddSingleton<IProducer<string, byte[]>>(_ =>
                     new ProducerBuilder<string, byte[]>(options.ProducerConfig()).Build());
             foreach (var group in groups.All)
-                transport.AddSingleton<IConsumer<string, byte[]>>(_ =>
+                transport.AddTransient<IConsumer<string, byte[]>>(_ =>
                     new ConsumerBuilder<string, byte[]>(options.ConsumerConfig(group.Name)).Build());
             transport.AddHostedService(sp => sp.GetRequiredService<KafkaMessageBus>());
         });
