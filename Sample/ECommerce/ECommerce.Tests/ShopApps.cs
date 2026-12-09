@@ -113,10 +113,14 @@ public sealed class ShopApps
         await Carts.DisposeAsync();
     }
 
-    internal ApiSpecification<TProgram> Plugged<TProgram>(ApiSpecification<TProgram> app, string name)
+    internal ApiSpecification<TProgram> Plugged<TProgram>(
+        ApiSpecification<TProgram> app,
+        string name,
+        MartenPlugin? marten = null
+    )
         where TProgram : class =>
         app.Use(broker)
-            .Use(new MartenPlugin())
+            .Use(marten ?? new MartenPlugin())
             .Use(new PublishedThroughTheBus(this))
             .Use(new AppendedForCustomers(Customers))
             .Use(new MessageFaultsPlugin(Faults))

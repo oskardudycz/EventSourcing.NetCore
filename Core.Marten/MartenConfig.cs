@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Core.Configuration;
 using Core.Ids;
 using Core.Marten.Ids;
@@ -63,10 +64,7 @@ public static class MartenConfigExtensions
             {
                 var dataSource = sp.GetService<NpgsqlDataSource>();
                 if (dataSource != null)
-                {
                     martenConfig.ConnectionString = dataSource.ConnectionString;
-                    Console.WriteLine(dataSource.ConnectionString);
-                }
 
                 return SetStoreOptions(martenConfig, configureOptions);
             })
@@ -83,13 +81,21 @@ public static class MartenConfigExtensions
         return config;
     }
 
+    public static NpgsqlDataSourceBuilder TracingOnlyAppWork(this NpgsqlDataSourceBuilder builder) =>
+        builder.ConfigureTracing(tracing => tracing
+            .ConfigureCommandFilter(_ => IsInAppSpan())
+            .ConfigureBatchFilter(_ => IsInAppSpan()));
+
+    private static bool IsInAppSpan() =>
+        Activity.Current is { Source.Name: not "Marten" };
+
     private static StoreOptions SetStoreOptions(
         MartenConfig martenConfig,
         Action<StoreOptions>? configureOptions = null
     )
     {
         var options = new StoreOptions();
-        options.Connection(martenConfig.ConnectionString);
+        options.Connection(new NpgsqlDataSourceBuilder(martenConfig.ConnectionString).TracingOnlyAppWork().Build());
         options.AutoCreateSchemaObjects = AutoCreate.CreateOrUpdate;
 
         var schemaName = Environment.GetEnvironmentVariable("SchemaName");

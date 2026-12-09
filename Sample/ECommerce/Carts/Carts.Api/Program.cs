@@ -6,6 +6,7 @@ using Carts.Api.Workshop;
 using Core;
 using Core.Configuration;
 using Core.Kafka;
+using Core.Marten;
 using Core.Messaging;
 using Core.OpenTelemetry;
 using Core.RabbitMQ;
@@ -28,7 +29,7 @@ builder
                 .DisableConsoleExporter(true)
         ))
     .Services
-    .AddNpgsqlDataSource(builder.Configuration.GetRequiredConnectionString("carts"))
+    .AddNpgsqlDataSource(builder.Configuration.GetRequiredConnectionString("carts"), dataSource => dataSource.TracingOnlyAppWork())
     .AddECommerceOpenApi(
         "shopping_carts",
         "Shopping carts",
