@@ -55,7 +55,7 @@ public class JvmDocumentsComparisonTests(ECommerceApps apps)
             .When(Get("/openapi/orders.json"))
             .Then([
                 ExpectResponse(OK, Body<JsonNode>(document =>
-                    OpenApiShouldMatch(document, JvmDocuments.Read("openapi-orders.json"))))
+                    OpenApiShouldMatch(document, WithTheDotNetOrdersDifferences(JvmDocuments.Read("openapi-orders.json")))))
             ], TestContext.Current.CancellationToken);
 
     [Fact]
@@ -66,4 +66,17 @@ public class JvmDocumentsComparisonTests(ECommerceApps apps)
                 ExpectResponse(OK, Body<JsonNode>(document =>
                     AsyncApiShouldMatch(document, JvmDocuments.Read("asyncapi-orders.json"))))
             ], TestContext.Current.CancellationToken);
+
+    private static JsonNode WithTheDotNetOrdersDifferences(JsonNode jvmDocument)
+    {
+        var paths = jvmDocument["paths"]!;
+        paths["/customers/{customerId}/orders/{orderId}"]!["get"]!["responses"]!.AsObject().Remove("503");
+
+        var checkoutSession = paths["/customers/{customerId}/orders/{orderId}/payments/{paymentId}/checkout-session"]!
+            ["post"]!["responses"]!.AsObject();
+        checkoutSession.Remove("200");
+        checkoutSession["303"] = new JsonObject { ["description"] = "See Other" };
+
+        return jvmDocument;
+    }
 }

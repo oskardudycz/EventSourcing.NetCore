@@ -1,5 +1,6 @@
 using Ogooreck.API;
 using Orders.Messaging;
+using Shouldly;
 using Xunit;
 using static System.Net.HttpStatusCode;
 using static Ogooreck.API.ApiSpecification;
@@ -119,6 +120,15 @@ public abstract class OrdersApiTests
                         paymentId = retriedPaymentId.Value,
                         actions = new[] { "PayNow", "CancelOrder" }
                     }))
+                ], ct);
+
+        [Fact]
+        public Task GetOrderStatus_Succeeds_WithThePlacingTimeInUtcWithZ() =>
+            api.Given(placedOrder)
+                .When(GetOrderStatus(customerId, orderId))
+                .Then([
+                    ExpectResponse(OK, Satisfying(async response =>
+                        (await response.Content.ReadAsStringAsync(ct)).ShouldMatch("\"placedAt\":\"[^\"]+Z\"")))
                 ], ct);
 
         [Fact]

@@ -4,7 +4,10 @@ namespace Core.Messaging;
 
 public class MessageSerializer(MessageTypeMapper typeMapper)
 {
-    public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new UtcInstantJsonConverter() }
+    };
 
     public MessageTypeMapper TypeMapper => typeMapper;
 

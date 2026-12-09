@@ -1,1 +1,1 @@
-﻿{"orderId":"urn:ecommerce:order:00000000-0000-0000-0000-000000000002","customerId":"00000000-0000-0000-0000-000000000001","placedAt":"2026-01-01T12:00:00+00:00","totalPrice":129.99,"progress":"AwaitingPayment","version":0}
+﻿{"orderId":"urn:ecommerce:order:00000000-0000-0000-0000-000000000002","customerId":"00000000-0000-0000-0000-000000000001","placedAt":"2026-01-01T12:00:00Z","totalPrice":129.99,"progress":"AwaitingPayment","version":0}
