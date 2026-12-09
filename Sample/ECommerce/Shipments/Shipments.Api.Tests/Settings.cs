@@ -9,4 +9,4 @@ using Xunit.v3;
 
 namespace Shipments.Api.Tests;
 
-public class TestPostgres(): PostgresContainerFixture("ConnectionStrings__ShipmentsDatabase");
+public class TestPostgres(): PostgresContainerFixture("ConnectionStrings__shipments", "EventStore__ConnectionString");

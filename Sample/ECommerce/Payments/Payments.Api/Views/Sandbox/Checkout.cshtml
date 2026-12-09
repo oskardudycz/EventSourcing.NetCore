@@ -1,0 +1,61 @@
+@using System.Globalization
+@model SandboxCheckoutPage.CheckoutPage
+@{
+  var amount = "$" + Model.Checkout.Amount.ToString("N2", CultureInfo.InvariantCulture);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout · Sandbox</title>
+  <link rel="stylesheet" href="~/css/checkout.css">
+</head>
+<body>
+<div class="checkout">
+  <section class="summary">
+    <a class="back" href="@Model.Checkout.CancelUrl">&larr; Back to Demo Shop</a>
+    <p class="merchant">Demo Shop <span class="sandbox">Sandbox</span></p>
+    <p class="label">Pay Demo Shop</p>
+    <p class="amount">@amount</p>
+  </section>
+  <section class="payment">
+    @if (Model.Expired)
+    {
+      <div class="expired">
+        <h1>This checkout session has expired</h1>
+        <p>Go back to the shop and choose "Pay now" again.</p>
+        <a class="button" href="@Model.Checkout.CancelUrl">Back to Demo Shop</a>
+      </div>
+    }
+    else
+    {
+      <form method="post" action="/sandbox/checkout/@Model.Checkout.Id">
+        <h1>Pay with card</h1>
+        <label for="cardNumber">Card information</label>
+        <div class="card-fields">
+          <input id="cardNumber" name="cardNumber" inputmode="numeric" autocomplete="off" list="test-cards"
+                 placeholder="1234 1234 1234 1234" required>
+          <datalist id="test-cards">
+            <option value="4242 4242 4242 4242">Pays</option>
+            <option value="4000 0000 0000 0002">Is declined</option>
+          </datalist>
+          <div class="row">
+            <input aria-label="Expiration" placeholder="MM / YY" autocomplete="cc-exp">
+            <input aria-label="CVC" placeholder="CVC" autocomplete="cc-csc">
+          </div>
+        </div>
+        <label for="name">Cardholder name</label>
+        <input id="name" placeholder="Full name on card" autocomplete="cc-name">
+        @if (Model.Error != null)
+        {
+          <p class="error">@Model.Error</p>
+        }
+        <button class="pay" type="submit">Pay @amount</button>
+        <p class="hint">Sandbox: pick a test card in the card number field. 4242 4242 4242 4242 pays, 4000 0000 0000 0002 is declined.</p>
+      </form>
+    }
+  </section>
+</div>
+</body>
+</html>

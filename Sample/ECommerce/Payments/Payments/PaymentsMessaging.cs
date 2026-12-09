@@ -1,9 +1,6 @@
 using Core.Messaging;
 using Microsoft.Extensions.DependencyInjection;
-using Payments.Payments.DiscardingPayment;
-using Payments.Payments.FailingPayment;
-using Payments.Payments.FinalizingPayment;
-using Payments.Payments.RequestingPayment;
+using Payments.Messaging;
 
 namespace Payments;
 
@@ -11,24 +8,38 @@ public static class PaymentsMessaging
 {
     public const string Requests = "payments-requests";
     public const string Responses = "payments-responses";
-    public const string OrdersPaymentsResponses = "orders-payments-responses";
+    public const string Internal = "payments-internal";
 
     internal static IServiceCollection AddPaymentsMessaging(this IServiceCollection services) =>
         services
             .AddSingleton(new MessageMapping()
-                .Register<PaymentRequest>("orders.request_payment:v1")
-                .Register<DiscardPayment>("orders.discard_payment:v1")
-                .Register<PaymentFinalized>("payments.payment_finalized:v1")
+                .Trust(typeof(PaymentsMessageHandlers).Namespace!)
+                .Register<AuthorizePayment>("orders.authorize_payment:v1")
+                .Register<CapturePayment>("orders.capture_payment:v1")
+                .Register<CancelPayment>("orders.cancel_payment:v1")
+                .Register<PaymentAuthorized>("payments.payment_authorized:v1")
+                .Register<PaymentCaptured>("payments.payment_captured:v1")
                 .Register<PaymentFailed>("payments.payment_failed:v1"))
             .AddSingleton(new MessageChannel(Requests))
             .AddSingleton(new MessageChannel(Responses))
-            .AddSingleton(new MessageQueue(Requests, Requests, "#"))
-            .AddSingleton(new MessageQueue(OrdersPaymentsResponses, Responses, "#"))
+            .AddSingleton(new MessageChannel(Internal))
             .AddSingleton(new MessageRoutes()
-                .RouteTarget<PaymentFinalized>(_ => Responses)
-                .RouteKey<PaymentFinalized>(finalized => finalized.OrderId)
-                .RouteTarget<PaymentFailed>(_ => Responses)
-                .RouteKey<PaymentFailed>(failed => failed.OrderId))
-            .Subscribe<PaymentRequest, HandlePaymentRequest>(Requests)
-            .Subscribe<DiscardPayment, HandleDiscardPayment>(Requests);
+                .RouteTarget<AuthorizePayment>(_ => Requests)
+                .RouteTarget<CapturePayment>(_ => Requests)
+                .RouteTarget<CancelPayment>(_ => Requests)
+                .Route<PaymentAuthorized>(@event => new RoutingTarget(Responses, RoutingKeyOf(@event.ReferenceId)))
+                .Route<PaymentCaptured>(@event => new RoutingTarget(Responses, RoutingKeyOf(@event.ReferenceId)))
+                .Route<PaymentFailed>(@event => new RoutingTarget(Responses, RoutingKeyOf(@event.ReferenceId)))
+                .RouteTarget(MessageRoutes.InNamespace(typeof(PaymentsMessageHandlers).Namespace!), Internal)
+                .RouteKey<AuthorizePayment>(command => RoutingKeyOf(command.PaymentId))
+                .RouteKey<CapturePayment>(command => RoutingKeyOf(command.PaymentId))
+                .RouteKey<CancelPayment>(command => RoutingKeyOf(command.PaymentId))
+                .RouteKey<ConfirmPaymentAuthorization>(command => RoutingKeyOf(command.PaymentId))
+                .RouteKey<ConfirmPaymentCapture>(command => RoutingKeyOf(command.PaymentId))
+                .RouteKey<FailPaymentCapture>(command => RoutingKeyOf(command.PaymentId))
+                .RouteKey<TimeOutPayment>(command => RoutingKeyOf(command.PaymentId))
+                .RouteKey<ExpirePaymentAuthorization>(command => RoutingKeyOf(command.PaymentId)));
+
+    private static string RoutingKeyOf(string urn) =>
+        string.Join('.', urn.Split(':', 4)[1..]);
 }

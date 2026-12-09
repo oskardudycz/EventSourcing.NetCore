@@ -1,18 +1,18 @@
 using Bielu.AspNetCore.AsyncApi.Extensions;
 using Core;
-using Core.Exceptions;
+using Core.Configuration;
 using Core.Kafka;
 using Core.Messaging;
 using Core.OpenTelemetry;
-using Core.WebApi.Middlewares.ExceptionHandling;
+using Core.RabbitMQ;
 using ECommerce.ServiceDefaults;
-using Npgsql;
-using OpenTelemetry.Trace;
+using Marten.Events.Daemon;
 using Shipments;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
+    .AddNpgsqlDataSource(builder.Configuration.GetRequiredConnectionString("shipments"))
     .AddOpenApi()
     .AddECommerceAsyncApi(
         "shipments",
@@ -20,32 +20,33 @@ builder.Services
         events: ["StockReserved", "PackageWasSent", "ShipmentFailed"]
     )
     .AddCoreServices()
-    .AddDefaultExceptionHandler(
-        (exception, _) => exception switch
-        {
-            AggregateNotFoundException => exception.MapToProblemDetails(StatusCodes.Status404NotFound),
-            // TODO: Add here EF concurrency exception
-            // ConcurrencyException => exception.MapToProblemDetails(StatusCodes.Status412PreconditionFailed),
-            _ => null
-        })
+    .AddProblemDetails()
     .AddShipmentsModule(builder.Configuration)
-    .AddKafkaMessageBus(builder.Configuration)
+    .AddKafkaMessageBus(builder.Configuration, kafka => kafka
+        .ConsumerGroup(ShipmentsMessaging.Requests, topic: ShipmentsMessaging.Requests)
+        .ConsumerGroup(ShipmentsMessaging.Internal, topic: ShipmentsMessaging.Internal))
+    .AddRabbitMQMessageBus(builder.Configuration, rabbit => rabbit
+        .Queue(ShipmentsMessaging.Requests, boundTo: ShipmentsMessaging.Requests)
+        .Queue(ShipmentsMessaging.Internal, boundTo: ShipmentsMessaging.Internal))
     .AddMessageBus(builder.Configuration)
     .AddOpenTelemetry("Shipments", OpenTelemetryOptions.Build(options =>
-        options.WithTracing(t =>
-            t.AddOtlpExporter()
-                .AddNpgsql()
-        ).DisableConsoleExporter(true)
+        options
+            .WithTracing(t => t.AddSource("Marten"))
+            .WithMetrics(m => m.AddMeter("Marten"))
+            .DisableConsoleExporter(true)
     ))
-    .AddControllers();
-// TODO: Add optimistic concurrency here
-// .AddOptimisticConcurrencyMiddleware();
+    .AddControllersWithViews();
+
+builder.AddDefaultHealthChecks();
+builder.Services
+    .AddHealthChecks()
+    .AddMartenAsyncDaemonHealthCheck(maxEventLag: 500);
 
 var app = builder.Build();
 
 app.UseExceptionHandler()
-    // TODO: Add optimistic concurrency here
-    // .UseOptimisticConcurrencyMiddleware()
+    .UseCustomerOfTheRequest()
+    .UseStaticFiles()
     .UseRouting()
     .UseAuthorization()
     .UseEndpoints(endpoints =>
@@ -53,8 +54,9 @@ app.UseExceptionHandler()
         endpoints.MapControllers();
         endpoints.MapAsyncApi();
         endpoints.MapECommerceApiReference(openApiDocument: null, asyncApiDocument: "shipments");
-    })
-    .ConfigureShipmentsModule();
+    });
+
+app.MapDefaultEndpoints();
 
 app.Run();
 

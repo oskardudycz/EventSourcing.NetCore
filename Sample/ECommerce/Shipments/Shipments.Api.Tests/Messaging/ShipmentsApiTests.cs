@@ -1,19 +1,18 @@
+using Microsoft.Extensions.DependencyInjection;
 using Ogooreck.API;
 using Shipments.Messaging;
 using Shouldly;
 using Xunit;
 using static Ogooreck.API.ApiSpecification;
 using static Shipments.Api.Tests.Messaging.ShipmentRequests;
+using SandboxWarehouse = Shipments.Sandbox.SandboxWarehouse;
 
 namespace Shipments.Api.Tests.Messaging;
 
 public abstract class ShipmentsApiTests
 {
-    private const string NotImplemented = "Not implemented: shipments module";
-
     private readonly ShipmentsApi api;
-    private readonly Time time = new();
-    private readonly SandboxWarehouse warehouse = new();
+    private readonly Time time;
     private readonly CancellationToken ct = TestContext.Current.CancellationToken;
 
     private readonly string referenceId = $"urn:ecommerce:order:{Guid.NewGuid()}";
@@ -29,6 +28,7 @@ public abstract class ShipmentsApiTests
     private ShipmentsApiTests(ShipmentsApi api)
     {
         this.api = api;
+        time = new Time(api);
         shipmentId = ShipmentId.DerivedFrom(referenceId);
         products = [shoes];
         reservedStock = [Publish(new ReserveStock(referenceId, products, null, null))];
@@ -36,9 +36,11 @@ public abstract class ShipmentsApiTests
         sentPackage = Scenario(requestedFulfillment, WarehouseSendsThePackage(shipmentId));
     }
 
+    private SandboxWarehouse Warehouse => api.Services.GetRequiredService<SandboxWarehouse>();
+
     public class ReservingStock(ShipmentsApi api): ShipmentsApiTests(api)
     {
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public Task ReserveStock_SetsTheProductsAsideAndTellsTheRequester_WhenEverythingIsAvailable() =>
             api.Given()
                 .When(Publish(new ReserveStock(referenceId, products, null, null)))
@@ -48,7 +50,7 @@ public abstract class ShipmentsApiTests
                     ExpectPublished(new StockReserved(shipmentId.Value, referenceId, time.Now))
                 ], ct);
 
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public Task ReserveStock_FailsTheShipment_WhenAProductIsOutOfStock()
         {
             ProductItem[] productItems = [shoes, shirt];
@@ -63,17 +65,17 @@ public abstract class ShipmentsApiTests
                 ], ct);
         }
 
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public async Task ReserveStock_DoesNotAskTheFulfillmentServiceYet()
         {
             await api.Given()
                 .When(Publish(new ReserveStock(referenceId, products, null, null)))
                 .Then([], ct);
 
-            warehouse.RequestsFor(shipmentId).ShouldBe([StockCheckOf(shoes)]);
+            Warehouse.RequestsFor(shipmentId).ShouldBe([StockCheckOf(shoes)]);
         }
 
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public Task ReserveStock_ChangesNothing_ForTheSameReferenceAgain() =>
             api.Given(reservedStock)
                 .When(Publish(new ReserveStock(referenceId, products, null, null)))
@@ -82,7 +84,7 @@ public abstract class ShipmentsApiTests
 
     public class RequestingFulfillment(ShipmentsApi api): ShipmentsApiTests(api)
     {
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public async Task RequestFulfillment_AsksTheFulfillmentServiceForTheReservedProducts()
         {
             await api.Given(reservedStock)
@@ -92,10 +94,10 @@ public abstract class ShipmentsApiTests
                     ExpectNothingPublished()
                 ], ct);
 
-            warehouse.RequestsFor(shipmentId).ShouldBe([StockCheckOf(shoes), RequestOf(shoes)]);
+            Warehouse.RequestsFor(shipmentId).ShouldBe([StockCheckOf(shoes), RequestOf(shoes)]);
         }
 
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public Task RequestFulfillment_KeepsTheRequestWithoutTellingAnyone_WhenTheFulfillmentServiceIsUnreachable() =>
             api.Given(reservedStock, WarehouseIsUnreachableFor(shipmentId))
                 .When(Publish(new RequestFulfillment(shipmentId.Value, null)))
@@ -104,17 +106,17 @@ public abstract class ShipmentsApiTests
                     ExpectNothingPublished()
                 ], ct);
 
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public async Task RequestFulfillment_ChangesNothing_ForARequestedFulfillment()
         {
             await api.Given(requestedFulfillment)
                 .When(Publish(new RequestFulfillment(shipmentId.Value, null)))
                 .Then([ExpectNothingAppended(), ExpectNothingPublished()], ct);
 
-            warehouse.RequestsFor(shipmentId).Count(request => request == RequestOf(shoes)).ShouldBe(1);
+            Warehouse.RequestsFor(shipmentId).Count(request => request == RequestOf(shoes)).ShouldBe(1);
         }
 
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public async Task RequestFulfillment_ChangesNothing_WhenAProductWasOutOfStock()
         {
             await api.Given(
@@ -123,10 +125,10 @@ public abstract class ShipmentsApiTests
                 .When(Publish(new RequestFulfillment(shipmentId.Value, null)))
                 .Then([ExpectNothingAppended(), ExpectNothingPublished()], ct);
 
-            warehouse.RequestsFor(shipmentId).ShouldBe([StockCheckOf(shoes)]);
+            Warehouse.RequestsFor(shipmentId).ShouldBe([StockCheckOf(shoes)]);
         }
 
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public Task RequestFulfillment_ChangesNothing_WithoutAReservation() =>
             api.Given()
                 .When(Publish(new RequestFulfillment(shipmentId.Value, null)))
@@ -135,7 +137,7 @@ public abstract class ShipmentsApiTests
 
     public class SendingThePackage(ShipmentsApi api): ShipmentsApiTests(api)
     {
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public Task ConfirmPackageSent_TellsTheRequesterTheCarrierAndTheTrackingNumber() =>
             api.Given(requestedFulfillment)
                 .When(WarehouseSendsThePackage(shipmentId))
@@ -146,7 +148,7 @@ public abstract class ShipmentsApiTests
                         new PackageWasSent(shipmentId.Value, referenceId, Carrier, TrackingNumber, time.Now))
                 ], ct);
 
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public Task RejectFulfillment_FailsTheShipment_ForARequestedFulfillment() =>
             api.Given(requestedFulfillment)
                 .When(WarehouseRejectsTheRequest(shipmentId))
@@ -159,7 +161,7 @@ public abstract class ShipmentsApiTests
 
     public class DeliveringThePackage(ShipmentsApi api): ShipmentsApiTests(api)
     {
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public Task DeliverPackage_RecordsTheDeliveryWithoutTellingAnyone_ForASentPackage() =>
             api.Given(sentPackage)
                 .When(WarehouseDeliversThePackage(shipmentId))
@@ -168,7 +170,7 @@ public abstract class ShipmentsApiTests
                     ExpectNothingPublished()
                 ], ct);
 
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public Task DeliverPackage_ChangesNothing_ForAPackageThatWasNotSent() =>
             api.Given(reservedStock)
                 .When(WarehouseDeliversThePackage(shipmentId))
@@ -177,7 +179,7 @@ public abstract class ShipmentsApiTests
 
     public class ReleasingStock(ShipmentsApi api): ShipmentsApiTests(api)
     {
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public Task ReleaseStock_PutsTheProductsBackWithoutTellingAnyone_ForReservedStock() =>
             api.Given(reservedStock)
                 .When(Publish(new ReleaseStock(shipmentId.Value, null)))
@@ -186,7 +188,7 @@ public abstract class ShipmentsApiTests
                     ExpectNothingPublished()
                 ], ct);
 
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public Task ReleaseStock_PutsTheProductsBack_WhenTheFulfillmentServiceWasUnreachable() =>
             api.Given(
                     reservedStock,
@@ -198,7 +200,7 @@ public abstract class ShipmentsApiTests
                     ExpectNothingPublished()
                 ], ct);
 
-        [Fact(Skip = NotImplemented)]
+        [Fact]
         public Task ReleaseStock_ChangesNothing_ForASentPackage() =>
             api.Given(sentPackage)
                 .When(Publish(new ReleaseStock(shipmentId.Value, null)))

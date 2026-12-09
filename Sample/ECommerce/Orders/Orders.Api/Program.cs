@@ -1,17 +1,16 @@
 using Bielu.AspNetCore.AsyncApi.Extensions;
 using Core;
 using Core.Configuration;
-using Core.Exceptions;
 using Core.Kafka;
 using Core.Messaging;
 using Core.OpenTelemetry;
-using Core.Scheduling;
-using Core.WebApi.Middlewares.ExceptionHandling;
-using Core.WebApi.OptimisticConcurrency;
+using Core.RabbitMQ;
 using ECommerce.ServiceDefaults;
-using JasperFx;
 using Orders;
+using Orders.Api;
 using Orders.Api.CustomerOrders;
+using Orders.Api.Payments;
+using Shop.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,30 +39,43 @@ builder
         }
     )
     .AddCoreServices()
-    .AddDefaultExceptionHandler(
-        (exception, _) => exception switch
-        {
-            AggregateNotFoundException => exception.MapToProblemDetails(StatusCodes.Status404NotFound),
-            ConcurrencyException => exception.MapToProblemDetails(StatusCodes.Status412PreconditionFailed),
-            _ => null
-        })
+    .AddExceptionHandler<ApiExceptionHandler>()
+    .AddProblemDetails()
+    .AddSingleton(new LongPollingDeadline(builder.Configuration.GetValue<TimeSpan>("Api:LongPolling:Deadline")))
+    .AddSingleton(builder.Configuration.GetRequiredConfig<ShopLayout>("Shop"))
     .AddOrdersModule(builder.Configuration)
-    .AddKafkaMessageBus(builder.Configuration)
+    .AddKafkaMessageBus(builder.Configuration, kafka => kafka
+        .ConsumerGroup(OrdersMessaging.PaymentsResponses, topic: "payments-responses",
+            keys: OrdersMessaging.ResponsesForOrders)
+        .ConsumerGroup(OrdersMessaging.ShipmentsResponses, topic: "shipments-responses",
+            keys: OrdersMessaging.ResponsesForOrders)
+        .ConsumerGroup(OrdersMessaging.ShoppingCartsExternal, topic: "shopping_carts-external")
+        .ConsumerGroup(OrdersMessaging.Internal, topic: OrdersMessaging.Internal))
+    .AddRabbitMQMessageBus(builder.Configuration, rabbit => rabbit
+        .Queue(OrdersMessaging.PaymentsResponses, boundTo: "payments-responses",
+            pattern: OrdersMessaging.ResponsesForOrders)
+        .Queue(OrdersMessaging.ShipmentsResponses, boundTo: "shipments-responses",
+            pattern: OrdersMessaging.ResponsesForOrders)
+        .Queue(OrdersMessaging.ShoppingCartsExternal, boundTo: "shopping_carts-external")
+        .Queue(OrdersMessaging.Internal, boundTo: OrdersMessaging.Internal))
     .AddMessageBus(builder.Configuration)
-    .AddOptimisticConcurrencyMiddleware()
     .AddOpenTelemetry("Orders", OpenTelemetryOptions.Build(options =>
         options
-            .WithTracing(t => t.AddSource("Marten", "Quartz"))
-            .WithMetrics(m => m.AddMeter("Marten", "Quartz"))
+            .WithTracing(t => t.AddSource("Marten"))
+            .WithMetrics(m => m.AddMeter("Marten"))
             .DisableConsoleExporter(true)
     ))
-    .AddQuartzDefaults()
-    .AddControllers();
+    .AddControllersWithViews();
+
+builder.Services.AddHttpClient<PaymentsClient>(client =>
+        client.BaseAddress = builder.Configuration.GetValue<Uri>("Payments:BaseAddress"))
+    .RemoveAllResilienceHandlers();
 
 var app = builder.Build();
 
 app.UseExceptionHandler()
-    .UseOptimisticConcurrencyMiddleware()
+    .UseCustomerOfTheRequest()
+    .UseStaticFiles()
     .UseRouting()
     .UseAuthorization()
     .UseEndpoints(endpoints =>
@@ -74,6 +86,8 @@ app.UseExceptionHandler()
         endpoints.MapAsyncApi();
         endpoints.MapECommerceApiReference(openApiDocument: "orders", asyncApiDocument: "orders");
     });
+
+app.MapDefaultEndpoints();
 
 app.Run();
 

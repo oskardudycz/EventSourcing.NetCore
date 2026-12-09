@@ -1,0 +1,1 @@
+﻿{"paymentId":"urn:ecommerce:payment:00000000-0000-0000-0000-000000000001","referenceId":"urn:ecommerce:order:00000000-0000-0000-0000-000000000002","amount":129.99,"requestedAt":"2026-01-01T12:00:00+00:00","timesOutAt":"2026-01-01T12:30:00+00:00"}

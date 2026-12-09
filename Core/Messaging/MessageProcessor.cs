@@ -6,9 +6,9 @@ public static class MessageProcessor
     {
         var messageType = envelope.Message.GetType();
 
-        foreach (var subscription in provider.GetServices<MessageSubscription>()
-                     .Where(subscription => subscription.Queue == null && subscription.MessageType == messageType))
-            await MessageContext.Process(subscription.Name, () => subscription.Handle(provider, envelope, ct))
+        foreach (var handler in provider.GetServices<MessageHandler>()
+                     .Where(handler => handler.MessageType == messageType))
+            await MessageContext.Process(handler.Name, () => handler.Handle(provider, envelope, ct))
                 .ConfigureAwait(false);
     }
 

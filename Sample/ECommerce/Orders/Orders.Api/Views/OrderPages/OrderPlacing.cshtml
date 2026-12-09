@@ -1,0 +1,17 @@
+@model OrderPages.OrderPage
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <noscript><meta http-equiv="refresh" content="1"></noscript>
+  <script src="~/_content/Shop.Pages/htmx.min.js" defer></script>
+  <title>Order status · Demo Shop</title>
+  <link rel="stylesheet" href="~/_content/Shop.Pages/css/shop.css">
+  <meta name="htmx-config" content='{"morphIgnore":["data-htmx-powered","open","data-copied"]}'>
+</head>
+<body>
+<partial name="~/Views/Shop/_Header.cshtml" model='new ShopHeader(Model.CustomerId, "orders")' />
+<partial name="_OrderPlacing" model="Model" />
+</body>
+</html>

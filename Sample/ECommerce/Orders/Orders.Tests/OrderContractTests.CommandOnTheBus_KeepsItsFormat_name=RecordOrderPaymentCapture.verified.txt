@@ -1,0 +1,1 @@
+﻿{"orderId":"urn:ecommerce:order:00000000-0000-0000-0000-000000000002","paymentId":"urn:ecommerce:payment:00000000-0000-0000-0000-000000000003","capturedAt":"2026-01-01T12:00:00+00:00"}

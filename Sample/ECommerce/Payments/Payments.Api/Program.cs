@@ -1,47 +1,51 @@
 using Bielu.AspNetCore.AsyncApi.Extensions;
 using Core;
 using Core.Configuration;
-using Core.Exceptions;
 using Core.Kafka;
 using Core.Messaging;
 using Core.OpenTelemetry;
-using Core.WebApi.Middlewares.ExceptionHandling;
-using Core.WebApi.OptimisticConcurrency;
+using Core.RabbitMQ;
 using ECommerce.ServiceDefaults;
-using JasperFx;
 using Marten.Events.Daemon;
 using Payments;
+using Payments.Api;
+using Payments.Api.CheckoutSessions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
     .AddNpgsqlDataSource(builder.Configuration.GetRequiredConnectionString("payments"))
-    .AddOpenApi()
+    .AddECommerceOpenApi(
+        "payments",
+        "Payments",
+        "Checkout sessions at the payment provider, where the customer authorizes a payment"
+    )
     .AddECommerceAsyncApi(
         "payments",
         "Payments through a payment provider. The customer authorizes a payment on the provider's page. The shop charges the customer later, or cancels the payment. It answers on payments-responses.",
         events: ["PaymentAuthorized", "PaymentCaptured", "PaymentFailed"]
     )
     .AddCoreServices()
-    .AddDefaultExceptionHandler(
-        (exception, _) => exception switch
-        {
-            AggregateNotFoundException => exception.MapToProblemDetails(StatusCodes.Status404NotFound),
-            ConcurrencyException => exception.MapToProblemDetails(StatusCodes.Status412PreconditionFailed),
-            _ => null
-        })
+    .AddExceptionHandler<ApiExceptionHandler>()
+    .AddProblemDetails()
+    .AddSingleton(new LongPollingDeadline(builder.Configuration.GetValue<TimeSpan>("Api:LongPolling:Deadline")))
     .AddPaymentsModule(builder.Configuration)
-    .AddKafkaMessageBus(builder.Configuration)
+    .AddKafkaMessageBus(builder.Configuration, kafka => kafka
+        .ConsumerGroup(PaymentsMessaging.Requests, topic: PaymentsMessaging.Requests)
+        .ConsumerGroup(PaymentsMessaging.Internal, topic: PaymentsMessaging.Internal))
+    .AddRabbitMQMessageBus(builder.Configuration, rabbit => rabbit
+        .Queue(PaymentsMessaging.Requests, boundTo: PaymentsMessaging.Requests)
+        .Queue(PaymentsMessaging.Internal, boundTo: PaymentsMessaging.Internal))
     .AddMessageBus(builder.Configuration)
-    .AddOptimisticConcurrencyMiddleware()
     .AddOpenTelemetry("Payments", OpenTelemetryOptions.Build(options =>
         options
             .WithTracing(t => t.AddSource("Marten"))
             .WithMetrics(m => m.AddMeter("Marten"))
             .DisableConsoleExporter(true)
     ))
-    .AddControllers();
+    .AddControllersWithViews();
 
+builder.AddDefaultHealthChecks();
 builder.Services
     .AddHealthChecks()
     .AddMartenAsyncDaemonHealthCheck(maxEventLag: 500);
@@ -49,15 +53,20 @@ builder.Services
 var app = builder.Build();
 
 app.UseExceptionHandler()
-    .UseOptimisticConcurrencyMiddleware()
+    .UseCustomerOfTheRequest()
+    .UseStaticFiles()
     .UseRouting()
     .UseAuthorization()
     .UseEndpoints(endpoints =>
     {
+        endpoints.MapCheckoutSessionEndpoints();
         endpoints.MapControllers();
+        endpoints.MapOpenApi();
         endpoints.MapAsyncApi();
-        endpoints.MapECommerceApiReference(openApiDocument: null, asyncApiDocument: "payments");
+        endpoints.MapECommerceApiReference(openApiDocument: "payments", asyncApiDocument: "payments");
     });
+
+app.MapDefaultEndpoints();
 
 app.Run();
 

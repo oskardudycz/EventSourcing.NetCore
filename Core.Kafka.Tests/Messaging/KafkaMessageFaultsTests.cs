@@ -12,8 +12,9 @@ public class KafkaMessageFaultsTests(KafkaContainerFixture kafka): BrokerMessage
 {
     private ApiSpecification<KafkaBus>? app;
 
-    protected override void AddBus(IServiceCollection services) =>
-        services.AddKafkaMessageBus(KafkaBus.Configuration(kafka)).AddMessageBus(KafkaBus.Configuration(kafka));
+    protected override void AddBus(IServiceCollection services, IReadOnlyList<MessageBusTests.Listener> listeners) =>
+        services.AddKafkaMessageBus(KafkaBus.Configuration(kafka), groups => KafkaBus.Listen(groups, listeners))
+            .AddMessageBus(KafkaBus.Configuration(kafka));
 
     protected override async Task<IMessageBus> Start(IServiceCollection services, MessageFaultsPlugin faults)
     {

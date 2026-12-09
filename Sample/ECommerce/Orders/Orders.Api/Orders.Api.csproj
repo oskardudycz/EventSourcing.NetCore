@@ -1,28 +1,26 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
+        <NoWarn>$(NoWarn);EXTEXP0001</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="Htmx" />
+        <PackageReference Include="Htmx.TagHelpers" />
         <PackageReference Include="Marten.AspNetCore" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
         <PackageReference Include="Npgsql.DependencyInjection" />
         <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
-          <PrivateAssets>all</PrivateAssets>
-          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-        </PackageReference>
-        <PackageReference Include="Microsoft.EntityFrameworkCore" />
     </ItemGroup>
 
     <ItemGroup>
       <ProjectReference Include="..\..\..\..\Core.Kafka\Core.Kafka.csproj" />
-      <ProjectReference Include="..\..\..\..\Core.Scheduling\Core.Scheduling.csproj" />
+      <ProjectReference Include="..\..\..\..\Core.RabbitMQ\Core.RabbitMQ.csproj" />
       <ProjectReference Include="..\..\..\..\Core.WebApi\Core.WebApi.csproj" />
       <ProjectReference Include="..\..\ECommerce.ServiceDefaults\ECommerce.ServiceDefaults.csproj" />
+      <ProjectReference Include="..\..\Shop.Pages\Shop.Pages.csproj" />
       <ProjectReference Include="..\Orders\Orders.csproj" />
     </ItemGroup>
-
 
 </Project>

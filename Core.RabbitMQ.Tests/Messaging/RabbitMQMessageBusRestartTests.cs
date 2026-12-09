@@ -19,22 +19,24 @@ public class RabbitMQMessageBusRestartTests(RabbitMQContainerFixture rabbitMQ): 
     [Fact]
     public async Task WaitingMessagesAreHandledAfterARestart()
     {
-        var (beforeRestart, bus) = await RabbitMQBus.Start(Services(_ => { }));
-        await bus.Publish([new OrderPlaced("order-1"), new OrderPlaced("order-2")], TestContext.Current.CancellationToken);
+        var (beforeRestart, _) = await RabbitMQBus.Start(Services(true, _ => { }));
         await beforeRestart.DisposeAsync();
+        var (publisher, bus) = await RabbitMQBus.Start(Services(false, _ => { }));
+        await bus.Publish([new OrderPlaced("order-1"), new OrderPlaced("order-2")], TestContext.Current.CancellationToken);
+        await publisher.DisposeAsync();
 
         (await broker.ExchangeNames()).ShouldContain(Orders);
         (await broker.QueueNames()).ShouldContain(Orders);
         (await broker.BindingsOf(Orders)).ShouldBe([new RabbitMQTestBroker.Binding(Orders, Orders, "#")]);
 
-        var (afterRestart, _) = await RabbitMQBus.Start(Services(services =>
-            services.Subscribe<OrderPlaced>(Orders, messages.Catch)));
+        var (afterRestart, _) = await RabbitMQBus.Start(Services(true, services =>
+            services.AddMessageHandler<OrderPlaced>(messages.Catch)));
         await afterRestart.DisposeAsync();
 
         messages.Published.ShouldBe([new OrderPlaced("order-1"), new OrderPlaced("order-2")], ignoreOrder: true);
     }
 
-    private ServiceCollection Services(Action<IServiceCollection> subscribe)
+    private ServiceCollection Services(bool listening, Action<IServiceCollection> subscribe)
     {
         var services = new ServiceCollection();
         services
@@ -45,10 +47,13 @@ public class RabbitMQMessageBusRestartTests(RabbitMQContainerFixture rabbitMQ): 
             .AddSingleton(new MessageRoutes()
                 .RouteTarget(MessageRoutes.InNamespace(typeof(MessageBusTests).Namespace!), Orders)
                 .RouteKey<IOrderMessage>(_ => "ecommerce.order.1"))
-            .AddSingleton(new MessageChannel(Orders))
-            .AddSingleton(new MessageQueue(Orders, Orders, "#"));
+            .AddSingleton(new MessageChannel(Orders));
         subscribe(services);
-        services.AddRabbitMQMessageBus(RabbitMQBus.Configuration(rabbitMQ))
+        services.AddRabbitMQMessageBus(RabbitMQBus.Configuration(rabbitMQ), queues =>
+            {
+                if (listening)
+                    queues.Queue(Orders, Orders);
+            })
             .AddMessageBus(RabbitMQBus.Configuration(rabbitMQ));
 
         return services;

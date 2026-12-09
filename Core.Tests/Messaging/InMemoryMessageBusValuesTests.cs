@@ -25,9 +25,8 @@ public class InMemoryMessageBusValuesTests: IDisposable
             .AddSingleton(new MessageRoutes().RouteTarget(
                 MessageRoutes.InNamespace(typeof(InMemoryMessageBusValuesTests).Namespace!), "published"))
             .AddSingleton(new MessageChannel("published"))
-            .AddSingleton(new MessageQueue("queue", "published", "#"))
-            .Subscribe<First>("queue", (_, _) => Observe())
-            .Subscribe<Second>("queue", (_, _) => Observe())
+            .AddMessageHandler<First>((_, _) => Observe())
+            .AddMessageHandler<Second>((_, _) => Observe())
             .AddSingleton<IMessageBus, InMemoryMessageBus>()
             .BuildServiceProvider();
         messageBus = provider.GetRequiredService<IMessageBus>();

@@ -40,57 +40,43 @@ public static class Config
             .AddSingleton(sp => (ICommandBus)sp.GetRequiredService(transport.BusType));
     }
 
-    public static IServiceCollection Subscribe<TMessage, THandler>(this IServiceCollection services)
-        where TMessage : notnull
-        where THandler : class =>
-        services.Subscribe<TMessage, THandler>(null);
-
-    public static IServiceCollection Subscribe<TMessage>(
-        this IServiceCollection services,
-        Func<TMessage, CancellationToken, Task> handle
-    ) where TMessage : notnull =>
-        services.Subscribe(null, handle);
-
-    public static IServiceCollection Subscribe<TMessage, THandler>(this IServiceCollection services, string? queue)
+    public static IServiceCollection AddMessageHandler<TMessage, THandler>(this IServiceCollection services)
         where TMessage : notnull
         where THandler : class
     {
         services.TryAddTransient<THandler>();
 
         return services.AddSingleton(
-            new MessageSubscription(queue, typeof(TMessage), MessageProcessor.NameOf(typeof(THandler)),
-                HandlerOf<TMessage, THandler>())
+            MessageHandler.Of(MessageProcessor.NameOf(typeof(THandler)), HandlerOf<TMessage, THandler>())
         );
     }
 
-    public static IServiceCollection Subscribe<TMessage>(
+    public static IServiceCollection AddMessageHandler<TMessage>(
         this IServiceCollection services,
-        string? queue,
-        Func<TMessage, CancellationToken, Task> handle
+        Func<IServiceProvider, TMessage, CancellationToken, Task> handle
     ) where TMessage : notnull =>
         services.AddSingleton(
-            MessageSubscription.Of<TMessage>(queue, MessageProcessor.NameOf(typeof(Core.Events.EventHandler<TMessage>)),
-                (_, message, ct) => handle(message, ct))
+            MessageHandler.Of(MessageProcessor.NameOf(typeof(Core.Events.EventHandler<TMessage>)), handle)
         );
 
-    private static Func<IServiceProvider, IMessageEnvelope, CancellationToken, Task> HandlerOf<TMessage, THandler>()
+    public static IServiceCollection AddMessageHandler<TMessage>(
+        this IServiceCollection services,
+        Func<TMessage, CancellationToken, Task> handle
+    ) where TMessage : notnull =>
+        services.AddMessageHandler<TMessage>((_, message, ct) => handle(message, ct));
+
+    private static Func<IServiceProvider, TMessage, CancellationToken, Task> HandlerOf<TMessage, THandler>()
         where TMessage : notnull
         where THandler : class =>
         typeof(THandler) switch
         {
-            var type when typeof(IEventHandler<MessageEnvelope<TMessage>>).IsAssignableFrom(type) =>
-                (provider, envelope, ct) =>
-                    ((IEventHandler<MessageEnvelope<TMessage>>)provider.GetRequiredService<THandler>())
-                    .Handle((MessageEnvelope<TMessage>)envelope, ct),
             var type when typeof(IEventHandler<TMessage>).IsAssignableFrom(type) =>
-                (provider, envelope, ct) =>
-                    ((IEventHandler<TMessage>)provider.GetRequiredService<THandler>())
-                    .Handle((TMessage)envelope.Message, ct),
+                (provider, message, ct) =>
+                    ((IEventHandler<TMessage>)provider.GetRequiredService<THandler>()).Handle(message, ct),
             var type when typeof(ICommandHandler<TMessage>).IsAssignableFrom(type) =>
-                (provider, envelope, ct) =>
-                    ((ICommandHandler<TMessage>)provider.GetRequiredService<THandler>())
-                    .Handle((TMessage)envelope.Message, ct),
+                (provider, message, ct) =>
+                    ((ICommandHandler<TMessage>)provider.GetRequiredService<THandler>()).Handle(message, ct),
             _ => throw new ArgumentException(
-                $"{typeof(THandler).FullName} handles neither {typeof(TMessage).FullName} nor its envelope")
+                $"{typeof(THandler).FullName} does not handle {typeof(TMessage).FullName}")
         };
 }

@@ -1,0 +1,37 @@
+@model OrderPages.OrdersPage
+@{
+  Layout = "~/Views/Shop/_Layout.cshtml";
+  ViewData["Title"] = "Orders";
+}
+<partial name="~/Views/Shop/_Header.cshtml" model='new ShopHeader(Model.CustomerId, "orders")' />
+<main class="page narrow">
+  <h1>Orders</h1>
+  @if (Model.Orders.Count == 0)
+  {
+    <section class="card empty">
+      <p>You have no orders yet.</p>
+    </section>
+  }
+  else
+  {
+    <section class="card">
+      <table class="lines">
+        <thead>
+        <tr><th>Order</th><th>Placed</th><th>Status</th><th class="number">Total</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var order in Model.Orders)
+        {
+          var orderId = new Orders.Messaging.OrderId(order.OrderId);
+          <tr>
+            <td><a href="/shop/customers/@Model.CustomerId/orders/@orderId.Tail" title="@orderId.Tail">Order #@orderId.Number</a></td>
+            <td class="nowrap">@order.PlacedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
+            <td><span class="badge @order.Progress">@order.Progress.Label()</span></td>
+            <td class="number">@("$" + order.TotalPrice.ToString("N2", CultureInfo.InvariantCulture))</td>
+          </tr>
+        }
+        </tbody>
+      </table>
+    </section>
+  }
+</main>

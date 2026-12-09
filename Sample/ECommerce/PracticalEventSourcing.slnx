@@ -17,6 +17,7 @@
     <File Path="docker/docker-compose.yml" />
   </Folder>
   <Folder Name="/ECommerce/">
+    <Project Path="ECommerce.Gateway/ECommerce.Gateway.csproj" />
     <Project Path="ECommerce.Tests/ECommerce.Tests.csproj" />
   </Folder>
   <Folder Name="/docs/">
@@ -33,6 +34,9 @@
     <Project Path="Payments/Payments.Api/Payments.Api.csproj" />
     <Project Path="Payments/Payments.Tests/Payments.Tests.csproj" />
     <Project Path="Payments/Payments/Payments.csproj" />
+  </Folder>
+  <Folder Name="/Shop/">
+    <Project Path="Shop.Pages/Shop.Pages.csproj" />
   </Folder>
   <Folder Name="/Shipments/">
     <Project Path="Shipments/Shipments.Api.Tests/Shipments.Api.Tests.csproj" />

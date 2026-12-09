@@ -8,7 +8,7 @@ public record CreateMeeting(
     string Name
 );
 
-internal class HandleCreateMeeting(IMartenRepository<Meeting> repository):
+internal class HandleCreateMeeting(IMartenRepository<Meeting> repository, TimeProvider timeProvider):
     ICommandHandler<CreateMeeting>
 {
     public Task Handle(CreateMeeting command, CancellationToken ct)
@@ -17,7 +17,7 @@ internal class HandleCreateMeeting(IMartenRepository<Meeting> repository):
 
         return repository.Add(
             id,
-            Meeting.New(id, name),
+            Meeting.New(id, name, timeProvider.GetUtcNow().UtcDateTime),
             ct
         );
     }

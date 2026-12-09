@@ -1,15 +1,34 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Core.Ids;
+
 namespace Orders.Messaging;
 
-public record OrderId(string Value)
+[JsonConverter(typeof(OrderIdJsonConverter))]
+public record OrderId
 {
-    public string Tail => Value.Split(':', 4)[3];
+    private const string Type = "order";
 
-    public static OrderId DerivedFrom(string sourceUrn)
-    {
-        var segments = sourceUrn.Split(':', 4);
+    public OrderId(string value) => Value = Urns.RequireType(value, Type);
 
-        return new OrderId($"urn:{segments[1]}:order:{segments[3]}");
-    }
+    public string Value { get; }
+
+    public string Tail => Urns.TailOf(Value);
+
+    public string Number => Tail[(Tail.LastIndexOf('-') + 1)..];
+
+    public static OrderId Of(Guid id) => new(Urns.Of("ecommerce", Type, id));
+
+    public static OrderId DerivedFrom(string sourceUrn) => new(Urns.Derive(sourceUrn, Type));
 
     public override string ToString() => Value;
+}
+
+public class OrderIdJsonConverter: JsonConverter<OrderId>
+{
+    public override OrderId Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        new(reader.GetString()!);
+
+    public override void Write(Utf8JsonWriter writer, OrderId value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(value.Value);
 }

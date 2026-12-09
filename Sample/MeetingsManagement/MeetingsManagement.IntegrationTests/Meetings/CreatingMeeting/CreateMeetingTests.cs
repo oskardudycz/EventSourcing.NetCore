@@ -23,6 +23,16 @@ public class CreateMeetingTests(MeetingsApi api)
 
     [Fact]
     [Trait("Category", "Acceptance")]
+    public Task CreatingAMeeting_PublishesThatTheMeetingWasCreated() =>
+        api.Given()
+            .When(CreateMeeting(meetingId, MeetingName))
+            .Then([
+                ExpectPublished(new MeetingsManagement.Meetings.Messaging.MeetingCreated(
+                    meetingId, MeetingName, api.Now.UtcDateTime))
+            ], TestContext.Current.CancellationToken);
+
+    [Fact]
+    [Trait("Category", "Acceptance")]
     public Task ReadingACreatedMeeting_ShowsItsName() =>
         api.Given(CreateMeeting(meetingId, MeetingName))
             .When(GetMeeting(meetingId))

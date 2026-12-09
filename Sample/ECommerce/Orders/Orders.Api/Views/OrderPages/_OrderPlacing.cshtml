@@ -1,0 +1,14 @@
+@model OrderPages.OrderPage
+<main class="page narrow" id="order"
+      hx-get="/shop/customers/@Model.CustomerId/orders/@Model.OrderTail"
+      hx-trigger="every 1s" hx-swap="outerMorph">
+  <div class="page-title">
+    <div>
+      <h1>Order status</h1>
+      <partial name="_Ids" model="(Model.OrderNumber, Model.CustomerId, Model.OrderId, (string?)null)" />
+    </div>
+  </div>
+  <section class="card">
+    <p>Your order is being placed</p>
+  </section>
+</main>

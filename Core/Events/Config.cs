@@ -8,28 +8,18 @@ public static class Config
         this IServiceCollection services
     )
         where TEvent : notnull
-        where TEventHandler : class, IEventHandler<TEvent>
-    {
-        services.TryAddTransient<TEventHandler>();
-
-        return services.AddSingleton(MessageSubscription.Of<TEvent>(
-            null,
-            MessageProcessor.NameOf(typeof(TEventHandler)),
-            (sp, @event, ct) => sp.GetRequiredService<TEventHandler>().Handle(@event, ct)
-        ));
-    }
+        where TEventHandler : class, IEventHandler<TEvent> =>
+        services.AddMessageHandler<TEvent, TEventHandler>();
 
     public static IServiceCollection AddEventHandler<TEvent>(
         this IServiceCollection services,
         Func<IServiceProvider, TEvent, CancellationToken, Task> handler
     ) where TEvent : notnull =>
-        services.AddSingleton(
-            MessageSubscription.Of(null, MessageProcessor.NameOf(typeof(EventHandler<TEvent>)), handler)
-        );
+        services.AddMessageHandler(handler);
 
     public static IServiceCollection AddEventHandler<TEvent>(
         this IServiceCollection services,
         Func<TEvent, CancellationToken, Task> handler
     ) where TEvent : notnull =>
-        services.Subscribe(handler);
+        services.AddMessageHandler(handler);
 }

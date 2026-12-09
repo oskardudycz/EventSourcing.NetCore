@@ -9,13 +9,13 @@ namespace Core.Testing.Messaging;
 
 public sealed class InMemoryBusPlugin: ISpecificationPlugin
 {
-    private readonly string? queue;
+    private readonly bool receiving;
 
-    private InMemoryBusPlugin(string? queue) => this.queue = queue;
+    private InMemoryBusPlugin(bool receiving) => this.receiving = receiving;
 
-    public static InMemoryBusPlugin PublishingThroughTheBus() => new(null);
+    public static InMemoryBusPlugin PublishingThroughTheBus() => new(false);
 
-    public static InMemoryBusPlugin PublishingTo(string queue) => new(queue);
+    public static InMemoryBusPlugin ReceivingFromOtherModules() => new(true);
 
     public void Register(SpecificationPluginRegistration registration)
     {
@@ -34,14 +34,14 @@ public sealed class InMemoryBusPlugin: ISpecificationPlugin
 
             var bus = registration.AppServices.GetRequiredService<InMemoryMessageBus>();
 
-            if (queue == null)
+            if (!receiving)
             {
                 await bus.Publish(request.Messages, ct).ConfigureAwait(false);
                 return;
             }
 
             foreach (var message in request.Messages)
-                await bus.DeliverTo(queue, message, ct).ConfigureAwait(false);
+                await bus.Receive(message, ct).ConfigureAwait(false);
         });
     }
 

@@ -2,13 +2,14 @@ using Bielu.AspNetCore.AsyncApi.Extensions;
 using Carts;
 using Carts.Api;
 using Carts.Api.CurrentShoppingCarts;
-using Carts.Api.Shop;
 using Core;
 using Core.Configuration;
 using Core.Kafka;
 using Core.Messaging;
 using Core.OpenTelemetry;
+using Core.RabbitMQ;
 using ECommerce.ServiceDefaults;
+using Shop.Pages;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,12 +44,14 @@ builder
     .AddSingleton(builder.Configuration.GetRequiredConfig<ShopLayout>("Shop"))
     .AddCartsModule(builder.Configuration)
     .AddKafkaMessageBus(builder.Configuration)
+    .AddRabbitMQMessageBus(builder.Configuration)
     .AddMessageBus(builder.Configuration)
     .AddControllersWithViews();
 
 var app = builder.Build();
 
 app.UseExceptionHandler()
+    .UseCustomerOfTheRequest()
     .UseStaticFiles()
     .UseRouting()
     .UseEndpoints(endpoints =>
@@ -59,6 +62,8 @@ app.UseExceptionHandler()
         endpoints.MapAsyncApi();
         endpoints.MapECommerceApiReference(openApiDocument: "shopping_carts", asyncApiDocument: "shopping_carts");
     });
+
+app.MapDefaultEndpoints();
 
 app.Run();
 

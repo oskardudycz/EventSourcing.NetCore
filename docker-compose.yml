@@ -184,30 +184,6 @@ services:
             KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
             KAFKA_LOG_DIRS: '/tmp/kraft-combined-logs'
 
-    init-kafka:
-        profiles: [ kafka, kafka-all, all, all-no-ui ]
-        image: confluentinc/confluent-local:8.4.1
-        hostname: init-kafka
-        depends_on:
-            - kafka
-        entrypoint: [ '/bin/sh', '-c' ]
-        networks:
-            - kafka
-        command: |
-            "
-            # blocks until kafka is reachable
-            kafka-topics --bootstrap-server kafka:29092 --list
-
-            echo -e 'Creating kafka topics'
-            kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic Carts --replication-factor 1 --partitions 1
-            kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic Orders --replication-factor 1 --partitions 1
-            kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic Payments --replication-factor 1 --partitions 1
-            kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic Shipments --replication-factor 1 --partitions 1
-
-            echo -e 'Successfully created the following topics:'
-            kafka-topics --bootstrap-server kafka:29092 --list
-            "
-
     schema_registry:
         profiles: [ kafka-ui, kafka-all, all ]
         image: confluentinc/cp-schema-registry:8.4.1

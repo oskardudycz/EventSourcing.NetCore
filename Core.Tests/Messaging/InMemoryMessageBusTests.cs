@@ -9,13 +9,13 @@ namespace Core.Tests.Messaging;
 
 public class InMemoryMessageBusTests: MessageBusTests
 {
-    protected override void AddBus(IServiceCollection services) =>
+    protected override void AddBus(IServiceCollection services, IReadOnlyList<Listener> listeners) =>
         services.AddSingleton<IMessageBus, InMemoryMessageBus>();
 
     [Fact]
     public async Task SendingACommandWithoutARouteFailsNamingItsType()
     {
-        var commandBus = (ICommandBus)await NewBus([], [new MessageChannel(Orders)], [OrdersQueue()], _ => { });
+        var commandBus = (ICommandBus)await NewBus([], [new MessageChannel(Orders)], [OrdersListener()], _ => { });
 
         var exception = await Should.ThrowAsync<InvalidOperationException>(() =>
             commandBus.Send(new ConfirmOrder("order-1"), CancellationToken.None));
@@ -28,7 +28,7 @@ public class InMemoryMessageBusTests: MessageBusTests
     {
         var calls = 0;
         var bus = await OrdersBus(services => services
-            .Subscribe<OrderPlaced>(Orders, (_, _) =>
+            .AddMessageHandler<OrderPlaced>((_, _) =>
             {
                 calls++;
                 throw new InvalidOperationException("Handler failed");
@@ -45,8 +45,8 @@ public class InMemoryMessageBusTests: MessageBusTests
     public async Task DeliversMessagesInTheOrderTheyWereGiven()
     {
         var bus = await OrdersBus(services => services
-            .Subscribe<OrderPlaced>(Orders, Messages.Catch)
-            .Subscribe<ConfirmOrder>(Orders, Messages.Catch));
+            .AddMessageHandler<OrderPlaced>(Messages.Catch)
+            .AddMessageHandler<ConfirmOrder>(Messages.Catch));
 
         await bus.Publish([new ConfirmOrder("order-1"), new OrderPlaced("order-1")], CancellationToken.None);
 
@@ -58,14 +58,14 @@ public class InMemoryMessageBusTests: MessageBusTests
     {
         IMessageBus? bus = null;
         bus = await OrdersBus(services => services
-            .Subscribe<OrderPlaced>(Orders, async (message, ct) =>
+            .AddMessageHandler<OrderPlaced>(async (message, ct) =>
             {
                 await Messages.Catch(new Handled("placed:start", message), ct);
                 await bus!.Publish([new ConfirmOrder(message.Id)], ct);
                 await Messages.Catch(new Handled("placed:end", message), ct);
             })
-            .Subscribe<ConfirmOrder>(Orders, (command, ct) => Messages.Catch(new Handled("confirm", command), ct))
-            .Subscribe<OrderCanceled>(Orders, (message, ct) => Messages.Catch(new Handled("canceled", message), ct)));
+            .AddMessageHandler<ConfirmOrder>((command, ct) => Messages.Catch(new Handled("confirm", command), ct))
+            .AddMessageHandler<OrderCanceled>((message, ct) => Messages.Catch(new Handled("canceled", message), ct)));
 
         await bus.Publish([new OrderPlaced("order-1"), new OrderCanceled("order-1")], CancellationToken.None);
 

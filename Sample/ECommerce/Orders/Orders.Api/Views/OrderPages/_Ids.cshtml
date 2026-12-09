@@ -1,0 +1,24 @@
+@model (string OrderNumber, Guid CustomerId, string OrderId, string? PaymentId)
+<details class="ids">
+  <summary>
+    <span class="muted">Order #@Model.OrderNumber</span>
+    <span class="ids-toggle"><span class="show">Show ids</span><span class="hide">Hide ids</span></span>
+  </summary>
+  <dl>
+    <dt>Order</dt>
+    <dd><code>@Model.OrderId</code></dd>
+    <dd><button type="button" class="copy" aria-label="Copy the order id" data-copy="@Model.OrderId"
+                onclick="navigator.clipboard.writeText(this.dataset.copy).then(() => { this.setAttribute('data-copied', ''); setTimeout(() => this.removeAttribute('data-copied'), 1500); })"><span>Copy</span></button></dd>
+    <dt>Customer</dt>
+    <dd><code>@Model.CustomerId</code></dd>
+    <dd><button type="button" class="copy" aria-label="Copy the customer id" data-copy="@Model.CustomerId"
+                onclick="navigator.clipboard.writeText(this.dataset.copy).then(() => { this.setAttribute('data-copied', ''); setTimeout(() => this.removeAttribute('data-copied'), 1500); })"><span>Copy</span></button></dd>
+    @if (Model.PaymentId != null)
+    {
+      <dt>Payment</dt>
+      <dd><code>@Model.PaymentId</code></dd>
+      <dd><button type="button" class="copy" aria-label="Copy the payment id" data-copy="@Model.PaymentId"
+                  onclick="navigator.clipboard.writeText(this.dataset.copy).then(() => { this.setAttribute('data-copied', ''); setTimeout(() => this.removeAttribute('data-copied'), 1500); })"><span>Copy</span></button></dd>
+    }
+  </dl>
+</details>

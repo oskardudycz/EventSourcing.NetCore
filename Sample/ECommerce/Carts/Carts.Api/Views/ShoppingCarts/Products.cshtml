@@ -3,7 +3,7 @@
   Layout = "~/Views/Shop/_Layout.cshtml";
   ViewData["Title"] = "Products";
 }
-<partial name="~/Views/Shop/_Header.cshtml" model='new ShopController.ShopHeader(Model.CustomerId, "products")' />
+<partial name="~/Views/Shop/_Header.cshtml" model='new ShopHeader(Model.CustomerId, "products")' />
 <main class="page">
   <div class="page-title">
     <h1>Products</h1>

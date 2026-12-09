@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Confluent.Kafka;
 using Core.Commands;
 using Core.Events;
@@ -23,13 +24,14 @@ public class KafkaMessageBusTests(KafkaContainerFixture kafka): BrokerMessageBus
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    protected override void AddBus(IServiceCollection services)
+    protected override void AddBus(IServiceCollection services, IReadOnlyList<Listener> listeners)
     {
         var configuration = new ConfigurationBuilder()
             .AddConfiguration(KafkaBus.Configuration(kafka))
             .AddInMemoryCollection(settings)
             .Build();
-        services.AddKafkaMessageBus(configuration).AddMessageBus(configuration);
+        services.AddKafkaMessageBus(configuration, groups => KafkaBus.Listen(groups, listeners))
+            .AddMessageBus(configuration);
     }
 
 
@@ -136,10 +138,25 @@ public class KafkaMessageBusTests(KafkaContainerFixture kafka): BrokerMessageBus
         await NewBus(
             [OrdersRoutes()],
             [new MessageChannel(Orders)],
-            [new MessageQueue(late, Orders, "#")],
-            services => services.Subscribe<OrderPlaced>(late, Messages.Catch));
+            [new Listener(late, Orders)],
+            services => services.AddMessageHandler<OrderPlaced>(Messages.Catch));
 
         Messages.ShouldReceiveSingleMessage(new OrderPlaced("order-1"));
+    }
+
+    [Fact]
+    public async Task ARecordWhoseKeyDoesNotMatchTheConsumerGroupsKeysReachesNoHandler()
+    {
+        var responses = $"payments-responses-{Id}";
+        var bus = await NewBus(
+            [new MessageRoutes().Route<OrderPlaced>(message => new RoutingTarget(responses, message.Id))],
+            [new MessageChannel(responses)],
+            [new Listener($"orders-payments-responses-{Id}", responses, "ecommerce.order.*")],
+            services => services.AddMessageHandler<OrderPlaced>(Messages.Catch));
+
+        await Publish(bus, new OrderPlaced("ecommerce.invoice.7"), new OrderPlaced("ecommerce.order.1"));
+
+        Messages.ShouldReceiveSingleMessage(new OrderPlaced("ecommerce.order.1"));
     }
 
     [Fact]
@@ -193,10 +210,10 @@ public class KafkaMessageBusTests(KafkaContainerFixture kafka): BrokerMessageBus
         var starting = NewBus(
             [],
             [],
-            [new MessageQueue(search, meetings, "#")],
+            [new Listener(search, meetings)],
             services => services
                 .AddSingleton<ILoggerProvider>(readFailures)
-                .Subscribe<OrderPlaced>(search, Messages.Catch));
+                .AddMessageHandler<OrderPlaced>(Messages.Catch));
         await readFailures.Logged.WaitAsync(TimeSpan.FromSeconds(30), Ct);
 
         var bus = await NewBus(
@@ -217,7 +234,7 @@ public class KafkaMessageBusTests(KafkaContainerFixture kafka): BrokerMessageBus
         settings["Messaging:Kafka:Consumer:max.poll.interval.ms"] = "6000";
         var handled = 0;
         var bus = await OrdersBus(services => services
-            .Subscribe<OrderPlaced>(Orders, async (message, ct) =>
+            .AddMessageHandler<OrderPlaced>(async (message, ct) =>
             {
                 if (Interlocked.Increment(ref handled) == 1)
                     await Task.Delay(TimeSpan.FromSeconds(8), ct);
@@ -236,8 +253,8 @@ public class KafkaMessageBusTests(KafkaContainerFixture kafka): BrokerMessageBus
         var bus = await NewBus(
             [new MessageRoutes().Route<OrderPlaced>(message => new RoutingTarget(Orders, message.Id))],
             [new MessageChannel(Orders)],
-            [OrdersQueue()],
-            services => services.Subscribe<OrderPlaced>(Orders, Messages.Catch));
+            [OrdersListener()],
+            services => services.AddMessageHandler<OrderPlaced>(Messages.Catch));
         var placed = Enumerable.Range(1, 12).Select(number => new OrderPlaced($"ecommerce.order.{number}")).ToArray();
 
         await Publish(bus, placed.Cast<object>().ToArray());
@@ -262,15 +279,49 @@ public class KafkaMessageBusTests(KafkaContainerFixture kafka): BrokerMessageBus
     }
 
     [Fact]
-    public async Task AnotherModulesChannelThatDoesNotExistFailsTheStartNamingIt()
+    public async Task PublishToAnotherModulesChannelThatDoesNotExistFailsNamingItAndDoesNotCreateIt()
     {
         var payments = $"payments-requests-{Id}";
+        var bus = await NewBus(
+            [new MessageRoutes().RouteTarget<ConfirmOrder>(_ => payments)],
+            [MessageChannel.OfAnotherModule(payments)],
+            [],
+            _ => { });
 
-        var exception = await Should.ThrowAsync<Exception>(() =>
-            NewBus([], [MessageChannel.OfAnotherModule(payments)], [], _ => { }));
+        var exception = await Should.ThrowAsync<Exception>(() => bus.Publish([new ConfirmOrder("order-1")], Ct));
 
         exception.ToString().ShouldContain(payments);
         KafkaTestTopics.NamesContaining(kafka.BootstrapServers, payments).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AnAppWhoseBrokerIsDownStartsAndItsPublishFailsWithinThePublishTimeout()
+    {
+        var publishTimeout = TimeSpan.FromSeconds(2);
+        var configuration = new ConfigurationBuilder()
+            .AddConfiguration(KafkaBus.Configuration(kafka))
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:kafka"] = "localhost:1",
+                ["Messaging:Kafka:PublishTimeout"] = publishTimeout.ToString()
+            })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddLogging().AddSingleton(Mapping()).AddSingleton(OrdersRoutes())
+            .AddSingleton(new MessageChannel(Orders))
+            .AddKafkaMessageBus(configuration)
+            .AddMessageBus(configuration);
+        var appServices = new AppServices();
+        await using var app = BusTestApp<KafkaBus>.Specification(services).Use(appServices);
+
+        await app.Given().When(Action(_ => Task.CompletedTask)).Then([], Ct);
+
+        var bus = appServices.Services.GetRequiredService<IMessageBus>();
+        var startedAt = Stopwatch.GetTimestamp();
+        var exception = await Should.ThrowAsync<TimeoutException>(() =>
+            bus.Publish([new OrderPlaced("order-1")], Ct));
+        exception.Message.ShouldContain(Orders);
+        Stopwatch.GetElapsedTime(startedAt).ShouldBeLessThan(publishTimeout * 2);
     }
 
     [Fact]
@@ -324,6 +375,12 @@ public class KafkaBus
 {
     public static readonly KafkaPlugin<string, byte[]> Plugin = KafkaPlugin.Decorating<string, byte[]>();
 
+    public static void Listen(KafkaConsumerGroups groups, IEnumerable<MessageBusTests.Listener> listeners)
+    {
+        foreach (var listener in listeners)
+            groups.ConsumerGroup(listener.Name, listener.Channel, listener.Pattern);
+    }
+
     public static IConfiguration Configuration(KafkaContainerFixture kafka) =>
         new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -344,8 +401,13 @@ public class KafkaBus
         var app = BusTestApp<KafkaBus>.Specification(services).Use(Plugin).Use(appServices);
         foreach (var plugin in plugins)
             app = app.Use(plugin);
+        IMessageBus bus;
         try
         {
+            await app.Given().When(Action(_ => Task.CompletedTask)).Then([], TestContext.Current.CancellationToken);
+            bus = appServices.Services.GetRequiredService<IMessageBus>();
+            await appServices.Services.GetRequiredService<KafkaMessageBus>()
+                .WaitUntilStarted(TestContext.Current.CancellationToken);
             await app.Given().When(Action(_ => Task.CompletedTask)).Then([], TestContext.Current.CancellationToken);
         }
         catch
@@ -354,7 +416,7 @@ public class KafkaBus
             throw;
         }
 
-        return (app, appServices.Services.GetRequiredService<IMessageBus>());
+        return (app, bus);
     }
 
     public static async Task SendRaw(KafkaContainerFixture kafka, string topic, string key, string? typeId,

@@ -42,7 +42,7 @@ public class KafkaMessageBusFailureTests(KafkaContainerFixture kafka): IAsyncDis
     public async Task HandlerFailingOnceSucceedsOnTheSecondAttempt()
     {
         var attempts = 0;
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, (message, ct) =>
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>((message, ct) =>
             ++attempts == 1
                 ? throw new InvalidOperationException("Payment gateway unavailable")
                 : messages.Catch(message, ct)));
@@ -59,7 +59,7 @@ public class KafkaMessageBusFailureTests(KafkaContainerFixture kafka): IAsyncDis
     public async Task TheHandlingSpanOfAFailedAttemptShowsTheError()
     {
         var attempts = 0;
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, (message, ct) =>
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>((message, ct) =>
             ++attempts == 1
                 ? throw new InvalidOperationException("Payment gateway unavailable")
                 : messages.Catch(message, ct)));
@@ -87,16 +87,15 @@ public class KafkaMessageBusFailureTests(KafkaContainerFixture kafka): IAsyncDis
     {
         var attempts = 0;
         var app = await Bus(services => services
-                .Subscribe<PaymentReceived>(Billing, (_, _) =>
-                {
-                    Interlocked.Increment(ref attempts);
-                    throw new InvalidOperationException("Payment gateway unavailable");
-                })
-                .Subscribe<PaymentReceived>(Shipping, messages.Catch),
-            new MessageQueue(Billing, Payments, "#"),
-            new MessageQueue(Shipping, Payments, "#"));
+            .AddMessageHandler<PaymentReceived>((_, _) =>
+            {
+                Interlocked.Increment(ref attempts);
+                throw new InvalidOperationException("Payment gateway unavailable");
+            }));
+        var shipping = await Bus(services => services.AddMessageHandler<PaymentReceived>(messages.Catch), Shipping);
 
         await Publish(app, new PaymentReceived("payment-1"), new PaymentReceived("payment-2"));
+        await Step(shipping, (_, _) => Task.CompletedTask);
 
         var deadLetters = DeadLettersOf(Billing);
         deadLetters.Count.ShouldBe(2);
@@ -111,7 +110,7 @@ public class KafkaMessageBusFailureTests(KafkaContainerFixture kafka): IAsyncDis
     [Fact]
     public async Task DeadLetterPublishHasASpanInTheTraceOfTheMessage()
     {
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, (_, _) =>
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>((_, _) =>
             throw new InvalidOperationException("Payment gateway unavailable")));
         ActivityTraceId? publisherTraceId = null;
 
@@ -130,7 +129,7 @@ public class KafkaMessageBusFailureTests(KafkaContainerFixture kafka): IAsyncDis
     [Fact]
     public async Task BodyThatIsNotJsonGoesToTheDeadLetterTopicWithoutRetriesAndTheNextMessageIsHandled()
     {
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, messages.Catch));
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>(messages.Catch));
 
         await Step(app, async (bus, ct) =>
         {
@@ -148,7 +147,7 @@ public class KafkaMessageBusFailureTests(KafkaContainerFixture kafka): IAsyncDis
     [Fact]
     public async Task TypeOutsideTheTrustedNamespacesIsNotCreatedAndIsDeadLettered()
     {
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, messages.Catch));
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>(messages.Catch));
 
         await Step(app, async (bus, ct) =>
         {
@@ -167,7 +166,7 @@ public class KafkaMessageBusFailureTests(KafkaContainerFixture kafka): IAsyncDis
     [Fact]
     public async Task ASystemCollectionsTypeIsDeadLetteredInsteadOfRead()
     {
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, messages.Catch));
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>(messages.Catch));
 
         await Step(app, async (bus, ct) =>
         {
@@ -182,7 +181,7 @@ public class KafkaMessageBusFailureTests(KafkaContainerFixture kafka): IAsyncDis
     [Fact]
     public async Task DeadLetterCountIsTaggedWithTheStableTypeNameAndTheQueue()
     {
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, (_, _) =>
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>((_, _) =>
             throw new InvalidOperationException("Payment gateway unavailable")));
 
         await Publish(app, new PaymentReceived("payment-1"));
@@ -194,7 +193,7 @@ public class KafkaMessageBusFailureTests(KafkaContainerFixture kafka): IAsyncDis
     [Fact]
     public async Task DeadLetterCountOfATypeThatIsNotRegisteredIsTaggedUnknown()
     {
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, messages.Catch));
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>(messages.Catch));
 
         await Step(app, async (_, _) =>
         {
@@ -223,7 +222,7 @@ public class KafkaMessageBusFailureTests(KafkaContainerFixture kafka): IAsyncDis
     [Fact]
     public async Task TypeNameInsideTheTrustedNamespaceThatNamesNoClassIsDeadLettered()
     {
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, messages.Catch));
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>(messages.Catch));
 
         await Step(app, (_, _) => PublishRaw($"{typeof(PaymentReceived).Namespace}.NoSuchMessage", "{}"));
 
@@ -236,7 +235,7 @@ public class KafkaMessageBusFailureTests(KafkaContainerFixture kafka): IAsyncDis
     {
         var app = await Bus(services =>
         {
-            services.Subscribe<PaymentReceived>(Billing, (_, _) =>
+            services.AddMessageHandler<PaymentReceived>((_, _) =>
                 throw new InvalidOperationException("Payment gateway unavailable"));
             return services;
         }, failFirstDeadLetter: true);
@@ -250,7 +249,7 @@ public class KafkaMessageBusFailureTests(KafkaContainerFixture kafka): IAsyncDis
     [Fact]
     public async Task RecordWithoutATypeHeaderIsDeadLettered()
     {
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, messages.Catch));
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>(messages.Catch));
 
         await Step(app, async (bus, ct) =>
         {
@@ -265,7 +264,7 @@ public class KafkaMessageBusFailureTests(KafkaContainerFixture kafka): IAsyncDis
     [Fact]
     public async Task OldVersionOfAMessageIsTransformedToTheCurrentOne()
     {
-        var app = await Bus(services => services.Subscribe<RoomInspected>(Billing, messages.Catch));
+        var app = await Bus(services => services.AddMessageHandler<RoomInspected>(messages.Catch));
 
         await Step(app, async (_, _) =>
         {
@@ -282,14 +281,14 @@ public class KafkaMessageBusFailureTests(KafkaContainerFixture kafka): IAsyncDis
 
     private Task<(ApiSpecification<KafkaBus> App, IMessageBus Bus)> Bus(
         Func<IServiceCollection, IServiceCollection> subscribe,
-        params MessageQueue[] queues
+        string? group = null
     ) =>
-        Bus(subscribe, false, queues);
+        Bus(subscribe, false, group);
 
     private async Task<(ApiSpecification<KafkaBus> App, IMessageBus Bus)> Bus(
         Func<IServiceCollection, IServiceCollection> subscribe,
         bool failFirstDeadLetter,
-        params MessageQueue[] queues
+        string? group = null
     )
     {
         var services = new ServiceCollection();
@@ -301,10 +300,9 @@ public class KafkaMessageBusFailureTests(KafkaContainerFixture kafka): IAsyncDis
                 .RouteKey<PaymentReceived>(_ => Key)
                 .RouteKey<RoomInspected>(_ => Key))
             .AddSingleton(new MessageChannel(Payments));
-        foreach (var queue in queues.Length > 0 ? queues : [new MessageQueue(Billing, Payments, "#")])
-            services.AddSingleton(queue);
         subscribe(services);
-        services.AddKafkaMessageBus(KafkaBus.Configuration(kafka)).AddMessageBus(KafkaBus.Configuration(kafka));
+        services.AddKafkaMessageBus(KafkaBus.Configuration(kafka), groups => groups.ConsumerGroup(group ?? Billing, Payments))
+            .AddMessageBus(KafkaBus.Configuration(kafka));
         if (failFirstDeadLetter)
             FailingFirstDeadLetter.Decorate(services);
 

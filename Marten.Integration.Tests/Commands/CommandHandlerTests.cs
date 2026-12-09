@@ -57,6 +57,20 @@ public class CommandHandlerTests: MartenTest
     }
 
     [Fact]
+    public async Task EventsOfACommandForTheCustomerOfTheStreamCarryTheCustomerOfItsEarlierEvents()
+    {
+        using (MessageContext.Publishing("correlation-1", "causation-1", "customer-1"))
+            await handler.Handle(counterId, new CounterCommand.Open("clicks"), Decide, ct);
+
+        await handler.HandleForTheCustomerOfTheStream(counterId, new CounterCommand.Increment(3), Decide, ct);
+
+        await using var session = store.QuerySession();
+        var incremented = (await session.Events.FetchStreamAsync(MapToStreamId(counterId), token: ct))[^1];
+        incremented.Data.ShouldBe(new CounterEvent.Incremented(3));
+        incremented.Headers.ShouldNotBeNull()[MessageContext.CustomerId].ToString().ShouldBe("customer-1");
+    }
+
+    [Fact]
     public async Task ACommandThatDecidesNothingAppendsNothing()
     {
         await handler.Handle(counterId, new CounterCommand.Open("clicks"), Decide, ct);

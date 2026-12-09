@@ -68,7 +68,7 @@ public class RabbitMQMessageBusFailureTests(RabbitMQContainerFixture rabbitMQ): 
     public async Task HandlerFailingOnceSucceedsOnTheSecondAttempt()
     {
         var attempts = 0;
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, (message, ct) =>
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>((message, ct) =>
             ++attempts == 1
                 ? throw new InvalidOperationException("Payment gateway unavailable")
                 : messages.Catch(message, ct)));
@@ -85,7 +85,7 @@ public class RabbitMQMessageBusFailureTests(RabbitMQContainerFixture rabbitMQ): 
     public async Task AFailingHandlerIsCalledOnceMoreThanTheRetriesThenDeadLettered()
     {
         var attempts = 0;
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, (_, _) =>
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>((_, _) =>
         {
             Interlocked.Increment(ref attempts);
             throw new InvalidOperationException("Payment gateway unavailable");
@@ -102,16 +102,15 @@ public class RabbitMQMessageBusFailureTests(RabbitMQContainerFixture rabbitMQ): 
     {
         var attempts = 0;
         var app = await Bus(services => services
-                .Subscribe<PaymentReceived>(Billing, (_, _) =>
-                {
-                    Interlocked.Increment(ref attempts);
-                    throw new InvalidOperationException("Payment gateway unavailable");
-                })
-                .Subscribe<PaymentReceived>(Shipping, messages.Catch),
-            new MessageQueue(Billing, Payments, "#"),
-            new MessageQueue(Shipping, Payments, "#"));
+            .AddMessageHandler<PaymentReceived>((_, _) =>
+            {
+                Interlocked.Increment(ref attempts);
+                throw new InvalidOperationException("Payment gateway unavailable");
+            }));
+        var shipping = await Bus(services => services.AddMessageHandler<PaymentReceived>(messages.Catch), Shipping);
 
         await Publish(app, new PaymentReceived("payment-1"), new PaymentReceived("payment-2"));
+        await Step(shipping, (_, _) => Task.CompletedTask);
 
         var deadLetters = await broker.ReceiveAll($"{Billing}-dlq", 2);
         messages.ShouldReceiveMessages(new PaymentReceived("payment-1"), new PaymentReceived("payment-2"));
@@ -124,7 +123,7 @@ public class RabbitMQMessageBusFailureTests(RabbitMQContainerFixture rabbitMQ): 
     [Fact]
     public async Task BodyThatIsNotJsonGoesToTheDeadLetterQueueWithoutRetriesAndTheNextMessageIsHandled()
     {
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, messages.Catch));
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>(messages.Catch));
 
         await Step(app, async (bus, ct) =>
         {
@@ -141,7 +140,7 @@ public class RabbitMQMessageBusFailureTests(RabbitMQContainerFixture rabbitMQ): 
     [Fact]
     public async Task TypeOutsideTheTrustedNamespacesIsNotCreatedAndIsDeadLettered()
     {
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, messages.Catch));
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>(messages.Catch));
 
         await Step(app, async (bus, ct) =>
         {
@@ -157,7 +156,7 @@ public class RabbitMQMessageBusFailureTests(RabbitMQContainerFixture rabbitMQ): 
     [Fact]
     public async Task TypeNameInsideTheTrustedNamespaceThatNamesNoClassIsDeadLettered()
     {
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, messages.Catch));
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>(messages.Catch));
 
         await Step(app, (_, _) => PublishRaw($"{typeof(PaymentReceived).Namespace}.NoSuchMessage", "{}"));
 
@@ -167,7 +166,7 @@ public class RabbitMQMessageBusFailureTests(RabbitMQContainerFixture rabbitMQ): 
     [Fact]
     public async Task MessageWithoutATypeHeaderIsDeadLettered()
     {
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, messages.Catch));
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>(messages.Catch));
 
         await Step(app, async (bus, ct) =>
         {
@@ -182,7 +181,7 @@ public class RabbitMQMessageBusFailureTests(RabbitMQContainerFixture rabbitMQ): 
     [Fact]
     public async Task ASystemCollectionsTypeIsDeadLetteredInsteadOfRead()
     {
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, messages.Catch));
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>(messages.Catch));
 
         await Step(app, async (bus, ct) =>
         {
@@ -197,7 +196,7 @@ public class RabbitMQMessageBusFailureTests(RabbitMQContainerFixture rabbitMQ): 
     [Fact]
     public async Task DeadLetterCountIsTaggedWithTheStableTypeNameAndTheQueue()
     {
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, (_, _) =>
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>((_, _) =>
             throw new InvalidOperationException("Payment gateway unavailable")));
 
         await Publish(app, new PaymentReceived("payment-1"));
@@ -211,7 +210,7 @@ public class RabbitMQMessageBusFailureTests(RabbitMQContainerFixture rabbitMQ): 
     [Fact]
     public async Task DeadLetterCountOfATypeThatIsNotRegisteredIsTaggedUnknown()
     {
-        var app = await Bus(services => services.Subscribe<PaymentReceived>(Billing, messages.Catch));
+        var app = await Bus(services => services.AddMessageHandler<PaymentReceived>(messages.Catch));
 
         await Step(app, async (_, _) =>
         {
@@ -228,7 +227,7 @@ public class RabbitMQMessageBusFailureTests(RabbitMQContainerFixture rabbitMQ): 
     [Fact]
     public async Task OldVersionOfAMessageIsTransformedToTheCurrentOne()
     {
-        var app = await Bus(services => services.Subscribe<RoomInspected>(Billing, messages.Catch));
+        var app = await Bus(services => services.AddMessageHandler<RoomInspected>(messages.Catch));
 
         await Step(app, async (_, _) =>
         {
@@ -245,7 +244,7 @@ public class RabbitMQMessageBusFailureTests(RabbitMQContainerFixture rabbitMQ): 
 
     private async Task<(ApiSpecification<RabbitMQBus> App, IMessageBus Bus)> Bus(
         Func<IServiceCollection, IServiceCollection> subscribe,
-        params MessageQueue[] queues
+        string? queue = null
     )
     {
         var services = new ServiceCollection();
@@ -257,10 +256,8 @@ public class RabbitMQMessageBusFailureTests(RabbitMQContainerFixture rabbitMQ): 
                 .RouteKey<PaymentReceived>(_ => Key)
                 .RouteKey<RoomInspected>(_ => Key))
             .AddSingleton(new MessageChannel(Payments));
-        foreach (var queue in queues.Length > 0 ? queues : [new MessageQueue(Billing, Payments, "#")])
-            services.AddSingleton(queue);
         subscribe(services);
-        services.AddRabbitMQMessageBus(RabbitMQBus.Configuration(rabbitMQ))
+        services.AddRabbitMQMessageBus(RabbitMQBus.Configuration(rabbitMQ), queues => queues.Queue(queue ?? Billing, Payments))
             .AddMessageBus(RabbitMQBus.Configuration(rabbitMQ));
 
         var started = await RabbitMQBus.Start(services);

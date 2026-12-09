@@ -245,3 +245,291 @@ Checks:
 - After the step 9 review fixes, through `ogooreck_test_run` with the Compose `ci` services up: the root solution passed, 1230 total, 1119 passed, 111 skipped, 0 failed; `Marten.Integration.Tests` passed, 50 total, 46 passed, 4 skipped, 0 failed. Review: `reviews/20261208T160119_step9_review.md`, with three re-review findings open.
 - After the flat stream fields replaced `MessageSource`, through `ogooreck_test_run` with the Compose `ci` services up: the root solution had 1231 total, 1118 passed, 112 skipped, 1 failed; `Marten.Integration.Tests` passed, 50 total, 46 passed, 4 skipped, 0 failed. The failure was `LongPollingTests.AViewThatDoesNotCatchUpIsGivenUpOnAtTheDeadline`, which waited 0.83 s against a 0.5 to 0.7 s range. It measures the wall clock and passed alone in Core.Tests, at 0.53 s, in the same session.
 - After the re-review fixes (flat stream fields, the late-topic test, `LongPolling` on a `TimeProvider`), through `ogooreck_test_run` with the Compose `ci` services up: the root solution passed, 1231 total, 1119 passed, 112 skipped, 0 failed; `Marten.Integration.Tests` passed, 50 total, 46 passed, 4 skipped, 0 failed. The extra skip is the Kafka commit test waiting for Ogooreck issue 58. Review approved.
+
+## Step 11, part 1: Payments
+
+- The JVM `payments/**` is ported to `Sample/ECommerce/Payments/Payments`: `Payment`, `PaymentDecider`, `PaymentFacade` with `CreateCheckoutSession`, `IPaymentGateway`, the authorization read models and workers, `CaptureGatewayClient`, `AuthorizationGatewayClient`, `PaymentSummaries`, `PaymentExternalEventForwarder` and `Sandbox/SandboxPaymentGateway`. `Config.cs` and `PaymentsMessaging.cs` hold what `PaymentsConfig.java` holds: the channels `payments-requests`, `payments-responses` and `payments-internal`, the queues, the routes keyed by the order and the subscriptions per queue and type.
+- Payments declares Orders' `orders-payments-responses` queue on `payments-responses` with `ecommerce.order.*`, the pattern Orders.Api's AsyncAPI description names. On Kafka the bus makes consumer groups only for subscribed queues, so Payments creates only its topics.
+- Workers: `ScheduledPaymentTimeoutWorker` and `ScheduledAuthorizationExpiryWorker` run on a `PeriodicTimer` over the app's `TimeProvider`, every `Workers:Interval`. `Workers:Scheduled=false` turns them off, as the JVM `workers.scheduled` does; the tests turn them off and `Time.Passes` calls `HandleAll`.
+- Payments.Api: `POST /payments/{paymentId}/checkout-session` takes the payment's tail, as the JVM `openCheckout` does. It is listed in the `payments` OpenAPI document, and the document is added to Scalar. `ApiExceptionHandler` copies the Carts one and adds 502 for `GatewayException`. The sandbox pages are MVC controllers with Razor copies of `sandbox/payments.html` and `sandbox/checkout.html`; `shop.css` and `checkout.css` are copied from the JVM.
+- The old payments model, its controller, requests and tests, and the routes step 9 gave its events are deleted. The old stub `Payments.Messaging.SandboxPaymentGateway` stays, because the `ECommerce.Tests` purchase tests still use it; part 4 deletes it.
+- Tests: `PaymentTests` (33), `PaymentContractTests` (4 theories, 26 snapshots), `SandboxPaymentGatewayTests` (8); in Payments.Api.Tests, the 20 skipped `PaymentsApiTests` un-skipped next to the one that already ran, 6 checkout-session tests, `SandboxPaymentsPageTests` (4), `PendingPaymentsTests` (4), `AuthorizedPaymentsTests` (5), `PaymentSummariesTests` (3), `PaymentExternalEventForwarderTests` (1) and `SandboxCheckoutInBrowserTests` (3), which run Chromium through Playwright 1.65.1, the JVM's version.
+- Reds: the first Payments.Tests runs failed to compile, which is not a behavioural red: old code still referenced the deleted model, `SandboxPaymentGateway` had a method and a record both named `Session`, and Marten's source generator took `Payment` for an aggregate because it had an `Id` and an `Evolve`. The contract tests then failed on missing snapshots; they were read against the JVM snapshots and accepted. The first Payments.Api.Tests run failed on the test setup: one static `MartenPlugin` was shared by several apps, and the workers and the gateway were read from a host Ogooreck did not run. The next run failed only on the internal commands in `ExpectPublished`, described below. No product behaviour was red.
+
+Deviations:
+- The product code was written before most tests ran, so `PaymentTests`, `SandboxPaymentGatewayTests`, the checkout-session tests, the sandbox page tests, the read-model tests and the browser tests passed on the first run that compiled. No behavioural red was seen for them.
+- `PaymentEvent` is an abstract record, as Carts' `ShoppingCartEvent`, instead of a static class, and `Payment.Id` is `Payment.PaymentId`. Both keep Marten's source generator away from `Payment`. The event names, namespaces and JSON are unchanged.
+- The read models are inline Marten projections, not subscriptions, and the forwarder and the gateway clients are handlers called by the store subscription. Their tests append events to a Marten store instead of calling `handle` with stream positions. "Delivered twice" means appended twice. The JVM `canHandle` check becomes "later events leave the summary unchanged", and the summary version check is dropped: the summary has no version.
+- The JVM `isAbout` filter has no Ogooreck equivalent. Five tests list the internal command (`ConfirmPaymentCapture`, `FailPaymentCapture`, `TimeOutPayment`, `ExpirePaymentAuthorization`) in `ExpectPublished` as the closest check (33.5), and `todo.md` keeps the exact check. The `TimingOut` and `ExpiringAuthorization` tests each start their own app, which gets its own database schema, so payments left by other tests do not time out in them.
+- `PaymentsApi` reads the app's services through a small `AppServices` plugin in the test project, because Ogooreck runs a host derived from the factory it gets.
+- `SandboxPaymentsPageTests` build the paid payment from Payments steps (`AuthorizePayment`, the checkout-session request, `ConfirmPaymentAuthorization`) instead of the cart and order requests, and `CapturePayment` replaces `sendPackage`. `SwitchingAFaultOffClearsItForThePayment` also checks the 303.
+- `SandboxCheckoutInBrowserTests` drive Playwright directly against the app on Kestrel. The order awaiting payment is an `AuthorizePayment` published on the app's bus and a checkout-session request, instead of the customer's login, cart and checkout. "Nothing appended, nothing published" is checked as "the payment's stream is unchanged".
+- `Microsoft.Playwright` is added to `Directory.Packages.props`.
+
+JVM drift:
+- Dates in the contract snapshots are written with `+00:00` where the JVM writes `Z`.
+- The sandbox records amounts as `capture:200` where the JVM records `capture:200.0`.
+- There is no `handleContinuingTrace`: the confirmations start their own handling trace.
+
+Open questions for Oskar:
+- The `payments` OpenAPI document needs a tag and a tag description. The JVM document does not exist yet, so the port uses "Payments" and "Checkout sessions at the payment provider, where the customer authorizes a payment". Which wording should it have?
+- Should an Ogooreck issue be filed for leaving a module's internal commands out of `ExpectPublished`, as the JVM `isAbout` does? The `todo.md` item has no issue number yet.
+- Orders still declares `orders-payments-responses` itself, with `#`. Payments now declares it with `ecommerce.order.*`. Should part 3 remove the Orders declaration?
+- The checkout-session endpoint takes the payment's tail in the path, as the JVM order endpoint does. Should the JVM endpoint in step 10 take the tail too?
+
+Checks:
+- Through `ogooreck_test_run`, with the Compose `ci` services up: `Payments.Tests` passed, 67 of 67; `Payments.Api.Tests` passed, 47 of 47; `Sample/ECommerce/ECommerce.slnx` passed, 55 total, 27 passed, 28 skipped, 0 failed; `Sample/ECommerce/PracticalEventSourcing.slnx` passed, 331 total, 241 passed, 90 skipped, 0 failed. No old Orders or purchase test broke; the purchase tests that would need the old payments code are still skipped.
+- `dotnet format` ran on the four Payments projects.
+- Review: notRun.
+
+## Step 11, part 2: Shipments
+
+- The JVM `shipments/**` is ported to `Sample/ECommerce/Shipments/Shipments`: `Shipment`, `ShipmentDecider`, `ShipmentFacade`, `External/` (`ShipmentSummary`, `ShipmentSummaries`, `ShipmentSummaryProjection`, `ShipmentExternalEventForwarder`), `Fulfillment/` (`IFulfillmentService`, `FulfillmentServiceClient`) and `Sandbox/SandboxWarehouse`. `Config.cs` and `ShipmentsMessaging.cs` hold what `ShipmentsConfig.java` holds: the channels `shipments-requests`, `shipments-responses` and `shipments-internal`, their queues, Orders' `orders-shipments-responses` queue on `shipments-responses` with `ecommerce.order.*`, the routes keyed by the reference or the shipment, and the subscriptions per queue and type. Shipments keeps its events in Marten; EF Core is gone from Shipments.
+- Shipments.Api: the sandbox warehouse page is an MVC controller with a Razor copy of `sandbox/warehouse.html` and the JVM `shop.css`. The app reads the `shipments` connection string, as Payments does, and the AppHost passes its database under that name.
+- Deleted: `Shipments.Api/Controllers`, `Shipments/Packages`, `Products`, `Storage`, `Migrations`, the old `Shipments.Api.Tests/Packages` tests, the EF Core references and the routes step 9 gave the old `SendPackage`, `PackageWasSent` and `ProductWasOutOfStock`. The stub `Shipments.Messaging.SandboxWarehouse` stays, because the `ECommerce.Tests` purchase tests still use it; part 4 deletes it.
+- Tests: `ShipmentTests` (24), `ShipmentContractTests` (4 theories, 22 snapshots) and `SandboxWarehouseTests` (9, on the in-memory bus with the module's declarations) in Shipments.Tests; in Shipments.Api.Tests, the 16 `ShipmentsApiTests` with `Skip` removed, `ShipmentSummariesTests` (4) against Marten and `SandboxWarehousePageTests` (17) through HTTP.
+- Reds, written test-first: Shipments.Tests compiled against empty signatures and failed on behaviour: 9 decider tests found no events, and all 9 sandbox tests failed on their assertions. The contract tests failed on missing snapshots, which matched the JVM snapshots apart from the date format and were accepted. The first Shipments.Api.Tests run failed on setup: Marten refuses a projection with no `Create` methods. After the projection got its `Create` methods, the run failed on behaviour: nothing appended or published, no summary, and 404 for the page routes. Then the product code was written.
+
+Deviations:
+- As in part 1: the stream id is the shipment id, not `Shipment-<tail>`; `ShipmentEvent` is an abstract record; the summary is an inline Marten projection without a version, and the forwarder and the fulfillment client are handlers that the store subscription calls. `ShipmentSummariesTests` append events to Marten. The JVM `canHandle` test becomes "later events leave the summary unchanged", and the version check is dropped.
+- `SandboxWarehouse` takes a `TimeProvider` for the package's request time, where the JVM calls `Instant.now()`. `IFulfillmentService.Request` returns a `Task`, as `IPaymentGateway` does.
+- `DemoProducts` is copied into `Shipments/Sandbox`, with `SoldOut()`, because Shipments can't reference Carts, where the .NET copy lives.
+- `ShipmentsApiTests` read the warehouse and the clock from the app (`AppServices`, `FakeTimeProvider`), as Payments does; the scenarios are unchanged.
+- `SandboxWarehousePageTests` can't use the cart and order requests. A placed order is Orders' `ReserveStock`, and a paid order adds `RequestFulfillment`. The order-status checks become what Shipments tells Orders: `ShipmentFailed` (out of stock, rejected), nothing published (processing), and a `PackageWasSent` with the carrier (completed), which is checked with `Satisfying` on the When step's published messages because the tracking number is random. `ARejectedPackage_CancelsTheOrder` lists the internal `RejectFulfillment` as the closest check (33.5); the `todo.md` item from part 1 now names it too.
+- `ECommerce.Tests/Settings.cs` sets `ConnectionStrings__shipments` in place of `ConnectionStrings__ShipmentsDatabase`, so its Shipments app starts.
+- Cross-app type names follow Q18: `orders.reserve_stock:v1`, `orders.request_fulfillment:v1`, `orders.release_stock:v1`, `shipments.stock_reserved:v1`, `shipments.package_was_sent:v1`, `shipments.shipment_failed:v1`. The old Orders still registers `shipments.package_was_sent:v1` for its own old `PackageWasSent`; part 3 deletes that.
+
+JVM drift:
+- Dates in the contract snapshots are written with `+00:00` where the JVM writes `Z`.
+- There is no `handleContinuingTrace`: the warehouse's confirmations start their own handling trace.
+
+Open questions for Oskar:
+- `DemoProducts` now has two copies, in Carts and in Shipments. Should part 3 move it into `Shop.Pages`, or somewhere both modules can reference?
+- Orders still declares `orders-shipments-responses` itself. Shipments now declares it with `ecommerce.order.*`. Should part 3 remove the Orders declaration, as asked for payments?
+
+Checks:
+- Through `ogooreck_test_run`, with the Compose `ci` services up: `Shipments.Tests` passed, 55 of 55; `Shipments.Api.Tests` passed, 37 of 37; `Sample/ECommerce/PracticalEventSourcing.slnx` passed, 406 total, 332 passed, 74 skipped, 0 failed. No old Orders or purchase test broke.
+- `dotnet format` ran on the four Shipments projects and `ECommerce.Tests`; `dotnet build Sample/ECommerce/ECommerce.AppHost` passed.
+- Review: notRun.
+
+## Step 11, part 3: Orders
+
+- The JVM `orders/**` is ported to `Sample/ECommerce/Orders/Orders`: `Order`, `OrderDecider`, `OrderSaga`, `OrderMetrics`, `PaymentTerms`, `Messaging/OrderFacade`, the views `CustomerOrders/`, `OrderStatuses/`, `Pending/` and `Unpaid/` as inline Marten projections, and `UnpaidOrdersWorker` with `ScheduledUnpaidOrdersWorker`, shaped as the Payments workers. `OrdersMessaging.cs` declares `orders-internal` and the routes to `payments-requests` and `shipments-requests` (another module's channels). It no longer declares the reply queues; Payments, Shipments and Carts declare them. The saga skips a reply whose reference is not an order (`ecommerce.order.*`).
+- `core/identifiers/Urns.java` is `Core/Ids/Urns.cs`; Carts' `RoutingKeyOf` uses it. `CommandHandler` in Core.Marten takes an optional `appended` callback, the JVM `CommandHandlingMetrics.appended`, which `OrderMetrics` uses. `ViewNotCaughtUpException` is in `Core/Projections`, and Orders.Api answers it with 503, `Retry-After: 1` and the reason as the detail. `InMemoryBusPlugin.PublishingTo` takes several queues.
+- Orders.Api: the endpoints of step 3 now work; the checkout-session endpoint calls Payments.Api through a typed `PaymentsClient` (`Payments:BaseAddress`, which the AppHost sets) and answers 303 to the session, 404, 409 or 502. The pages are Razor views of `orders.html`, `order-placing.html` and `order-status.html`; the status page uses `Request.IsHtmx()` from the `Htmx` package. The layout, header, `shop.css` and `htmx.min.js` moved into the new `Sample/ECommerce/Shop.Pages` Razor class library, which Carts.Api and Orders.Api reference; the solutions list it.
+- Deleted: the old Orders model, controllers, requests and tests, and `init-kafka` from the root `docker-compose.yml`.
+- Tests: Orders.Tests 122 (`OrderTests` 67, `OrderSagaTests` 19, contracts and id serialization); `UrnsTests` 16 in Core.Tests; Orders.Api.Tests 53 (the four view test classes, the remaining `OrdersApiTests`, `AReplyForAnotherRequesterIsSkipped`, the 503 test and the two gauge tests).
+- Reds: `UrnsTests`, Orders.Tests and Orders.Api.Tests all failed on behaviour first (not implemented, nothing sent, no view documents, 503 for missing status views). The contract snapshots matched the JVM ones apart from the date format and were accepted. The view classes were written before their tests ran; their first run was red because the projections were not registered yet.
+- Left out of Orders.Api.Tests for `ECommerce.Tests` (part 5), because their setup needs Payments or Shipments: the seven `PayingNow` tests, `CancelOrder_Succeeds_WithAcceptedAndReleasesTheStock_ForUnpaidOrder`, `CancelOrder_Succeeds_WithAcceptedButChangesNothing_ForCompletedOrder`, `CancelOrder_Succeeds_WithAcceptedButChangesNothing_ForPaidOrderNotSentYet`, `GetCustomerOrders_Succeeds_WithTheNewestOrderFirst`, `GetOrderStatus_Succeeds_WithOutOfStockAndOnlyCancel_WhenAProductIsOutOfStock`, `GetOrderStatus_Succeeds_WithPayNowStill_AfterTheProviderFailedToOpenTheSession`, `GetOrderStatus_Succeeds_WithTheCarrierAndNoActions_ForCompletedOrder`, `TheOrderPageOfACompletedOrderStopsChecking`, `TheOrderPageOfAnOrderOutOfStockSaysSoAndOffersOnlyToCancel`, `TheOrderPageOfACompletedOrderShowsItsCarrier`, `TheOrdersPageLinksEachOrderWithItsProgress`, `TheOrdersPageNamesEachOrderByTheCustomersOrderNumber`, `TheOrderPageNamesTheOrderByTheCustomersOrderNumber`.
+
+Deviations:
+- The 503 test deletes the order's status document through the app's Marten store, instead of holding the projection with `SubscriptionFaults` (part 5).
+- The gauge tests place the order (or fail its payment) in the When step and check the increase with `ExpectMetric`, because Ogooreck can't check a gauge's level (issue 51).
+- `OrderSagaTests` compare the sent messages by their JSON, because records holding arrays don't compare by value.
+- `Orders.Messaging.PaymentId` is internal, so `ECommerce.Tests` doesn't see two public `PaymentId` types. `PurchaseTests.OrderPlaced()` passes the typed `OrderId`.
+- The order's events are stored in streams `Order-<tail>` (`StreamIdentity.AsString`). Views keep their own documents and map to the step 3 response records.
+- The view tests append events to Marten; the JVM `OrderCanceled` with a null payment id uses the order's payment id, because the id is not nullable here.
+- `ShopController`'s header types moved to `Shop.Pages` as `ShopHeader`, `ShopLayout` and `LoggedInCustomer` (its cookie name is `LoggedInCustomer.Cookie`).
+- `DemoProducts` has a third copy, in `Orders.Api/Shop`.
+
+JVM drift:
+- Dates in the contract snapshots are written with `+00:00` where the JVM writes `Z`.
+- No `handleContinuingTrace` for `CloseUnpaidOrder`.
+- The checkout-session endpoint keeps the step 3 metadata (200), while it answers 303 as the JVM does.
+
+Open questions for Oskar:
+- Kafka consumer groups come from the queues an app declares. Orders no longer declares `orders-payments-responses`, `orders-shipments-responses` or `orders-shopping_carts-external`, so on Kafka the Orders app has no consumer group for them. Should part 5 let an app subscribe to a queue another module declares, or should Orders declare them again?
+- `DemoProducts` now has three copies (Carts, Shipments, Orders.Api). Move one into `Shop.Pages`?
+
+Checks:
+- Through `ogooreck_test_run`, with the Compose `ci` services up: Orders.Tests 122 of 122; Orders.Api.Tests 53 of 53; Core.Tests 102 of 102; `Sample/ECommerce/PracticalEventSourcing.slnx` 533 total, 505 passed, 28 skipped (the purchase tests), 0 failed.
+- `dotnet format` ran on the changed projects; `dotnet build Sample/ECommerce/ECommerce.AppHost` passed.
+- Review: notRun.
+
+## Step 11: handlers by type and reader-owned queues (spec r24)
+
+- Parts 1 to 3 had Payments, Shipments and Carts declare Orders' reply queues, as spec r23 "Who declares what" said, so on Kafka Orders had no consumer groups. The spec misread the article, whose code says "Each module creates its own response queue" (Oskar: "queue is declaredn and bound by orders, exchange is defined by payments", "Then you wrote spec wrongly"). Spec r24: the owner declares its exchange or topic; each reader declares and binds its own queue (RabbitMQ) or consumer group with a key pattern (Kafka).
+- Handlers are registered by message type with `AddEventHandler`/`AddCommandHandler` over `AddMessageHandler`, replacing `Subscribe<,>(queue)` (Q15); what an app listens to is declared per broker; the in-memory bus has no queues (Oskar: "Dude, no queues, but we could have channels, or need to have a way to explicitly tell what we're subscribing to, right? That's also why I said Subscribe is wrong term, as subscription is not per event or command but topic/exchange/event store", "the other option is to register message handlers in DI as AddCommand/EvenHandler which is syntactic sugar on top of AddMessageHandler And keep the specific for queues setup as a separate specific for messaging system", "Makes sense to me").
+- A message reaching an app through two listeners runs its handlers twice; handlers must be idempotent for now, the alternatives are in `to-discuss.md` 21 (Oskar: "Let's go with 3 for now, but note down to discuss that.. Still it may be fine to also add 1 as an option, right?"). The JVM changes are in spec "JVM changes" and todo step 10 (Oskar: "note down also further changes to JVM").
+
+## Step 11, part 3b: handlers by type
+
+- Handlers are registered by message type for the whole app: `AddMessageHandler<TMessage, THandler>()` and `AddMessageHandler<TMessage>(delegate)` in `Core/Messaging/Config.cs`, with `AddEventHandler` and `AddCommandHandler` calling them. `MessageSubscription` is now `MessageHandler` (no queue); `Subscribe<...>` and `MessageQueue` are deleted. The buses, `MessageProcessor` (Marten and KurrentDB subscriptions) and the faults plugin call the handlers of the message's exact type; a type with none is skipped.
+- Listening is declared per broker by the app: `AddKafkaMessageBus(configuration, kafka => kafka.ConsumerGroup(name, topic, keys = "#"))` (`KafkaConsumerGroups`/`KafkaConsumerGroup`) and `AddRabbitMQMessageBus(configuration, rabbit => rabbit.Queue(name, boundTo, pattern = "#"))` (`RabbitMQQueues`/`RabbitMQQueue`). Kafka makes a consumer and a `<group>-dlt` per group and skips a record whose key does not match `keys`. RabbitMQ declares and consumes every declared queue, also one with no handler yet (its messages are acknowledged and skipped); it still declares the exchange a queue binds to, so a reader can start before the owner.
+- In-memory bus: no queues. Publish checks the route (unless `Messaging:InMemory:Routes=none`, now `InMemoryMessageBusOptions.ChecksRoutes`) and delivers to every handler of the type. `InMemoryBusPlugin.PublishingTo(queues)` is replaced by `ReceivingFromOtherModules()`, whose Publish step hands the message to the handlers of its type through `InMemoryMessageBus.Receive`, without routing.
+- E-commerce: Payments, Shipments and Carts no longer declare Orders' queues; no module declares queues. Orders.Api declares `orders-payments-responses`, `orders-shipments-responses` (key/pattern `ecommerce.order.*`), `orders-shopping_carts-external` (`#`) and `orders-internal`; Payments.Api and Shipments.Api their `*-requests` and `*-internal`; Carts.Api reads nothing from the bus. All four apps register Kafka and RabbitMQ. `OrderSaga` no longer checks that a reply is for an order.
+- MeetingsSearch.Api declares the `meetings_search-meetings-external` consumer group on `meetings-external`. HotelManagement and the other single-process samples needed no change beyond the tests.
+
+Deviations:
+- `KafkaConsumerGroups` is kept as the name of the Kafka declaration builder instead of being deleted.
+- MeetingsManagement now publishes its own `Meetings.Messaging.MeetingCreated` (same stable name `meetings.meeting_created:v1`), mapped from the stored event. With one handler registry, the in-memory bus handed the forwarded stored event back to its forwarder, which recursed until a stack overflow.
+- `AReplyForAnotherRequesterIsSkipped` is removed from Orders.Api.Tests: the in-memory bus has no key filter and the saga check is gone, so `new OrderId(invoice urn)` now throws. The key filter is proven by `ARecordWhoseKeyDoesNotMatchTheConsumerGroupsKeysReachesNoHandler` (Kafka) and `ResponseReachesOnlyTheQueueWhosePatternMatches` (both brokers); the Orders scenario is left for part 5's broker tests.
+- `RabbitMQMessageBusRestartTests.WaitingMessagesAreHandledAfterARestart`: the reader declares its queue and stops, a publisher app without a queue publishes, the reader restarts and handles them (a declared queue is now always consumed).
+
+JVM drift:
+- `EveryQueueBoundToTheChannelGetsTheMessage`, `ResponseReachesOnlyTheQueueWhosePatternMatches`, `AStarMatchesOneWordAndAHashMatchesAnyNumberOfWords` and `AQueueBoundToAnotherChannelGetsNothing` moved from `MessageBusTests` to `BrokerMessageBusTests` and are two reader apps, each with its own handlers and queue or consumer group; they no longer run in memory.
+- The dead-letter tests `AlwaysFailingHandlerSendsTheMessageTo...AfterTheLastRetry` (Kafka and RabbitMQ) use two apps, billing and shipping, instead of two queues in one app.
+- New .NET test with no JVM counterpart: `ARecordWhoseKeyDoesNotMatchTheConsumerGroupsKeysReachesNoHandler`.
+
+Open questions for Oskar:
+- An app whose event store handler forwards a stored event to the bus as the same type now gets it back in memory (MeetingsManagement did). Is a separate outgoing message type the rule, or should event store handlers and bus handlers be registered apart?
+- On Kafka and RabbitMQ, an app that listens to a channel carrying a type that also comes from its event store runs the same handlers for both. No sample does this now; should the start fail when a listened type is also a stored event type?
+
+## Step 11, part 4: gateway and browser tests
+
+- `Sample/ECommerce/ECommerce.Gateway` is a YARP project (`Yarp.ReverseProxy` 2.3.0 in `Directory.Packages.props`). Its routes come from `appsettings.json`: `/shop/customers/{customerId}/orders/**` and `/customers/{customerId}/orders/**` (the Pay now form posts there) to Orders.Api; the other `/shop/**` paths and `/_content/**` (the `Shop.Pages` assets) to Carts.Api; `/sandbox/payments/**`, `/sandbox/checkout/**` and `/css/**` to Payments.Api; `/sandbox/warehouse/**` to Shipments.Api. Every route keeps the original `Host`, so Orders.Api builds the checkout's way back on the gateway's origin. The destinations are in configuration (ports 5500 to 5503); the gateway listens on 5504. The AppHost adds it as `gateway` with references to the four apps and passes each destination as `ReverseProxy__Clusters__<app>__Destinations__<app>__Address`. It is in `EventSourcing.NetCore.slnx`, `ECommerce.slnx` and `PracticalEventSourcing.slnx`.
+- `ECommerce.Tests`: each app specification has an `AppServices` plugin that hands out its test server's handler. `GatewayApi` runs the gateway in process and replaces `IForwarderHttpClientFactory` with `TestServersForwarderHttpClientFactory`, which picks the handler of Carts, Orders, Payments or Shipments by cluster id. Orders' `PaymentsClient` sends to the Payments test server's handler.
+- Tests: `GatewayTests` (`AShopperLoggedInOnTheCartPagesSeesTheirOrdersThroughTheGateway`, and `TheGatewaySendsOrderPagesToOrdersAndCartPagesToCarts` with six pages); `ShopInBrowserTests` (2) drive Chromium through Playwright directly, against the gateway on Kestrel (`ShopInBrowser`, `Customer`, `WarehouseKeeper`, `Chromium`); `ShopTelemetryInBrowserTests` (7) are ported and skipped with `Grafana not set up yet`.
+- Product fix: the shop layout's `htmx-config` meta rendered `System.String[]` instead of the `morphIgnore` list, so each refresh of the order page closed the open ids. It now has the JVM's `content`.
+- Reds: `GatewayTests` failed with 404 for every page and for the login before the routes existed. `ACustomerOpensTheIdsOfTheirOrderAndCopiesTheOrderId` failed because the copy button was hidden after the refresh (the layout fix above). `ACustomerLogsInBuysTwoProductsAndPaysOnTheSandboxPage` still fails, see the open question.
+
+Deviations:
+- The gateway also routes the sandbox pages, the Orders API path of the Pay now form and the static files, because the browser tour pays on the sandbox page and sends the package on the warehouse page on one origin.
+- `TheGatewaySendsOrderPagesToOrdersAndCartPagesToCarts` is a theory over six pages and tells the apps apart by each page's heading or title.
+- The browser tests take no screenshots, and their browser steps do not take part in a test trace. `APurchaseReachesGrafanaAsOneTraceAsMetricsAndAsLogs` has only its browser part; its Grafana checks come with the Grafana setup. `TheWarehouseSendingThePackageCompletesTheOrderOnTheCustomersPageInPlace` marks the page before the When step, where the JVM marks it after each browser step.
+- `swaggerUiShowsTheWebApiOfEachModule` and `springwolfUiShowsTheChannelsAndCanPublish` are not ported: each .NET app serves its own Scalar page, so no single gateway path shows them. The gateway's developer-tool links belong to the Aspire discussion.
+
+JVM drift:
+- The JVM runs `ShopInBrowserTests` on the in-memory bus; .NET runs them on Kafka, as `ECommerce.Tests` uses real messaging.
+- The JVM has no gateway yet (JVM issue 97).
+
+Open question for Oskar:
+- On Kafka the order page shows Pay now as soon as Orders places the order, before Payments has handled `AuthorizePayment`. A shopper who presses Pay now at once gets 404 from Payments.Api's checkout-session endpoint (seen in the spans: the request came about 60 ms before `handle AuthorizePayment`). With a two-second wait before Pay now, the whole tour passes. The JVM has the same gap on Kafka, but its views catch up later, so its tests do not hit it. Options: the Payments.Api endpoint long-polls until the payment exists, as Orders.Api does for its views; Orders.Api retries a 404 from Payments until its long-polling deadline; or the order offers Pay now only after Payments tells Orders the payment is pending, which needs a new message in both platforms. `ACustomerLogsInBuysTwoProductsAndPaysOnTheSandboxPage` stays red until this is decided.
+
+Checks:
+- Through `ogooreck_test_run`, with the Compose `ci` services up: `ECommerce.Tests` 71 total, 35 passed, 35 skipped, 1 failed (`ACustomerLogsInBuysTwoProductsAndPaysOnTheSandboxPage`); `Sample/ECommerce/PracticalEventSourcing.slnx` 548 total, 512 passed, 35 skipped, the same 1 failed.
+- `dotnet format` ran on `ECommerce.Gateway`, `ECommerce.Tests` and `ECommerce.AppHost`; `dotnet build Sample/ECommerce/ECommerce.AppHost` passed.
+- Review: notRun.
+
+## Step 11: decisions after parts 3b and 4
+
+- MeetingsManagement keeps the outgoing `Meetings.Messaging.MeetingCreated` from part 3b. The cause was not the forwarder recursing on its own: its handler, registered by type, published the type it handles, and the in-memory bus calls every handler of a published type. Oskar: "same story as for our internal => external in e-commerce". To-discuss 24.
+- Pay now before Payments has the payment: Payments' checkout-session endpoint long-polls until the payment exists. Oskar: "Ok, go for now, and try to complete this step till the end noting down decisions for me later to discuss if you can sanely workaround them and review those decisions later". To-discuss 22.
+- Channel provisioning stays as it is; to-discuss 23. Carts' hand-written subscription; to-discuss 25. Swagger UI and Springwolf tour tests; to-discuss 26.
+
+## Step 11, part 5: purchase and the rest
+
+What was done:
+- Payments.Api `POST /payments/{paymentId}/checkout-session` long-polls until the payment exists, so Pay now pressed right after the order was placed no longer gets 404. `ACustomerLogsInBuysTwoProductsAndPaysOnTheSandboxPage` passes.
+- MeetingsManagement: a test checks that `MeetingCreated` is published on the in-memory bus; the handler takes a `TimeProvider`.
+- Customer id of the request (spec 23.4), as the JVM's `CustomerOfTheRequest`: `UseCustomerOfTheRequest` in `ECommerce.ServiceDefaults` sets the customer from `/customers/{id}` and `/shop/customers/{id}`; `MessageContextSessionFactory` stores it as a Marten header; `MartenEventPublisher` and the Carts external subscription carry it on; `CommandHandler.HandleForTheCustomerOfTheStream` takes the customer over from the stream for the commands the JVM handles with `handleContinuingTrace` (payment confirmation, package sent, fulfillment rejected, delivery, closing unpaid orders).
+- `PurchaseTests` are abstract under `DurablePurchaseTests`, with `PurchaseOnKafkaTests` and `PurchaseOnRabbitMQTests` (30 tests each, none skipped). `DurablePurchaseTests` adds `ASubscriptionFailingOnceAfterTheCaptureStillCountsTheRevenueOnce` and `ThereIsNoOrderMetricsSubscription`.
+- `ECommerceMessagingTests` (12) are ported.
+- `OrdersAcrossAppsTests` (21): the Orders PayNow, CancelOrder, GetCustomerOrders, GetOrderStatus and page tests, against the four apps on Kafka, and `AReplyForAnotherRequesterNeverReachesOrders`, which replaces `AReplyForAnotherRequesterIsSkipped`: a `PaymentAuthorized` for an invoice URN, published by Payments, never reaches Orders' handlers, because the Orders consumer group reads only `ecommerce.order.*` keys.
+- `SubscriptionFaults` in `Core.Testing/Subscriptions`: `FailOnceAfterHandling`, `FailEveryWrite` and `SlowWrite`, matched by subscription, event type and customer, with `SubscriptionsHandling` and `DeliveriesOf`. `FaultyMartenEventPublisher` overrides the publisher's per-event `Handle` (now `protected virtual`) and keeps the `MartenEventPublisher` subscription name, so checkpoints keep their names. `AddSubscriptionFaults` and `SubscriptionFaultsPlugin` register it. `SubscriptionFaultsTests` (4) are in `Marten.Integration.Tests`. `Core.Testing` now references `Core.Marten`.
+- The stubs `Payments/Payments/Messaging/SandboxPaymentGateway.cs` and `Shipments/Shipments/Messaging/SandboxWarehouse.cs` are deleted. The old topic settings were already gone from the appsettings; the commented-out `kafka_topics` lines (Carts, Payments, Shipments) are removed from the AppHost.
+- Orders.Api: the `PaymentsClient` has no standard resilience handler (`RemoveAllResilienceHandlers`, `EXTEXP0001` suppressed in `Orders.Api.csproj`). With the fake clock its retry of a 502 waited forever, and a deliberate 502 from the provider must not be retried.
+
+Reds seen:
+- The long-polling test returned 404 before the endpoint waited; the MeetingCreated test failed before the publish.
+- The four customer-id tests failed because no message carried the customer id.
+- Kafka: the stock reservation was not held by the delay fault (no customer id on `StockReserved`), and checkout lost correlation and causation before the Carts forwarder ran inside `MessageContext.Handle`.
+- RabbitMQ: `ExpectNothingAppended` saw expiries of other tests.
+- Two PayNow tests hung on the 502 retry.
+- `AReplyForAnotherRequesterNeverReachesOrders` failed with the key filter removed from the Orders consumer group.
+- `SubscriptionFaultsTests`: all four failed on behaviour with faults that did nothing. Then two more reds: the faults were not hit while the subscription took the subclass name, and a test helper used synchronous Marten LINQ.
+- `ACustomerWhoNeverPaysLeavesTheOrderUnpaidWithTheStockStillHeld` failed in the full run, on `ExpectCorrelatedTrace`: the timeout worker also timed out payments that other tests had left open (four `handle TimeOutPayment` spans with different correlations in one trace).
+- Passed at once: the 12 messaging tests (after fixing a comparison), 17 of the 21 Orders tests, and both `DurablePurchaseTests`. `ASubscriptionFailingOnceAfterTheCaptureStillCountsTheRevenueOnce` failed with the faults plugin removed from the shop.
+
+Deviations:
+- 32.8: the Orders.Api 503 test still deletes the status document. The Orders projections are inline, so no subscription holds them and `SubscriptionFaults` with `NotWaitingFor` cannot hold the status view.
+- `ThereIsNoOrderMetricsSubscription` reads the gauges with a `MeterListener` and checks that some reading is positive (closest check, Ogooreck issue 51). Each Orders app registers its own gauges on the shared meter, so the test cannot tell the readings of its shop apart.
+- `ASubscriptionFailingOnceAfterTheCaptureStillCountsTheRevenueOnce` checks the appended `OrderPaymentCaptured` through the customers' recorder (closest check for `expectAppended`, Ogooreck issue 53).
+- `SubscriptionFaultsTests`: the handler counts deliveries and marks the counter as handled; there is no projection to roll back, because a .NET handler commits its own session. The fourth test adds a second Marten subscription named `OtherEventPublisher`.
+
+Decisions to review:
+- `PurchaseTests` and `OrdersAcrossAppsTests` move the shared fake clock 30 days on when each test ends, so payments, authorizations and unpaid orders left open by one test do not time out inside the next test's trace. The product is unchanged; the cause is the clock and workers that the tests of a shop share.
+- `SubscriptionFaults.SubscriptionsHandling` lists the subscriptions that were delivered an event of the type, because a `MartenEventPublisher` takes every event.
+- `SlowWrite` holds until the fault's clock passes the set time or the fault is switched off, checking every 10 ms.
+- The customer is taken over from the latest event that has one, as the checkout session is opened over HTTP without a customer.
+- `HandleForTheCustomerOfTheStream` instead of the JVM's `handleContinuingTrace`: only the customer is taken over, not the trace, as continuing the trace moved the messages out of the When step's trace.
+- The recording filter `RecordOnlyMessagesAbout` per shop and one xUnit collection per Kafka shop, so the tests of a shop do not run in parallel.
+- `RemoveAllResilienceHandlers` on the Payments client.
+- `RecordCheckoutSession` is left out of the published messages list, as .NET does not publish it; "covers every command type" became "covers every received message type".
+- The test-side handler that records the payment replies Orders reads is moved before the saga's handlers.
+- The ETag of the first checkout is 1, where the JVM uses 0, and prices are fixed.
+
+JVM drifts:
+- Unported JVM telemetry: `command.handle` spans, `eventdriven.*` metrics, `expectAppended` by metric and the causation checks that rely on them.
+- Traces use the .NET span names and have no continuing trace.
+- The JVM also has `PurchaseInMemoryTests`; .NET has no in-memory purchase run (33.1).
+
+Checks (through `ogooreck_test_run`, with the Compose `ci` services up, one at a time):
+- `ECommerce.Tests`: 136 total, 129 passed, 7 skipped (`ShopTelemetryInBrowserTests`, `Grafana not set up yet`), 0 failed. One earlier MCP run also reported every test a second time as failed with no message after all had passed (exit code 2); plain `dotnet test` and the next MCP run passed.
+- `Sample/ECommerce/PracticalEventSourcing.slnx`: 614 total, 607 passed, 7 skipped, 0 failed.
+- `Sample/MeetingsManagement/MeetingsManagement.slnx`: 6 passed.
+- `Core.Tests`: 98 passed.
+- `Marten.Integration.Tests` without `Category=SkipCI`: 54 total, 50 passed, 4 skipped (existing `Skip` attributes), 0 failed.
+- `dotnet build EventSourcing.NetCore.slnx`: 0 errors, 1 warning (CS0162 in an MSBuild temp file of Orders.Api).
+- `dotnet format` ran on Core.Marten, Core.Testing, Marten.Integration.Tests, `PracticalEventSourcing.slnx` and `MeetingsManagement.slnx`.
+- Review: notRun.
+
+## Step 11: review fixes
+
+What changed (review `reviews/20261209T073451_step11_review.md`):
+- Step-1, Standards-1: CI installs Chromium with its system packages after the Release build (`pwsh Sample/ECommerce/ECommerce.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium`), as the JVM CI installs the Chromium packages with `playwrightInstallDeps`; .NET also downloads the browser. `Payments.Api.Tests` uses the same Playwright version, so one install serves both. `Sample/ECommerce/README.md` says how to install it locally.
+- Step-2: `OrdersAcrossAppsTests` checks the PayNow Conflict, BadGateway and both NotFound answers with `ExpectError` again, and `APaymentCanceledAfterTheOrderWasCanceledIsNotLeftToExpire` has `ExpectNothingAppended()` again. All pass with no product change: the 30-day clock move between tests (part 5) already keeps other tests' expiries out.
+- Step-3: `CartPaymentAndShipmentCommandsRecordNoOrderMetrics` checks the whole published checkout reaction and the handling spans (`handle AuthorizePayment`, `handle ReserveStock`) next to the two metrics. A `todo.md` follow-up keeps the `eventdriven.command.handle` check (33.5).
+- Step-4, Standards-2: `init-kafka` and its old topics are gone from `Sample/ECommerce/docker/docker-compose.yml`.
+- Step-5: `ScheduledWorkersTests` (Payments.Api.Tests) and `ScheduledUnpaidOrdersWorkerTests` (Orders.Api.Tests) start an app with `Workers:Scheduled` on and its own fake clock, advance the clock and read the outcome with `Eventually`: the payment is expired at the sandbox provider; the order whose payment failed is canceled. `Workers:Interval` is bound to `WorkersOptions` (replacing `WorkersInterval`) and validated on start while the workers are scheduled, so zero or a negative interval stops the start with an `OptionsValidationException` that names `Workers:Interval` (theory with `00:00:00` and `-00:01:00` in both apps).
+- Step-6: Orders.Api's `PaymentsClient` turns any other failing Payments answer and an unreadable checkout session into `GatewayException`, so the client gets 502 through `ApiExceptionHandler`. `OrdersApiTests.PayingNow` covers a 400, a 503 and an unreadable session from a stand-in Payments (`PaymentsAnswers`, the Payments client's primary handler in Orders.Api.Tests).
+- Step-7: `CommandHandler` uses one Marten session to read and write in every path. `HandleForTheCustomerOfTheStream` reads the stream with the write session, then sets the stream's customer header on that session before appending (Marten applies session headers at `SaveChangesAsync`). New test: `EventsOfACommandForTheCustomerOfTheStreamCarryTheCustomerOfItsEarlierEvents`.
+- Step-8: Payments.Api and Shipments.Api map `/health` (`MapDefaultEndpoints`, Development only) with a `started` check (`AppStartedHealthCheck` in ECommerce.ServiceDefaults), healthy once `ApplicationStarted` has fired, which is after every hosted service, including the Kafka or RabbitMQ bus that creates its channels, has started. The AppHost adds `WithHttpHealthCheck("/health")` to both, so the existing `WaitFor` of Orders.Api and the gateway waits for that. `HealthTests` in both test projects.
+- Standards-3: README.md and Sample/README.md link `Sample/ECommerce/Orders/Orders/OrderSaga.cs` and say every service keeps its events in Marten (no ECommerce module uses EF Core now). Sample/ECommerce/README.md lists the gateway among what the AppHost starts.
+- Standards-4: `OrderMetrics` creates its instruments on a meter from the host's `IMeterFactory`. `ThereIsNoOrderMetricsSubscription` reads only the gauges of its own Orders app's meter and checks that its single reading is positive.
+- Standards-5: the EF Core references are removed from `Payments.Api.csproj`; `Directory.Packages.props` keeps them, as other samples use them.
+
+Decisions to review:
+- Step-8 is on hold (Oskar is choosing between auto-provisioning and up-front creation of channels, and the health endpoints may be renamed). The changes listed above were made before the hold and are left in place; the review keeps Step-8 open. The start-time check of another module's channel (spec 25.4) is unchanged.
+- Step-6: Payments answers other than 404, 409 and 502, and an unreadable session, are reported as 502 Bad Gateway, the upstream failing. The tests use a stand-in for Payments.Api's answers, because the real Payments.Api never gives a 400, a 503 or an unreadable body to this request.
+- Step-8: "started" means the host's `ApplicationStarted`, not a flag on the bus. It needs no Core change and covers every transport.
+- Step-7: the customer is also kept in the message context (`MessageContext.ForCustomer`) while appending, as before, next to the session header.
+- Standards-4: the gauges still block on the async Marten count. Keeping counts in the app would need loading them from the database at start and keeping them right across instances; that is not a small change.
+- Step-5: the scheduled-worker tests use `Eventually` on a read (sandbox payments page, order status), because the workers run outside any test step's trace, so `ExpectPublished` can't see their messages. Only the payment timeout worker of Payments has such a test; the authorization expiry worker shares its loop.
+- Step-3: the test repeats the published reaction and trace of `CheckingOutTheCartPlacesTheOrderHoldsTheStockAndWaitsForTheCustomerToPay` as its closest check.
+
+Reds seen:
+- `PayingNow` (3): 500 instead of 502 for each Payments answer.
+- `StartingWithScheduledWorkersAndNoPositiveInterval_FailsNamingTheSetting` (Payments, 2): the app started. The Orders copy was written after the shared change and passed at once.
+- `ThereIsNoOrderMetricsSubscription` (Kafka and RabbitMQ): no gauges on the Orders app's own meter.
+- `EventsOfACommandForTheCustomerOfTheStreamCarryTheCustomerOfItsEarlierEvents`: no customer header with one session before the header was set.
+- Payments `HealthTests`: 404. The Shipments copy was not run red first.
+- The first Orders scheduled-worker test expected `ClosedUnpaid`; the order ended `Canceled`, which is right for an order that was never confirmed. The test was wrong and now expects `Canceled`.
+- Passed at once: the restored Step-2 checks, the Step-3 checks, both scheduled-worker tests (the workers already worked).
+- One MCP run of the Step-2 tests listed the six passed tests a second time as failed with no message (exit code 2), as in part 5; plain `dotnet test` passed 6 of 6, and every later MCP run passed.
+
+Checks (through `ogooreck_test_run`, Compose `ci` services up, one at a time):
+- `Orders.Api.Tests` 58 of 58; `Payments.Api.Tests` 52 of 52; `Shipments.Api.Tests` 38 of 38; `ECommerce.Tests` 136 total, 129 passed, 7 skipped (`ShopTelemetryInBrowserTests`, Grafana not set up yet).
+- `Sample/ECommerce/PracticalEventSourcing.slnx` 625 total, 618 passed, 7 skipped, 0 failed.
+- `Core.Tests` 98 of 98.
+- `Marten.Integration.Tests` without `Category=SkipCI`: 55 total, 51 passed, 4 skipped (existing `Skip` attributes).
+- `dotnet format` on Core.Marten, Marten.Integration.Tests and `PracticalEventSourcing.slnx`: no changes. `dotnet build` of the AppHost passed; the AppHost was not run.
+
+## Step 11: channel owners, health endpoints and the 503
+
+Oskar, on a missing topic at start: "we should either do it upfront or autoprovision when we see the resource". On auto-provisioning by a publisher: "not acceptable, are you mad? It should wait for payments to set it up. or it should be some dedicated \"provisiioner\", modules should only provision their own stuff. Isn't that best practice? Each module should be idempendent." On the endpoints: "is /alive a naming convention in aspire and kubernetes? Folllow best pracitces here." On which apps get health checks in the AppHost: "only those that they need to create their stuff, so those that depends, do also research how other is doing it". On the 503 test: "then drop this test". On the stand-in Payments: never mock.
+
+What changed:
+- RabbitMQ: a reader no longer declares the owner's exchange it binds to. At start the bus checks that every exchange of another module it publishes to or binds a queue to exists, before it creates anything, and fails the start naming the missing one; it never creates it (spec 25.4). New test `AListenerOnAnotherModulesChannelThatDoesNotExistFailsTheStartNamingIt` in `Core.RabbitMQ.Tests`; red first with the old bus, which started and created the exchange.
+- Kafka: unchanged. A consumer group on another module's topic waits until the owner creates it, as `AConsumerGroupReadsItsTopicOnceAnotherModuleCreatesItAfterTheStart` (step 9) guards. A start check for it was tried and reverted because that test failed.
+- Health endpoints follow the ASP.NET Core docs' Kubernetes names: `/healthz/ready` runs every check, `/healthz/live` only the `live` ones. `AddDefaultHealthChecks` adds the `started` check (`AppStartedHealthCheck`) for every app; Payments.Api and Shipments.Api call it next to their Marten daemon check; Carts.Api and Orders.Api map the endpoints too. `HealthTests` in the four API test projects check both endpoints; all eight were red with 404 first.
+- AppHost: Carts, Payments and Shipments have `WithHttpHealthCheck("/healthz/ready")`; Orders waits for all three, since it publishes to or reads their channels. Other apps wait only for their database and Kafka, as eShop's AppHost does.
+- 503: the order-status path that answered 503 when the view had not caught up, `ViewNotCaughtUpException`, `OrderFacade.IsPlaced` and the test `AnOrderWhoseStatusViewHasNotCaughtUpAnswersServiceUnavailable` are removed (spec 32.8 dropped). The OpenAPI document keeps the 503 with `Retry-After` of spec 14.7.
+- The stand-in Payments (`PaymentsAnswers`) and its three `PayingNow` tests are removed.
+
+Decisions to review:
+- The documented 503 stays because spec 14.7 and its test, matching the JVM document, are agreed; Orders.Api can no longer answer it.
+- `PaymentsClient` still maps other Payments answers and an unreadable session to 502; no test covers those paths now.
+- Outside the AppHost, the start order is the deployer's job until a dedicated provisioner exists (to-discuss 23).
+
+## Step 11: apps take requests while the broker is down
+
+Oskar, on the AppHost waiting for Payments' bus: "are you joking?! WHY?! NOT ACCEPTABLE, and it contradicts what you wrote earlier and I wrote. We should allow taking requests if broker is down." On the start tests: "Should I build point 1 as described, including changing those three start tests? - yes".
+
+What changed, replacing the start checks of the section above:
+- The Kafka and RabbitMQ buses no longer hold the app's start. `StartAsync` returns at once; a background task creates the app's own channels, retrying every `Messaging:Retry:InitialInterval` until the broker answers, then starts the consumers. A publish waits for that within the publish timeout, then fails with a `TimeoutException` naming the channel. `WaitUntilStarted` lets the bus tests wait for it.
+- Another module's channel is never checked at start. Publishing to one that does not exist fails naming it, and the subscription or handler that sent it retries. A RabbitMQ queue bound to another module's exchange is declared, bound and read once the owner creates the exchange; nothing is created for it before. Publishes to `-requests` and `-internal` channels stay mandatory, so a message with no bound queue fails instead of being dropped.
+- Tests: `AnotherModulesChannelThatDoesNotExistFailsTheStartNamingIt` (RabbitMQ and Kafka) became `PublishToAnotherModulesChannelThatDoesNotExistFailsNamingItAndDoesNotCreateIt`; `AListenerOnAnotherModulesChannelThatDoesNotExistFailsTheStartNamingIt` became `AQueueOnAnotherModulesChannelGetsItsMessagesOnceTheOwnerCreatesTheChannel`; new `AnAppWhoseBrokerIsDownStartsAndItsPublishFailsWithinThePublishTimeout` for both brokers. All were red first.
+- AppHost: no app waits for another app; each waits only for its database and Kafka. The gateway no longer waits for the four apps.
+- Spec 25.2, 25.4 and "Declaring at start" (Q2) are changed to match; the JVM still declares in the `KafkaMessageBus` constructor (JVM drift).
+- Kafka: the bus resolves its consumers from DI in `StartAsync` and creates its topics and starts consuming in the background. Resolving them on the background task crashed the test process (exit code 139): Ogooreck's first catch-up asked Kafka about the consumer groups while the consumers were being created (https://github.com/oskardudycz/Ogooreck/issues/60). Topic creation has a request timeout equal to the publish timeout and is awaited fully, so stopping never leaves it running against a disposed producer.

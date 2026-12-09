@@ -23,9 +23,11 @@ public sealed class FaultyMessageBus(IMessageBus bus, MessageFaults faults)
 
     public int HeldHandlers => Volatile.Read(ref held);
 
-    public async Task Publish(IReadOnlyList<object> messages, CancellationToken ct)
+    public Task Publish(IReadOnlyList<object> messages, CancellationToken ct) =>
+        Publish(messages, Baggage.Current.GetBaggage(MessageContext.CustomerId), ct);
+
+    private async Task Publish(IReadOnlyList<object> messages, string? customerId, CancellationToken ct)
     {
-        var customerId = Baggage.Current.GetBaggage(MessageContext.CustomerId);
         var hitting = messages.Select(message => faults.Hitting(message, customerId)).ToList();
 
         if (hitting.All(faultsOfMessage => faultsOfMessage.Count == 0))
@@ -48,7 +50,8 @@ public sealed class FaultyMessageBus(IMessageBus bus, MessageFaults faults)
     }
 
     Task IEventBus.Publish(IMessageEnvelope @event, CancellationToken ct) =>
-        Publish([@event.Message], ct);
+        Publish([@event.Message], @event.Metadata.CustomerId ?? Baggage.Current.GetBaggage(MessageContext.CustomerId),
+            ct);
 
     Task ICommandBus.Send<TCommand>(TCommand command, CancellationToken ct) =>
         Publish([command], ct);

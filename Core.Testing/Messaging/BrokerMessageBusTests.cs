@@ -29,9 +29,119 @@ public abstract class BrokerMessageBusTests: MessageBusTests
     protected abstract Task SendRaw(string? typeId, byte[] body);
 
     [Fact]
+    public async Task EveryQueueBoundToTheChannelGetsTheMessage()
+    {
+        var billingMessages = new MessageCatcher();
+        var bus = await NewBus(
+            [OrdersRoutes()],
+            [new MessageChannel(Orders)],
+            [new Listener($"own-orders-{Id}", Orders)],
+            services => services.AddMessageHandler<OrderPlaced>(Messages.Catch)
+        ).ConfigureAwait(false);
+        var billing = await NewBus(
+            [],
+            [],
+            [new Listener($"billing-{Id}", Orders)],
+            services => services.AddMessageHandler<OrderPlaced>(billingMessages.Catch)
+        ).ConfigureAwait(false);
+
+        await Publish(bus, new OrderPlaced("order-1")).ConfigureAwait(false);
+        await Step(billing, _ => Task.CompletedTask).ConfigureAwait(false);
+
+        Messages.ShouldReceiveSingleMessage(new OrderPlaced("order-1"));
+        billingMessages.ShouldReceiveSingleMessage(new OrderPlaced("order-1"));
+    }
+
+    [Fact]
+    public async Task ResponseReachesOnlyTheQueueWhosePatternMatches()
+    {
+        var responses = $"responses-{Id}";
+        var invoiceMessages = new MessageCatcher();
+        var bus = await NewBus(
+            [new MessageRoutes().Route<OrderPlaced>(message => new RoutingTarget(responses, message.Id))],
+            [new MessageChannel(responses)],
+            [new Listener($"orders-responses-{Id}", responses, "ecommerce.order.*")],
+            services => services.AddMessageHandler<OrderPlaced>(Messages.Catch)
+        ).ConfigureAwait(false);
+        var invoices = await NewBus(
+            [],
+            [],
+            [new Listener($"invoices-responses-{Id}", responses, "ecommerce.invoice.*")],
+            services => services.AddMessageHandler<OrderPlaced>(invoiceMessages.Catch)
+        ).ConfigureAwait(false);
+
+        await Publish(bus, new OrderPlaced("ecommerce.order.1"), new OrderPlaced("ecommerce.invoice.7"))
+            .ConfigureAwait(false);
+        await Step(invoices, _ => Task.CompletedTask).ConfigureAwait(false);
+
+        Messages.ShouldReceiveSingleMessage(new OrderPlaced("ecommerce.order.1"));
+        invoiceMessages.ShouldReceiveSingleMessage(new OrderPlaced("ecommerce.invoice.7"));
+    }
+
+    [Fact]
+    public async Task AStarMatchesOneWordAndAHashMatchesAnyNumberOfWords()
+    {
+        var responses = $"responses-{Id}";
+        var hashMessages = new MessageCatcher();
+        var bus = await NewBus(
+            [new MessageRoutes().Route<OrderPlaced>(message => new RoutingTarget(responses, message.Id))],
+            [new MessageChannel(responses)],
+            [new Listener($"star-{Id}", responses, "ecommerce.*")],
+            services => services.AddMessageHandler<OrderPlaced>(Messages.Catch)
+        ).ConfigureAwait(false);
+        var hash = await NewBus(
+            [],
+            [],
+            [new Listener($"hash-{Id}", responses, "ecommerce.#")],
+            services => services.AddMessageHandler<OrderPlaced>(hashMessages.Catch)
+        ).ConfigureAwait(false);
+
+        await Publish(bus, new OrderPlaced("ecommerce"), new OrderPlaced("ecommerce.order"),
+            new OrderPlaced("ecommerce.order.1")).ConfigureAwait(false);
+        await Step(hash, _ => Task.CompletedTask).ConfigureAwait(false);
+
+        Messages.ShouldReceiveSingleMessage(new OrderPlaced("ecommerce.order"));
+        hashMessages.Published.ShouldBe(
+            [new OrderPlaced("ecommerce"), new OrderPlaced("ecommerce.order"), new OrderPlaced("ecommerce.order.1")],
+            ignoreOrder: true
+        );
+    }
+
+    [Fact]
+    public async Task AQueueBoundToAnotherChannelGetsNothing()
+    {
+        var payments = $"payments-{Id}";
+        var paymentsMessages = new MessageCatcher();
+        var bus = await NewBus(
+            [
+                new MessageRoutes()
+                    .RouteTarget<ConfirmOrder>(_ => payments)
+                    .RouteTarget<OrderPlaced>(_ => Orders)
+            ],
+            [new MessageChannel(Orders), new MessageChannel(payments)],
+            [new Listener($"own-orders-{Id}", Orders)],
+            services => services.AddMessageHandler<OrderPlaced>(Messages.Catch)
+        ).ConfigureAwait(false);
+        var paymentsApp = await NewBus(
+            [],
+            [],
+            [new Listener(payments, payments)],
+            services => services
+                .AddMessageHandler<OrderPlaced>(paymentsMessages.Catch)
+                .AddMessageHandler<ConfirmOrder>(paymentsMessages.Catch)
+        ).ConfigureAwait(false);
+
+        await Publish(bus, new OrderPlaced("order-1"), new ConfirmOrder("order-1")).ConfigureAwait(false);
+        await Step(paymentsApp, _ => Task.CompletedTask).ConfigureAwait(false);
+
+        Messages.ShouldReceiveSingleMessage(new OrderPlaced("order-1"));
+        paymentsMessages.ShouldReceiveSingleMessage(new ConfirmOrder("order-1"));
+    }
+
+    [Fact]
     public async Task ConsumerMapsTheTypeIdToTheClassItNames()
     {
-        var bus = await OrdersBus(services => services.Subscribe<OrderPlaced>(Orders, Messages.Catch))
+        var bus = await OrdersBus(services => services.AddMessageHandler<OrderPlaced>(Messages.Catch))
             .ConfigureAwait(false);
 
         await Step(bus, _ => SendRaw("test.OrderPlaced", Encoding.UTF8.GetBytes("""{"id":"order-1"}""")))
@@ -51,7 +161,7 @@ public abstract class BrokerMessageBusTests: MessageBusTests
                     new RoutingTarget(Orders, $"ecommerce.order.{referenceId}"))
             ],
             [new MessageChannel(Orders)],
-            [OrdersQueue()],
+            [OrdersListener()],
             _ => { }
         ).ConfigureAwait(false);
 
@@ -65,7 +175,7 @@ public abstract class BrokerMessageBusTests: MessageBusTests
     [Fact]
     public async Task AnExplicitNameTravelsAndIsReadBack()
     {
-        var bus = await OrdersBus(services => services.Subscribe<OrderPlaced>(Orders, Messages.Catch))
+        var bus = await OrdersBus(services => services.AddMessageHandler<OrderPlaced>(Messages.Catch))
             .ConfigureAwait(false);
 
         await Publish(bus, new OrderPlaced("order-1")).ConfigureAwait(false);
@@ -86,8 +196,8 @@ public abstract class BrokerMessageBusTests: MessageBusTests
                     new RoutingTarget(Orders, $"ecommerce.order.{referenceId}"))
             ],
             [new MessageChannel(Orders)],
-            [new MessageQueue(ownOrders, Orders, "#")],
-            services => services.Subscribe<PaymentAuthorized>(ownOrders, Messages.Catch)
+            [new Listener(ownOrders, Orders)],
+            services => services.AddMessageHandler<PaymentAuthorized>(Messages.Catch)
         ).ConfigureAwait(false);
 
         await Publish(bus, new PaymentAuthorized($"urn:ecommerce:order:{referenceId}", authorizedAt))
@@ -151,7 +261,7 @@ public abstract class BrokerMessageBusTests: MessageBusTests
         var received = new ConcurrentQueue<MessageEnvelope<OrderPlaced>>();
         var bus = await OrdersBus(services => services
             .AddSingleton(received)
-            .Subscribe<OrderPlaced, OrderPlacedEnvelopeHandler>(Orders)).ConfigureAwait(false);
+            .AddMessageHandler<MessageEnvelope<OrderPlaced>, OrderPlacedEnvelopeHandler>()).ConfigureAwait(false);
 
         using (MessageContext.ForCustomer("customer-1"))
             await Publish(bus, new OrderPlaced("order-1")).ConfigureAwait(false);
@@ -165,7 +275,7 @@ public abstract class BrokerMessageBusTests: MessageBusTests
         var received = new ConcurrentQueue<MessageEnvelope<OrderPlaced>>();
         var bus = await OrdersBus(services => services
             .AddSingleton(received)
-            .Subscribe<OrderPlaced, OrderPlacedEnvelopeHandler>(Orders)).ConfigureAwait(false);
+            .AddMessageHandler<MessageEnvelope<OrderPlaced>, OrderPlacedEnvelopeHandler>()).ConfigureAwait(false);
 
         await Publish(bus, new OrderPlaced("order-1")).ConfigureAwait(false);
 
@@ -176,7 +286,7 @@ public abstract class BrokerMessageBusTests: MessageBusTests
     public async Task HandlerRunsInTheTraceOfThePublishedMessageWithAllItsValues()
     {
         var seen = new ConcurrentQueue<string?>();
-        var bus = await OrdersBus(services => services.Subscribe<OrderPlaced>(Orders, (_, _) =>
+        var bus = await OrdersBus(services => services.AddMessageHandler<OrderPlaced>((_, _) =>
         {
             seen.Enqueue(global::OpenTelemetry.Baggage.Current.GetBaggage(MessageContext.CorrelationId));
             seen.Enqueue(global::OpenTelemetry.Baggage.Current.GetBaggage(MessageContext.CausationId));
@@ -207,7 +317,7 @@ public abstract class BrokerMessageBusTests: MessageBusTests
     [Fact]
     public async Task AMessageWithoutATypeIdDoesNotStopTheNextMessageFromBeingHandled()
     {
-        var bus = await OrdersBus(services => services.Subscribe<OrderPlaced>(Orders, Messages.Catch))
+        var bus = await OrdersBus(services => services.AddMessageHandler<OrderPlaced>(Messages.Catch))
             .ConfigureAwait(false);
 
         await Step(bus, async ct =>
@@ -224,7 +334,7 @@ public abstract class BrokerMessageBusTests: MessageBusTests
     {
         var handling = new TaskCompletionSource();
         using var release = new SemaphoreSlim(0);
-        var bus = await OrdersBus(services => services.Subscribe<OrderPlaced>(Orders, async (_, _) =>
+        var bus = await OrdersBus(services => services.AddMessageHandler<OrderPlaced>(async (_, _) =>
         {
             handling.TrySetResult();
             await release.WaitAsync().ConfigureAwait(false);

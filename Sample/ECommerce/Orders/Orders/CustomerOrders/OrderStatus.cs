@@ -1,3 +1,5 @@
+using Core.Projections;
+
 namespace Orders.CustomerOrders;
 
 public record OrderStatus(
@@ -12,4 +14,4 @@ public record OrderStatus(
     Progress Progress,
     long Version,
     IReadOnlyList<OrderAction> Actions
-);
+): IVersioned;
