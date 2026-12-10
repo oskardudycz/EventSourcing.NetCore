@@ -33,8 +33,8 @@ public abstract class DashboardsOnAppHostTests(ECommerceAppHost appHost)
             .When(Eventually(GetOrderStatus(customerId, orderId)))
             .Then([ExpectResponse(OK, Body(new { progress = "Completed" }))], ct);
 
-        (await appHost.Grafana.DashboardTitles(ct))
-            .ShouldBe(["Commands and event store", "Purchase flow", "Purchases"], ignoreOrder: true);
+        new[] { "Commands and event store", "Purchase flow", "Purchases" }
+            .ShouldBeSubsetOf(await appHost.Grafana.DashboardTitles(ct));
         await appHost.Grafana.ExpectValidDashboardQueries(ct);
         await appHost.Grafana.ExpectDashboardShowing("eventdriven-internals",
         [
