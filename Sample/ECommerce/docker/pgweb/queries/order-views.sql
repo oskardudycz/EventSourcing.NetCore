@@ -1,4 +1,4 @@
--- pgweb: host="postgres(-db)?" title="Views of one order" mode="readonly"
+-- pgweb: host=".*" title="Views of one order" mode="readonly"
 -- Shows the views of the latest order. To see another order, put its stream id in place of the select in the first line,
 -- for example: with picked(id) as (values ('Order-...'))
 with picked(id) as (select id from orders_management_read.mt_doc_orderstatusdocument order by data->>'PlacedAt' desc limit 1)

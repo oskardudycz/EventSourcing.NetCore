@@ -1,4 +1,4 @@
--- pgweb: host="postgres(-db)?" title="Subscription checkpoints" mode="readonly"
+-- pgweb: host=".*" title="Subscription checkpoints" mode="readonly"
 -- Each module's store subscriptions with their last processed event, next to the last event in that module's store.
 select 'carts' as module, name as subscription, last_seq_id as last_processed_seq_id,
        (select max(seq_id) from carts_management_write.mt_events) as last_seq_id_in_store

@@ -38,7 +38,7 @@ dotnet run --project ECommerce.AppHost --launch-profile workshop -- --Parameters
 
 ## Tasks
 
-Use your own purchases for task 1. Each module's Scalar API reference, such as <http://localhost:8080/orders/scalar>, has `POST /messages`, which publishes a message as if the module sent it: put the message type name from the module's messages document in `type`, such as `Orders.Messaging.RecordOrderPaymentAuthorization` or `payments:payment_failed:v1`, and the message in `payload`. Send each message from the module that publishes it: orders' commands from the orders module, `PaymentFailed` from payments, `ShoppingCartCheckedOut` from carts. The ids are URNs, for example `urn:ecommerce:order:<customer id>-1` and `urn:ecommerce:payment:<customer id>-1`. Times are ISO dates, such as `2026-11-28T10:00:00Z`. Tempo needs a few seconds before a new span shows up in a search.
+Use your own purchases for task 1. Each module's Scalar API reference, such as <http://localhost:8080/orders/scalar/>, has `POST /messages`, which publishes a message as if the module sent it: put the message type name from the module's messages document in `type`, such as `Orders.Messaging.RecordOrderPaymentAuthorization` or `payments:payment_failed:v1`, and the message in `payload`. Send each message from the module that publishes it: orders' commands from the orders module, `PaymentFailed` from payments, `ShoppingCartCheckedOut` from carts. The ids are URNs, for example `urn:ecommerce:order:<customer id>-1` and `urn:ecommerce:payment:<customer id>-1`. Times are ISO dates, such as `2026-11-28T10:00:00Z`. Tempo needs a few seconds before a new span shows up in a search.
 
 ### 1. Send duplicates yourself
 
@@ -46,7 +46,7 @@ Each case shows what the shop does with a copy of something it has already handl
 
 1. **The same command again.** Buy and pay, so the order page shows **Processing**. Then publish `RecordOrderPaymentAuthorization` on `orders-internal`, from the orders module, with your order id and payment id. Find its `command.handle` span in [Tempo][tempo], for example with `{ span.eventdriven.command.type = "RecordOrderPaymentAuthorization" && span.eventdriven.stream.name = "Order-<customer id>-1" }`. Did the order stream get a new event? Why, or why not?
 2. **A double click.** Check out a new cart. On the order page, click **Pay now**, go back, and click it again. Do you get two checkout sessions?
-3. **A late cancel.** Take a confirmed order and call `CancelOrder` in the orders module's Scalar API reference (<http://localhost:8080/orders/scalar>). What does it answer? Does the order stream get anything new? Why does the endpoint answer that, and not an error?
+3. **A late cancel.** Take a confirmed order and call `CancelOrder` in the orders module's Scalar API reference (<http://localhost:8080/orders/scalar/>). What does it answer? Does the order stream get anything new? Why does the endpoint answer that, and not an error?
 4. **A late answer about an old payment.** Check out and don't pay. After 5 minutes the payment times out, and the order page offers **Retry payment**. Retry, pay the new payment, and then publish `PaymentFailed` on `payments-responses`, from the payments module, with the *first* payment's id. What does the order do?
 5. **The same checkout again.** Check out a cart, then publish its `ShoppingCartCheckedOut` (`shopping_carts:shopping_cart_checked_out:v1`) again on `shopping_carts-external`, from the carts module. You can copy the payload from the cart's record on [`shopping_carts-external`](http://localhost:8090/ui/clusters/e-commerce/all-topics/shopping_carts-external/messages) in [Kafbat UI](http://localhost:8090), found by your `<customer id>-1` in **Search**: the stored event in pgweb has only the cart's id, and the message needs the products and the total too. How many orders do you have? Compare the copy's `messageId` with the original's. What would happen if the order id were random?
 
@@ -76,7 +76,7 @@ Search Tempo with [`{ name = "handle PaymentAuthorized" && span.customerId = "38
 
 This task shows when a repeat must not be ignored.
 
-In the carts module's Scalar API reference (<http://localhost:8080/carts/scalar>), add a product to a cart, then call `RemoveProductItemFromShoppingCart` or `CheckOutShoppingCart` with an old version in `If-Match`. Why does the cart answer an error here, when the order quietly ignored the duplicates above?
+In the carts module's Scalar API reference (<http://localhost:8080/carts/scalar/>), add a product to a cart, then call `RemoveProductItemFromShoppingCart` or `CheckOutShoppingCart` with an old version in `If-Match`. Why does the cart answer an error here, when the order quietly ignored the duplicates above?
 
 <details>
 <summary>Hint</summary>

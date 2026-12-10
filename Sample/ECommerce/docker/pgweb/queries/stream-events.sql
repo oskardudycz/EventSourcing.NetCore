@@ -1,4 +1,4 @@
--- pgweb: host="postgres(-db)?" title="Events of one stream, with their metadata" mode="readonly"
+-- pgweb: host=".*" title="Events of one stream, with their metadata" mode="readonly"
 -- Shows the stream of the latest event. To see another stream, put its id in place of the subquery,
 -- for example: where stream_id = 'Order-...'
 with events as (

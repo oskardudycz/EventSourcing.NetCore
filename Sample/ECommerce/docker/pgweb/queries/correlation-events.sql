@@ -1,4 +1,4 @@
--- pgweb: host="postgres(-db)?" title="Events of one correlation id" mode="readonly"
+-- pgweb: host=".*" title="Events of one correlation id" mode="readonly"
 -- Shows the events of the latest event's correlation id, from every module, in the order they were stored.
 -- To follow another one, put it in place of the subquery, for example: where correlation_id = '...'
 with events as (

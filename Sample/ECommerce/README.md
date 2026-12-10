@@ -651,7 +651,7 @@ The order page waits for the order, and if it still isn't there, it says "Your o
 
 The shop runs on real infrastructure: each application keeps its events and views in PostgreSQL through Marten, and Kafka or RabbitMQ carries the messages between them. There are two ways to start it, both described in [the HOWTO](./HOWTO.md#1-start-the-application):
 
-- the [ECommerce.AppHost](./ECommerce.AppHost/Program.cs) starts everything with Aspire: PostgreSQL with PgAdmin, Kafka, RabbitMQ, Grafana, EventCatalog, the four applications and the gateway. Its dashboard shows their traces, metrics and logs, and links to the shop, the sandbox pages, each application's Scalar page, Grafana and EventCatalog;
+- the [ECommerce.AppHost](./ECommerce.AppHost/Program.cs) starts everything with Aspire: PostgreSQL with pgweb, Kafka, RabbitMQ, Grafana, EventCatalog, the four applications and the gateway. Its dashboard shows their traces, metrics and logs, and links to the shop, the sandbox pages, each application's Scalar page, Grafana and EventCatalog;
 - without Aspire, Docker Compose starts PostgreSQL and Kafka from [docker/docker-compose.yml](./docker/docker-compose.yml), and you start each application and the gateway with `dotnet run`.
 
 Each application reads these settings, with their defaults in its `appsettings.json`:

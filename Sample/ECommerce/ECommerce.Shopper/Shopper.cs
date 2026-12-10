@@ -40,7 +40,8 @@ public class Shopper(ShopClient shop, Scenario? scenario, Func<DateTimeOffset> n
         {
             return (await shop.Get("/shop/login", ct)).Status == 200;
         }
-        catch (HttpRequestException)
+        catch (Exception unreachable) when (unreachable is HttpRequestException or TaskCanceledException
+                                            && !ct.IsCancellationRequested)
         {
             return false;
         }

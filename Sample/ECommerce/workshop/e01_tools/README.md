@@ -65,7 +65,7 @@ Each click you made is its own request with its own trace, but the query finds o
 
 This task shows what the generated documentation gives you, and that you can answer questions about the messages without the code.
 
-Without reading the code, answer these questions from EventCatalog (<http://localhost:3001>) and the modules' Scalar API references (<http://localhost:8080/carts/scalar>, <http://localhost:8080/orders/scalar>, <http://localhost:8080/payments/scalar> and <http://localhost:8080/shipments/scalar>). For each answer, note the page you found it on.
+Without reading the code, answer these questions from EventCatalog (<http://localhost:3001>) and the modules' Scalar API references (<http://localhost:8080/carts/scalar/>, <http://localhost:8080/orders/scalar/>, <http://localhost:8080/payments/scalar/> and <http://localhost:8080/shipments/scalar/>). For each answer, note the page you found it on.
 
 1. Who reads `PaymentFailed`?
 2. Which queue is bound to the channel `payments-responses`, and with which pattern?
