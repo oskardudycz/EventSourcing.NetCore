@@ -8,6 +8,9 @@ public class AuthorizationExpiryWorker(AuthorizedPayments authorizedPayments, IM
     public async Task Handle(DateTimeOffset now, CancellationToken ct)
     {
         foreach (var paymentId in await authorizedPayments.ExpiredAt(now, ct))
+        {
+            using var flow = MessageContext.NewFlow("expire payment authorization");
             await messageBus.Publish([new ExpirePaymentAuthorization(paymentId.Value, now)], ct);
+        }
     }
 }

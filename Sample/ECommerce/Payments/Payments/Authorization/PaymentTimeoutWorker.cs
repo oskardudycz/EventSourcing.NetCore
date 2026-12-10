@@ -8,6 +8,9 @@ public class PaymentTimeoutWorker(PendingPayments pendingPayments, IMessageBus m
     public async Task Handle(DateTimeOffset now, CancellationToken ct)
     {
         foreach (var paymentId in await pendingPayments.TimedOutAt(now, ct))
+        {
+            using var flow = MessageContext.NewFlow("time out payment");
             await messageBus.Publish([new TimeOutPayment(paymentId.Value, now)], ct);
+        }
     }
 }

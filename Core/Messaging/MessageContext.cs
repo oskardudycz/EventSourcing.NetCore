@@ -199,6 +199,24 @@ public static class MessageContext
     private static string VerbOf(string processorType) =>
         ProcessorVerbs.GetValueOrDefault(processorType, "process");
 
+    public static IDisposable NewFlow(string stepName)
+    {
+        var ambient = Activity.Current;
+        Activity.Current = null;
+        var step = ActivitySourceProvider.Instance.StartActivity(
+            stepName,
+            ActivityKind.Internal,
+            default(ActivityContext),
+            links: ambient is { } work ? [new ActivityLink(work.Context)] : null
+        );
+
+        return new Scope(() =>
+        {
+            step?.Dispose();
+            Activity.Current = ambient;
+        });
+    }
+
     public static IDisposable Continuing(string stepName, MessageMetadata lastEvent)
     {
         var handledMessageId = BaggageOf(HandledMessageId);
