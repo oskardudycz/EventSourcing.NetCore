@@ -356,6 +356,12 @@ pwsh ECommerce.Tests/bin/Debug/net10.0/playwright.ps1 install --with-deps chromi
 One of them shops on Kafka and PostgreSQL, where the views catch up after the writes. It checks that the pages never show an error while they wait, that the order page updates in place until the order is completed, and that the purchase reaches Grafana as one trace, as metrics and as logs.
 
 ```shell
+dotnet test --project ECommerce.AppHost.Tests
+```
+
+These tests start the shop with the Aspire AppHost, once on Kafka and once on RabbitMQ, and go through the purchase on it. The purchase tests start only the shop; the tests of the health checks, the links and the dashboards start Grafana and the browser tools too. They reuse the AppHost's containers between runs and are marked `SkipCI`, as they take several minutes.
+
+```shell
 dotnet test --project ECommerce.WorkshopKit.Tests
 ```
 
