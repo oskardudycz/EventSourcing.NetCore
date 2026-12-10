@@ -6,7 +6,24 @@ var useVolumes = builder.Configuration.GetValue("UseVolumes", true);
 var useDevTools = builder.Configuration.GetValue("UseDevTools", true);
 var useGrafana = builder.Configuration.GetValue("UseGrafana", useDevTools);
 
-var postgres = builder.AddPostgres("postgres-db", password: builder.CreateStablePassword("sqlpassword", minLower: 1, minUpper: 1, minNumeric: 1, minSpecial: 0))
+var sqlPassword = builder.AddParameter(
+    "sqlpassword",
+    new GenerateParameterDefault
+    {
+        MinLength = 22,
+        Lower = true,
+        Upper = true,
+        Numeric = true,
+        Special = false,
+        MinLower = 1,
+        MinUpper = 1,
+        MinNumeric = 1,
+        MinSpecial = 0
+    },
+    persist: true,
+    secret: true);
+
+var postgres = builder.AddPostgres("postgres-db", password: sqlPassword)
     .WithImageTag("18.7-alpine")
     .WithLifetime(ContainerLifetime.Persistent)
     .WithBindMount(
@@ -76,6 +93,7 @@ if (useDevTools)
         .WithBindMount("../docker/pgweb/queries", "/queries", isReadOnly: true)
         .WithHttpEndpoint(port: 8081, targetPort: 8081, name: "http")
         .WithUrlForEndpoint("http", url => url.DisplayText = "pgweb")
+        .WithParentRelationship(postgres)
         .WaitFor(ecommerceDb);
 
     var kafbat = builder.AddContainer("kafbat-ui", "kafbat/kafka-ui", "v1.5.1")
@@ -87,6 +105,7 @@ if (useDevTools)
         .WithEnvironment("MCP_ENABLED", "true")
         .WithHttpEndpoint(port: 8090, targetPort: 8080, name: "http")
         .WithUrlForEndpoint("http", url => url.DisplayText = "Kafbat UI")
+        .WithParentRelationship(kafka)
         .WaitFor(kafka);
 
     if (grafana is not null)
@@ -96,6 +115,7 @@ if (useDevTools)
             .WithEnvironment("GRAFANA_URL", grafana.GetEndpoint("http"))
             .WithHttpEndpoint(port: 8091, targetPort: 8000, name: "mcp")
             .WithUrlForEndpoint("mcp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
+            .WithParentRelationship(grafana)
             .WaitFor(grafana);
 
     var postgresMcp = builder.AddContainer("postgres-mcp", "crystaldba/postgres-mcp", "0.3.0")
@@ -104,6 +124,7 @@ if (useDevTools)
             ReferenceExpression.Create($"postgresql://agent:agent@{postgres.Resource.PrimaryEndpoint.Property(EndpointProperty.HostAndPort)}/{ecommerceDb.Resource.DatabaseName}"))
         .WithHttpEndpoint(port: 8092, targetPort: 8000, name: "mcp")
         .WithUrlForEndpoint("mcp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
+        .WithParentRelationship(postgres)
         .WaitFor(ecommerceDb);
 
     builder.AddContainer("postgres-mcp-bridge", "supercorp/supergateway", "4.2.4")
@@ -111,6 +132,7 @@ if (useDevTools)
             "--outputTransport", "streamableHttp", "--stateful", "--port", "8000")
         .WithHttpEndpoint(port: 8093, targetPort: 8000, name: "mcp")
         .WithUrlForEndpoint("mcp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
+        .WithParentRelationship(postgresMcp)
         .WaitFor(postgresMcp);
 
     builder.AddContainer("kafbat-mcp-bridge", "supercorp/supergateway", "4.2.4")
@@ -118,6 +140,7 @@ if (useDevTools)
             "--outputTransport", "streamableHttp", "--stateful", "--port", "8000")
         .WithHttpEndpoint(port: 8094, targetPort: 8000, name: "mcp")
         .WithUrlForEndpoint("mcp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
+        .WithParentRelationship(kafbat)
         .WaitFor(kafbat);
 
     builder.AddContainer("rabbitmq-mcp", "supercorp/supergateway", "4.2.4-uvx")
@@ -125,6 +148,7 @@ if (useDevTools)
             "--outputTransport", "streamableHttp", "--stateful", "--port", "8000")
         .WithHttpEndpoint(port: 8095, targetPort: 8000, name: "mcp")
         .WithUrlForEndpoint("mcp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
+        .WithParentRelationship(rabbitmq)
         .WaitFor(rabbitmq);
 }
 

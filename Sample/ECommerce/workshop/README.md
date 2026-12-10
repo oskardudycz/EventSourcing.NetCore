@@ -60,7 +60,7 @@ An incident has only a ticket: a symptom, a customer and a question, with no tas
 
 - Docker, with Docker Compose. Nothing else: the shop, the shopper, the brokers, the databases, the browser tools and the MCP servers all run in containers.
 - A browser.
-- For the "Ask the agent" parts: Claude Code, Codex or OpenCode.
+- For the "Ask the agent" parts: Claude Code, Codex, OpenCode or Antigravity.
 - Optional: the .NET 10 SDK, if you want to run the shop from your own code with Aspire (see below) or run the tests.
 
 Open only this sample's folder, `Sample/ECommerce`, in your terminal and in your agent. Everything the kit needs is there.
@@ -228,8 +228,9 @@ The sample ships a config file for each agent, so the agent connects to all of t
 - Claude Code reads [.mcp.json](../.mcp.json) and asks you to approve the project's servers. Check them with `/mcp`.
 - Codex reads [.codex/config.toml](../.codex/config.toml), but only after you trust the folder. Check the servers with `/mcp`.
 - OpenCode reads [opencode.json](../opencode.json). Check the servers with `opencode mcp list`.
+- Antigravity discovers the workspace plugin in [.agents/plugins/ecommerce-workshop/mcp_config.json](../.agents/plugins/ecommerce-workshop/mcp_config.json). Check the servers under **Additional Options (...) > MCP Servers**.
 
-Codex and OpenCode speak only Streamable HTTP, and Postgres MCP Pro and Kafbat UI only SSE, so their configs go through the two bridges. Claude Code connects to both directly.
+Codex, OpenCode and Antigravity speak only Streamable HTTP, and Postgres MCP Pro and Kafbat UI only SSE, so their configs go through the two bridges. Claude Code connects to both directly.
 
 The agent also reads the sample's instructions, `AGENTS.md` in `Sample/ECommerce` (Claude Code through `CLAUDE.md`): what the sample is, where the documentation is, and how to use each server. You don't need to explain the sample to it.
 

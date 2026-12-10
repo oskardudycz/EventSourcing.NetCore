@@ -1,0 +1,16 @@
+{
+  "workshop-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/workshop-guard.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
