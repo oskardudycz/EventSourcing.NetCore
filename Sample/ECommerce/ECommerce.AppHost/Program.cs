@@ -1,10 +1,10 @@
+using Microsoft.Extensions.Configuration;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
-var useVolumes = builder.Configuration["UseVolumes"] != "false";
-var useDevTools = builder.Configuration["UseDevTools"] != "false";
-var useGrafana = builder.Configuration["UseGrafana"] is { Length: > 0 } grafanaSetting
-    ? grafanaSetting != "false"
-    : useDevTools;
+var useVolumes = builder.Configuration.GetValue("UseVolumes", true);
+var useDevTools = builder.Configuration.GetValue("UseDevTools", true);
+var useGrafana = builder.Configuration.GetValue("UseGrafana", useDevTools);
 
 var postgres = builder.AddPostgres("postgres-db", password: builder.CreateStablePassword("sqlpassword", minLower: 1, minUpper: 1, minNumeric: 1, minSpecial: 0))
     .WithImageTag("18.7-alpine")
@@ -36,7 +36,7 @@ var rabbitmq = builder.AddRabbitMQ("rabbitmq", password: builder.AddParameter("r
 
 var messagingBus = builder.AddParameter("messaging-bus", "kafka");
 
-var workshopScenario = builder.AddParameter("workshop-scenario", "");
+var workshopScenario = builder.Configuration["Parameters:workshop-scenario"] ?? "";
 
 IResourceBuilder<ContainerResource>? grafana = null;
 IResourceBuilder<ContainerResource>? eventCatalog = null;
@@ -128,7 +128,7 @@ if (useDevTools)
         .WaitFor(rabbitmq);
 }
 
-var shoppingCarts = builder.AddProject<Projects.Carts_Api>("carts")
+var shoppingCarts = builder.AddDotnetProject("carts", "../Carts/Carts.Api/Carts.Api.csproj")
     .WithHttpHealthCheck("/healthz/ready")
     .WithReference(ecommerceDb, "carts")
     .WithReference(kafka)
@@ -140,7 +140,7 @@ var shoppingCarts = builder.AddProject<Projects.Carts_Api>("carts")
     .WaitFor(kafka)
     .WaitFor(rabbitmq);
 
-var payments = builder.AddProject<Projects.Payments_Api>("payments")
+var payments = builder.AddDotnetProject("payments", "../Payments/Payments.Api/Payments.Api.csproj")
     .WithHttpHealthCheck("/healthz/ready")
     .WithReference(ecommerceDb, "payments")
     .WithReference(kafka)
@@ -152,7 +152,7 @@ var payments = builder.AddProject<Projects.Payments_Api>("payments")
     .WaitFor(kafka)
     .WaitFor(rabbitmq);
 
-var shipments = builder.AddProject<Projects.Shipments_Api>("shipments")
+var shipments = builder.AddDotnetProject("shipments", "../Shipments/Shipments.Api/Shipments.Api.csproj")
     .WithHttpHealthCheck("/healthz/ready")
     .WithReference(ecommerceDb, "shipments")
     .WithReference(kafka)
@@ -164,7 +164,7 @@ var shipments = builder.AddProject<Projects.Shipments_Api>("shipments")
     .WaitFor(kafka)
     .WaitFor(rabbitmq);
 
-var orders = builder.AddProject<Projects.Orders_Api>("orders")
+var orders = builder.AddDotnetProject("orders", "../Orders/Orders.Api/Orders.Api.csproj")
     .WithHttpHealthCheck("/healthz/ready")
     .WithReference(ecommerceDb, "orders")
     .WithReference(kafka)
@@ -179,7 +179,13 @@ var orders = builder.AddProject<Projects.Orders_Api>("orders")
     .WaitFor(kafka)
     .WaitFor(rabbitmq);
 
-var gateway = builder.AddProject<Projects.ECommerce_Gateway>("gateway")
+shoppingCarts
+    .WithEnvironment("Workshop__Apps__carts", shoppingCarts.GetEndpoint("http"))
+    .WithEnvironment("Workshop__Apps__orders", orders.GetEndpoint("http"))
+    .WithEnvironment("Workshop__Apps__payments", payments.GetEndpoint("http"))
+    .WithEnvironment("Workshop__Apps__shipments", shipments.GetEndpoint("http"));
+
+var gateway = builder.AddDotnetProject("gateway", "../ECommerce.Gateway/ECommerce.Gateway.csproj")
     .WithEndpoint("http", endpoint => endpoint.Port = 8080)
     .WithReference(shoppingCarts)
     .WithReference(orders)
@@ -200,19 +206,19 @@ var gateway = builder.AddProject<Projects.ECommerce_Gateway>("gateway")
 
 if (grafana is not null)
 {
-    foreach (var app in (IResourceBuilder<ProjectResource>[])[shoppingCarts, payments, shipments, orders, gateway])
+    foreach (var app in (IResourceBuilder<IResourceWithEnvironment>[])[shoppingCarts, payments, shipments, orders, gateway])
         app.WithEnvironment("Grafana__OtlpEndpoint", grafana.GetEndpoint("otlp-http"));
 
-    foreach (var app in (IResourceBuilder<ProjectResource>[])[shoppingCarts, orders])
+    foreach (var app in (IResourceBuilder<IResourceWithEnvironment>[])[shoppingCarts, orders])
         app.WithEnvironment("Shop__GrafanaUrl", grafana.GetEndpoint("http"));
 }
 
 if (eventCatalog is not null)
-    foreach (var app in (IResourceBuilder<ProjectResource>[])[shoppingCarts, orders])
+    foreach (var app in (IResourceBuilder<IResourceWithEnvironment>[])[shoppingCarts, orders])
         app.WithEnvironment("Shop__EventCatalogUrl", eventCatalog.GetEndpoint("http"));
 
 if (useDevTools)
-    builder.AddProject<Projects.ECommerce_Shopper>("shopper")
+    builder.AddDotnetProject("shopper", "../ECommerce.Shopper/ECommerce.Shopper.csproj")
         .WithEnvironment("Shop__Url", gateway.GetEndpoint("http"))
         .WithEnvironment("Workshop__Scenario", workshopScenario)
         .WaitFor(gateway)
@@ -222,7 +228,7 @@ if (useDevTools)
         .WaitFor(shipments);
 
 if (builder.Configuration["APPS_ENVIRONMENT"] is { Length: > 0 } appsEnvironment)
-    foreach (var app in (IResourceBuilder<ProjectResource>[])[shoppingCarts, payments, shipments, orders])
+    foreach (var app in (IResourceBuilder<IResourceWithEnvironment>[])[shoppingCarts, payments, shipments, orders])
         app.WithEnvironment("ASPNETCORE_ENVIRONMENT", appsEnvironment);
 
 builder.Build().Run();

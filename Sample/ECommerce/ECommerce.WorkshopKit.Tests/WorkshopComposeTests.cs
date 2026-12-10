@@ -177,6 +177,16 @@ public class WorkshopComposeConfigTests
     }
 
     [Fact]
+    public async Task Carts_KnowsTheAddressOfEveryAppForDeveloperTools()
+    {
+        var services = (await DockerCompose.Config(new Dictionary<string, string>(), "--profile", "workshop"))["services"]!;
+
+        var environment = EnvironmentOf(services, "carts");
+        foreach (var app in Apps)
+            environment[$"Workshop__Apps__{app}"]!.GetValue<string>().ShouldBe($"http://{app}:8080", app);
+    }
+
+    [Fact]
     public async Task ScenarioSetWhenStarting_ReachesTheShopper()
     {
         var services = (await DockerCompose.Config(

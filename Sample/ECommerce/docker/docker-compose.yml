@@ -308,6 +308,10 @@ services:
             <<: *ecommerce-app
             OTEL_SERVICE_NAME: carts
             ConnectionStrings__carts: *ecommerce-database
+            Workshop__Apps__carts: http://carts:8080
+            Workshop__Apps__orders: http://orders:8080
+            Workshop__Apps__payments: http://payments:8080
+            Workshop__Apps__shipments: http://shipments:8080
         depends_on: *ecommerce-app-dependencies
         networks: *ecommerce-app-networks
 

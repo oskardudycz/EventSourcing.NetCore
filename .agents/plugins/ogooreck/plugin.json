@@ -1,0 +1,4 @@
+{
+  "name": "ogooreck",
+  "description": "Runs .NET tests through the repository's pinned Ogooreck MCP server and exposes span-based failure and performance tools."
+}

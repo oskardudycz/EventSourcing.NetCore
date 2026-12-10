@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "ogooreck": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "cd \"$(git rev-parse --show-toplevel)\" && exec dotnet tool run ogooreck-mcp"
+      ]
+    }
+  }
+}
