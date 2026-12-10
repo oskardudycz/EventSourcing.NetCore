@@ -44,8 +44,8 @@ processors table: checkpoint + ownership       no processors table
 **EF Core and Marten.** Both styles share the caller's connection and transaction:
 
 - With plain Npgsql, the app passes its `NpgsqlConnection` and `NpgsqlTransaction` when it stores messages, and, for publish-and-delete, asks for them to be published after its commit.
-- With EF Core, the app uses a `DbContextOutbox<TDbContext>` from `Core.EntityFramework`, shaped like Wolverine's `IDbContextOutbox<TDbContext>`: it adds entities to `outbox.DbContext`, adds messages with `outbox.Publish(...)`, then calls `outbox.SaveChangesAndPublish()`. That saves the entities and inserts the message rows with SQL in the same transaction, and with publish-and-delete publishes them after the commit.
-- With Marten, the app uses a `MartenOutbox` from `Core.Marten` with the same shape around its session. Messages are queued into the session's unit of work, so they are written in the same batch and transaction as the documents, and with publish-and-delete published after the commit.
+- With EF Core and Marten, the app publishes with `PostgreSQLOutbox.Publish(...)` and calls plain `SaveChangesAsync()`. That saves the changes and inserts the message rows in the same transaction, and with publish-and-delete publishes them after the commit. (Q25)
+- Marten sessions opened with `UseOutbox()` queue each published message into the session's unit of work, so it is written in the same batch and transaction as the documents, and with publish-and-delete published after the commit. (Q25)
 
 **Tests as samples.** Each scenario reads as a usage example: the app stores its own data with messages, commits, and the test checks what reached the bus, what the processors handled and what is left in the tables. The same scenarios run with plain Npgsql, with EF Core and with Marten.
 
@@ -144,22 +144,23 @@ Terms used below: *the app* is code that uses Core.PostgreSQL through its DI reg
 
 ### EF Core adapter
 
-11. The app stores messages with its EF Core entities through `DbContextOutbox<TDbContext>`, so that they commit together.
-    11.1. GIVEN a `DbContextOutbox<TDbContext>` WHEN the app adds an entity to `outbox.DbContext`, calls `outbox.Publish` with a message for it and calls `outbox.SaveChangesAndPublish()` THEN the entity and the message row commit in one transaction.
-    11.2. GIVEN the same outbox WHEN saving the entity fails THEN no message row is stored, AND nothing is published.
-    11.3. GIVEN the app began its own transaction on `outbox.DbContext` WHEN it calls `SaveChangesAndPublish()` THEN the message rows are written in that transaction, AND with publish-and-delete they are published only after the app commits it.
-    11.4. GIVEN publish-and-delete WHEN `SaveChangesAndPublish()` commits THEN the bus receives the messages and their rows are deleted.
-    11.5. GIVEN the offset-based style WHEN `SaveChangesAndPublish()` commits THEN a registered processor handles the messages.
-    11.6. GIVEN the app calls `outbox.Publish` but only plain `DbContext.SaveChanges()` WHEN the context saves THEN no message row is stored, as with Wolverine, AND the README says to call `SaveChangesAndPublish()`.
+11. The app stores messages with its EF Core entities through plain `SaveChangesAsync`, so that they commit together. (Q25)
+    11.1. GIVEN a DbContext with `UseOutbox(sp)` WHEN the app adds an entity, calls `outbox.Publish` with a message for it and calls `SaveChangesAsync()` THEN the entity and the message row commit in one transaction.
+    11.2. GIVEN the same context WHEN saving the entity fails THEN no message row is stored, AND nothing is published.
+    11.3. GIVEN the app began its own transaction on the context WHEN it calls `SaveChangesAsync()` THEN the message rows are written in that transaction, AND with publish-and-delete they are published only after the app commits it, AND nothing is published if it rolls back.
+    11.4. GIVEN publish-and-delete WHEN `SaveChangesAsync()` commits THEN the bus receives the messages and their rows are deleted.
+    11.5. GIVEN the offset-based style WHEN `SaveChangesAsync()` commits THEN a registered processor handles the messages.
+    11.6. GIVEN the outbox has messages WHEN the app calls synchronous `SaveChanges()` THEN it throws instead of dropping them.
+    11.7. GIVEN the app published only messages and changed no entities WHEN it calls `SaveChangesAsync()` THEN the message rows are stored.
 
 ### Marten adapter
 
-12. The app stores messages with its Marten documents through `MartenOutbox`, so that they commit together.
-    12.1. GIVEN a `MartenOutbox` WHEN the app stores a document in `outbox.Session`, calls `outbox.Publish` with a message for it and calls `outbox.SaveChangesAndPublish()` THEN the document and the message row commit in one transaction.
-    12.2. GIVEN the same outbox WHEN saving fails THEN no message row is stored, AND nothing is published.
-    12.3. GIVEN the app published only messages and stored no documents WHEN it calls `SaveChangesAndPublish()` THEN the message rows are stored.
-    12.4. GIVEN publish-and-delete WHEN `SaveChangesAndPublish()` commits THEN the bus receives the messages and their rows are deleted.
-    12.5. GIVEN the offset-based style WHEN `SaveChangesAndPublish()` commits THEN a registered processor handles the messages.
+12. The app stores messages with its Marten documents through plain `SaveChangesAsync`, so that they commit together. (Q25)
+    12.1. GIVEN sessions opened with `UseOutbox()` WHEN the app stores a document, calls `outbox.Publish` with a message for it and calls `SaveChangesAsync()` THEN the document and the message row commit in one transaction.
+    12.2. GIVEN the same session WHEN saving fails THEN no message row is stored, AND nothing is published.
+    12.3. GIVEN the app published only messages and stored no documents WHEN it calls `SaveChangesAsync()` THEN the message rows are stored.
+    12.4. GIVEN publish-and-delete WHEN `SaveChangesAsync()` commits THEN the bus receives the messages and their rows are deleted.
+    12.5. GIVEN the offset-based style WHEN `SaveChangesAsync()` commits THEN a registered processor handles the messages.
 
 ### Documentation
 
@@ -187,12 +188,12 @@ Terms used below: *the app* is code that uses Core.PostgreSQL through its DI reg
 - **Retry policy** (publish-and-delete). Passed in through the options as rules per exception type, as Wolverine's sending failure policies: each rule says how many attempts and then dead-letter. Without a matching rule: 3 attempts in the run, then leave the row. The default policy has no rules, so it never dead-letters. Attempts are counted in memory within one after-commit publish or one sweep run, as Wolverine's `Envelope.SendAttempts`; no column stores them, so both styles' messages tables stay identical. (Q11, Q20, Q22)
 - **Publish-and-delete after commit.** Plain Npgsql: the app stores messages on its connection and transaction and, after commit, calls publish for the messages it stored. Each message the bus accepts has its row deleted by message id; a message a dead-letter rule matches is moved to the dead-letter table; otherwise, after its attempts, the row stays for the sweep. The call does not throw for publish failures; it logs them. (Q3, Q11, Q22)
 - **Sweep.** One method: select rows older than the grace period, limited to a batch, with the configured sweep locking: `RowLocks` (default) selects in a transaction with `for update skip locked`; `SingleSweep` runs the sweep in a transaction under `pg_try_advisory_xact_lock` on a hash of the schema name and returns 0 when another sweep holds it; `None` takes no lock. Then publish each with the retry policy, delete the published ones, dead-letter the ones a rule says to; returns the number published. Defaults follow Wolverine's durability agent, which Marten uses: grace period 1 minute (`StaleNodeTimeout`), sweep interval 5 seconds (`NodeReassignmentPollingTime`). Optional hosted service that calls the sweep every sweep interval. (Q3, Q19)
-- **Outbox API.** One scoped outbox per style with the same shape, following Wolverine's `IDbContextOutbox<TDbContext>`: `Publish(message, streamId?)` collects messages in memory; saving writes them in the caller's transaction; with publish-and-delete, publishing happens after that commit. (Q21, Q23)
+- **Outbox API.** One scoped outbox per style with the same shape, `Publish(message, streamId?)` collects messages in memory; saving writes them in the caller's transaction; with publish-and-delete, publishing happens after that commit. (Q21, Q25)
   - Plain Npgsql: `Store(connection, transaction)` inserts the collected messages; after the app commits, `PublishStored()` publishes them (publish-and-delete; does nothing for offset-based).
-  - EF Core (`Core.EntityFramework`): `DbContextOutbox<TDbContext>` exposes `DbContext`; `SaveChangesAndPublish()` begins a transaction on the context unless the app has one, calls `SaveChanges`, inserts the message rows with SQL on the context's connection and transaction, commits if it began the transaction, then publishes. No EF mapping, no interceptor: Core.PostgreSQL owns the table. Plain `SaveChanges` stores no messages.
-  - Marten (`Core.Marten`): `MartenOutbox` exposes `Session`; `Publish` queues the insert with `QueueSqlCommand`, so it runs in the same batch and transaction and counts as work when no documents changed; `SaveChangesAndPublish()` calls `SaveChangesAsync` and then publishes.
-- **Work added to existing operations.** None for code that doesn't use the outbox: plain `SaveChanges`/`SaveChangesAsync` are unchanged. `SaveChangesAndPublish()` adds one insert of the message rows to the transaction (Q4, Q23) and, with publish-and-delete, one publish per message and one delete after the commit (Q3).
-- **DI registration.** One extension per style registers its options (schema, poll interval, batch size, lock timeout, retry interval, grace period, sweep interval, sweep locking, retry policy), the scoped outbox, the consumer as a hosted service (offset-based) and the optional sweep hosted service (publish-and-delete). `Core.EntityFramework` and `Core.Marten` add extensions that register `DbContextOutbox<TDbContext>` and `MartenOutbox`.
+  - EF Core (`Core.EntityFramework`): a scoped `OutboxInterceptor`, added with `UseOutbox(sp)`. When the outbox has messages, it begins a transaction unless the app has one, inserts the message rows with SQL after the changes on the context's connection and transaction, and commits if it began the transaction. It publishes when a transaction on the context commits. No EF mapping: Core.PostgreSQL owns the table. Synchronous `SaveChanges` throws while the outbox has messages.
+  - Marten (`Core.Marten`): `UseOutbox()` opens sessions with a scoped `OutboxSessionFactory`. The outbox queues each published message's insert in the session with `QueueSqlCommand`, so it runs in the same batch and transaction and counts as work when no documents changed; a session listener publishes after the commit.
+- **Work added to existing operations.** None for code that doesn't publish messages. A save with messages adds one insert of the message rows to the transaction (Q4, Q25) and, with publish-and-delete, one publish per message and one delete after the commit (Q3).
+- **DI registration.** One extension per style registers its options (schema, poll interval, batch size, lock timeout, retry interval, grace period, sweep interval, sweep locking, retry policy), the scoped outbox, the consumer as a hosted service (offset-based) and the optional sweep hosted service (publish-and-delete). `Core.EntityFramework` and `Core.Marten` add `AddDbContextOutbox()` with `UseOutbox(sp)`, and `UseOutbox()` after `AddMarten`.
 - **README.** `Core.PostgreSQL/README.md`, following `readme-writer`, with code examples copied from the tests and links to the five event-driven.io articles. (Q9, note during specification)
 
 ## Testing Decisions
@@ -213,7 +214,6 @@ Terms used below: *the app* is code that uses Core.PostgreSQL through its DI reg
 - LISTEN/NOTIFY or logical replication to wake the consumer.
 - Kafka and RabbitMQ in these tests. (Q17)
 - Changing any sample to use Core.PostgreSQL.
-- A SaveChanges interceptor or Marten session listener; the outbox wrappers replace them. (Q23)
 - Storing attempt counts. (Q22)
 - A circuit breaker for the bus; the default policy leaves rows for the next sweep instead. (Q24)
 
