@@ -1,9 +1,11 @@
 extern alias orders;
 using Core.Events;
+using JasperFx.Events;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Ogooreck.API;
+using Ogooreck.Marten;
 using PaymentAuthorized = Orders.Messaging.PaymentAuthorized;
 using PaymentsClient = orders::Orders.Api.Payments.PaymentsClient;
 
@@ -13,13 +15,18 @@ public sealed class OrdersApi: ApiSpecification<orders::Program>
 {
     private readonly AppServices appServices;
 
-    public OrdersApi(ShopApps shop) : this(shop, new AppServices())
+    public OrdersApi(ShopApps shop) : this(shop, new AppServices(), new MartenPlugin())
     {
     }
 
-    private OrdersApi(ShopApps shop, AppServices appServices) : base(
-        _ => new OrdersApplicationFactory(shop), spec => shop.Plugged(spec, "orders").Use(appServices)) =>
+    private OrdersApi(ShopApps shop, AppServices appServices, MartenPlugin marten) : base(
+        _ => new OrdersApplicationFactory(shop), spec => shop.Plugged(spec, "orders", marten).Use(appServices))
+    {
         this.appServices = appServices;
+        Appended = marten.Appended;
+    }
+
+    public Recorded<IEvent> Appended { get; }
 
     public IServiceProvider Services => appServices.Services;
 

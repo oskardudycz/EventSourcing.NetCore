@@ -285,7 +285,7 @@ public abstract class PurchaseTests: IAsyncDisposable
         PaymentGateway.CallsFor(paymentId).Count.ShouldBe(1);
     }
 
-    [Fact(Skip = "Fails with Ogooreck 1.6.4; unskip once the next Ogooreck version fixes it")]
+    [Fact]
     public async Task TheProvidersConfirmationConfirmsTheOrderAndRequestsFulfillmentInThePayNowTrace()
     {
         await payments.Given(orderWithOpenCheckout)
@@ -305,7 +305,7 @@ public abstract class PurchaseTests: IAsyncDisposable
         Warehouse.RequestsFor(shipmentId).ShouldContain(request => request.StartsWith("request:"));
     }
 
-    [Fact(Skip = "Fails with Ogooreck 1.6.4; unskip once the next Ogooreck version fixes it")]
+    [Fact]
     public async Task TheCustomerIsChargedOnlyAfterThePackageWasSentAndThatCompletesTheOrder()
     {
         await shipments.Given(paidOrder)
@@ -397,7 +397,7 @@ public abstract class PurchaseTests: IAsyncDisposable
         PaymentGateway.CallsFor(paymentId).ShouldContain("cancel");
     }
 
-    [Fact(Skip = "Fails with Ogooreck 1.6.4; unskip once the next Ogooreck version fixes it")]
+    [Fact]
     public async Task ACustomerWhoNeverPaysLeavesTheOrderUnpaidWithTheStockStillHeld()
     {
         var timedOutAt = now + PaymentValidity;
@@ -512,7 +512,7 @@ public abstract class PurchaseTests: IAsyncDisposable
     {
         await payments.Given(orderCanceledBeforeThePayment, On(payments, ProviderConfirms(paymentId)), MessagesFromHere())
             .When(time.Passes(AuthorizationValidity))
-            .Then([ExpectNothingPublished(), ExpectNothingAppended()], ct);
+            .Then([ExpectNothingPublished(), ExpectNothingAppendedIn(payments.Appended)], ct);
 
         ExpectNothingSentSinceTheMarker();
     }
@@ -526,7 +526,7 @@ public abstract class PurchaseTests: IAsyncDisposable
                 ExpectPublished(
                     new OrderMessages.PaymentAuthorized(orderReference, paymentId.Value, now),
                     new OrderMessages.RecordOrderPaymentAuthorization(orderId.Value, paymentId.Value, now)),
-                ExpectNothingAppended()
+                ExpectNothingAppendedIn(orders.Appended)
             ], ct);
 
         PaymentGateway.CallsFor(paymentId).Count(call => call == "cancel").ShouldBe(1);
@@ -620,9 +620,6 @@ public abstract class PurchaseTests: IAsyncDisposable
                 On(shipments, WarehouseSendsThePackage(shipmentId)))
             .When(time.Passes(TimeToPay - TimeSpan.FromMinutes(1)))
             .Then([ExpectNothingPublished()], ct);
-
-    protected static TestStep On<TProgram>(ApiSpecification<TProgram> api, TestStep step) where TProgram : class =>
-        Action(context => api.Given(step).When(Action(_ => Task.CompletedTask)).Then([], context.CancellationToken));
 
     protected TestStep MessagesFromHere() =>
         Action(_ =>
