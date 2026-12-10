@@ -1,5 +1,6 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.Testing;
 using ECommerce.Tests.Grafana;
 using Ogooreck.API;
@@ -53,8 +54,8 @@ public abstract class ECommerceAppHost: IAsyncLifetime
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.ECommerce_AppHost>(
             [$"--Parameters:messaging-bus={bus}", "--UseVolumes=false", $"--UseDevTools={devTools}", $"--UseGrafana={grafana}", $"--DatabaseName=ecommerce_{bus}"], ct);
 
-        foreach (var project in builder.Resources.OfType<ProjectResource>().ToList())
-            builder.CreateResourceBuilder<ProjectResource>(project.Name)
+        foreach (var project in builder.Resources.OfType<DotnetProjectResource>().ToList())
+            builder.CreateResourceBuilder<DotnetProjectResource>(project.Name)
                 .WithEnvironment("OTEL_EXPORTER_OTLP_ENDPOINT", otlp.Endpoint.ToString())
                 .WithEnvironment("OTEL_EXPORTER_OTLP_PROTOCOL", "http/protobuf")
                 .WithEnvironment("OTEL_BSP_SCHEDULE_DELAY", "200")

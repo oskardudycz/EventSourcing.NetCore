@@ -17,7 +17,8 @@ public abstract class AppHostTests(ECommerceAppHost appHost)
 
     private IEnumerable<IResource> Resources =>
         appHost.App.Services.GetRequiredService<DistributedApplicationModel>().Resources
-            .Where(resource => resource is IComputeResource and not IResourceWithParent);
+            .Where(resource => resource is IComputeResource and not IResourceWithParent
+                               && !resource.Name.StartsWith("__", StringComparison.Ordinal));
 
     [Fact]
     public async Task StartingTheAppHostBringsEveryResourceToHealthy()
