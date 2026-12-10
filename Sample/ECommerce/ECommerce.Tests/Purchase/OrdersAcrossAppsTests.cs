@@ -149,7 +149,7 @@ public class OrdersAcrossAppsTests: IAsyncDisposable
     public Task CancelOrder_Succeeds_WithAcceptedButChangesNothing_ForPaidOrderNotSentYet() =>
         shop.Orders.Given(paidOrder)
             .When(CancelOrder(customerId, orderId))
-            .Then([ExpectResponse(Accepted), ExpectNothingAppended(), ExpectNothingPublished()], ct);
+            .Then([ExpectResponse(Accepted), ExpectNothingAppendedIn(shop.Orders.Appended), ExpectNothingPublished()], ct);
 
     [Fact]
     public Task GetCustomerOrders_Succeeds_WithTheNewestOrderFirst()
@@ -273,7 +273,4 @@ public class OrdersAcrossAppsTests: IAsyncDisposable
 
     private TestStep ProviderIsUnreachable() =>
         On(shop.Payments, SwitchPaymentFault(paymentId, SandboxPaymentGateway.Fault.Unreachable, true));
-
-    private static TestStep On<TProgram>(ApiSpecification<TProgram> api, TestStep step) where TProgram : class =>
-        Action(context => api.Given(step).When(Action(_ => Task.CompletedTask)).Then([], context.CancellationToken));
 }

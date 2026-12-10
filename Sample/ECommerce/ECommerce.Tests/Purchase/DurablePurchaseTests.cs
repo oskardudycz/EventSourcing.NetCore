@@ -21,7 +21,7 @@ namespace ECommerce.Tests.Purchase;
 
 public abstract class DurablePurchaseTests(ShopApps shop): PurchaseTests(shop)
 {
-    [Fact(Skip = "Fails with Ogooreck 1.6.4; unskip once the next Ogooreck version fixes it")]
+    [Fact]
     public async Task ASubscriptionFailingOnceAfterTheCaptureStillCountsTheRevenueOnce()
     {
         await shipments.Given(Scenario(paidOrder, EverySubscriptionFailsOnceAfterHandlingTheCapture(), MessagesFromHere()))
