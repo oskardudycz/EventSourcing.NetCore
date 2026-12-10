@@ -10,6 +10,7 @@ public class AgentConfigTests
     [InlineData(Agent.ClaudeCode)]
     [InlineData(Agent.Codex)]
     [InlineData(Agent.OpenCode)]
+    [InlineData(Agent.Antigravity)]
     public void EachClientsConfig_StartsTheAspireMcpServerWithoutItsResourceCommands(Agent agent)
     {
         CommandOf(agent, "aspire").ShouldBe("aspire agent mcp");

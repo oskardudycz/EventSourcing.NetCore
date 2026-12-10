@@ -76,11 +76,11 @@ public class McpTests(WorkshopServices services): IClassFixture<WorkshopServices
     }
 
     [Fact]
-    public async Task CodexAndOpenCodeConfigs_ReachKafbatMcpThroughTheBridge()
+    public async Task CodexOpenCodeAndAntigravityConfigs_ReachKafbatMcpThroughTheBridge()
     {
         ServersOf(Agent.ClaudeCode)["kafbat"].Transport.ShouldBe(Transport.Sse);
 
-        foreach (var agent in (Agent[])[Agent.Codex, Agent.OpenCode])
+        foreach (var agent in (Agent[])[Agent.Codex, Agent.OpenCode, Agent.Antigravity])
         {
             var kafbat = ServersOf(agent)["kafbat"];
             kafbat.Transport.ShouldBe(Transport.StreamableHttp);

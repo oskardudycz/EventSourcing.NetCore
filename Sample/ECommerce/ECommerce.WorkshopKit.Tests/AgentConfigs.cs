@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -20,17 +22,19 @@ public static class AgentConfigs
     {
         ClaudeCode,
         Codex,
-        OpenCode
+        OpenCode,
+        Antigravity
     }
 
-    public static readonly Agent[] Agents = [Agent.ClaudeCode, Agent.Codex, Agent.OpenCode];
+    public static readonly Agent[] Agents = [Agent.ClaudeCode, Agent.Codex, Agent.OpenCode, Agent.Antigravity];
 
     public static string ConfigFileOf(Agent agent) =>
         agent switch
         {
             Agent.ClaudeCode => ".mcp.json",
             Agent.Codex => ".codex/config.toml",
-            _ => "opencode.json"
+            Agent.OpenCode => "opencode.json",
+            _ => ".agents/plugins/ecommerce-workshop/mcp_config.json"
         };
 
     public static IReadOnlyDictionary<string, Server> ServersOf(Agent agent)
@@ -57,7 +61,12 @@ public static class AgentConfigs
                 .ToDictionary(
                 server => server.Key,
                 server => new Server(server.Key, Transport.StreamableHttp, new Uri((string)((TomlTable)server.Value)["url"]))),
-            _ => JsonNode.Parse(text)!["mcp"]!["servers"]!.AsObject()
+            Agent.OpenCode => JsonNode.Parse(text)!["mcp"]!["servers"]!.AsObject()
+                .Where(server => server.Value!["url"] is not null)
+                .ToDictionary(
+                server => server.Key,
+                server => new Server(server.Key, Transport.StreamableHttp, new Uri(server.Value!["url"]!.GetValue<string>()))),
+            _ => JsonNode.Parse(text)!["mcpServers"]!.AsObject()
                 .Where(server => server.Value!["url"] is not null)
                 .ToDictionary(
                 server => server.Key,
@@ -77,8 +86,11 @@ public static class AgentConfigs
             Agent.Codex => CommandLine(
                 (string)ServerTable(text, server)["command"],
                 ((TomlArray)ServerTable(text, server)["args"]).Select(arg => (string)arg!)),
+            Agent.OpenCode => CommandLine(
+                JsonNode.Parse(text)!["mcp"]!["servers"]![server]!["command"]!.AsArray().Select(arg => arg!.GetValue<string>())),
             _ => CommandLine(
-                JsonNode.Parse(text)!["mcp"]!["servers"]![server]!["command"]!.AsArray().Select(arg => arg!.GetValue<string>()))
+                JsonNode.Parse(text)!["mcpServers"]![server]!["command"]!.GetValue<string>(),
+                JsonNode.Parse(text)!["mcpServers"]![server]!["args"]!.AsArray().Select(arg => arg!.GetValue<string>()))
         };
     }
 
@@ -89,10 +101,49 @@ public static class AgentConfigs
                 ["permissions"]!["deny"]!.AsArray().Any(rule => rule!.GetValue<string>() == $"mcp__{server}__{tool}"),
             Agent.Codex => ServerTable(File.ReadAllText(KitFolder.PathOf(ConfigFileOf(agent))), server)
                 .TryGetValue("disabled_tools", out var disabled) && ((TomlArray)disabled).Contains(tool),
-            _ => JsonNode.Parse(File.ReadAllText(KitFolder.PathOf(ConfigFileOf(agent))))!["permissions"]!.AsArray()
+            Agent.OpenCode => JsonNode.Parse(File.ReadAllText(KitFolder.PathOf(ConfigFileOf(agent))))!["permissions"]!.AsArray()
                 .Any(rule => rule!["action"]!.GetValue<string>() == $"{server}_{tool}" &&
-                             rule["effect"]!.GetValue<string>() == "deny")
+                             rule["effect"]!.GetValue<string>() == "deny"),
+            _ => AntigravityHookDenies(server, tool)
         };
+
+    private static bool AntigravityHookDenies(string server, string tool)
+    {
+        var pluginDirectory = KitFolder.PathOf(".agents/plugins/ecommerce-workshop");
+        var hooks = JsonNode.Parse(File.ReadAllText(Path.Combine(pluginDirectory, "hooks.json")))!;
+        var command = hooks["workshop-guard"]?["PreToolUse"]?.AsArray()
+            .SelectMany(entry => entry?["hooks"]?.AsArray() ?? [])
+            .Select(hook => hook?["command"]?.GetValue<string>())
+            .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+        if (command is null)
+            return false;
+
+        var parts = command.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        using var process = new Process
+        {
+            StartInfo = new ProcessStartInfo(parts[0], parts.Length > 1 ? parts[1] : "")
+            {
+                WorkingDirectory = pluginDirectory,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                UseShellExecute = false
+            }
+        };
+        process.Start();
+        var payload = JsonSerializer.Serialize(new
+        {
+            toolCall = new
+            {
+                name = "call_mcp_tool",
+                args = new { ServerName = $"ecommerce-workshop_{server}", ToolName = tool, Arguments = new { } }
+            }
+        });
+        process.StandardInput.Write(payload);
+        process.StandardInput.Close();
+        var output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return process.ExitCode == 0 && JsonNode.Parse(output)?["decision"]?.GetValue<string>() == "deny";
+    }
 
     private static TomlTable ServerTable(string text, string server) =>
         (TomlTable)((TomlTable)TomlSerializer.Deserialize<TomlTable>(text)!["mcp_servers"]!)[server];
