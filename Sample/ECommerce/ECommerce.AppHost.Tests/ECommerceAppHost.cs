@@ -14,13 +14,15 @@ public abstract class ECommerceAppHost: IAsyncLifetime
 
     private readonly string bus;
     private readonly bool devTools;
+    private readonly bool grafana;
     private readonly OtlpReceiver otlp = OtlpReceiver.Start();
     private DistributedApplication? app;
 
-    protected ECommerceAppHost(string bus, bool devTools)
+    protected ECommerceAppHost(string bus, bool devTools, bool? grafana = null)
     {
         this.bus = bus;
         this.devTools = devTools;
+        this.grafana = grafana ?? devTools;
         Carts = Api("carts");
         Orders = Api("orders");
         Payments = Api("payments");
@@ -49,7 +51,7 @@ public abstract class ECommerceAppHost: IAsyncLifetime
         Environment.SetEnvironmentVariable("ASPIRE_ALLOW_UNSECURED_TRANSPORT", "true");
         var ct = TestContext.Current.CancellationToken;
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.ECommerce_AppHost>(
-            [$"--Parameters:messaging-bus={bus}", "--UseVolumes=false", $"--UseDevTools={devTools}", $"--DatabaseName=ecommerce_{bus}"], ct);
+            [$"--Parameters:messaging-bus={bus}", "--UseVolumes=false", $"--UseDevTools={devTools}", $"--UseGrafana={grafana}", $"--DatabaseName=ecommerce_{bus}"], ct);
 
         foreach (var project in builder.Resources.OfType<ProjectResource>().ToList())
             builder.CreateResourceBuilder<ProjectResource>(project.Name)
@@ -63,6 +65,8 @@ public abstract class ECommerceAppHost: IAsyncLifetime
 
         foreach (var api in Apps)
             await app.ResourceNotifications.WaitForResourceHealthyAsync(api, ct).WaitAsync(StartTimeout, ct);
+        if (grafana)
+            await app.ResourceNotifications.WaitForResourceHealthyAsync("grafana", ct).WaitAsync(StartTimeout, ct);
     }
 
     public async ValueTask DisposeAsync()
@@ -93,6 +97,10 @@ public sealed class ShopOnKafka(): ECommerceAppHost("kafka", devTools: false);
 
 public sealed class ShopOnRabbitMQ(): ECommerceAppHost("rabbitmq", devTools: false);
 
+public sealed class ShopWithGrafanaOnKafka(): ECommerceAppHost("kafka", devTools: false, grafana: true);
+
+public sealed class ShopWithGrafanaOnRabbitMQ(): ECommerceAppHost("rabbitmq", devTools: false, grafana: true);
+
 [CollectionDefinition(Name)]
 public class AppHostOnKafkaCollection: ICollectionFixture<AppHostOnKafka>
 {
@@ -115,4 +123,16 @@ public class ShopOnKafkaCollection: ICollectionFixture<ShopOnKafka>
 public class ShopOnRabbitMQCollection: ICollectionFixture<ShopOnRabbitMQ>
 {
     public const string Name = "Shop on RabbitMQ";
+}
+
+[CollectionDefinition(Name)]
+public class ShopWithGrafanaOnKafkaCollection: ICollectionFixture<ShopWithGrafanaOnKafka>
+{
+    public const string Name = "Shop with Grafana on Kafka";
+}
+
+[CollectionDefinition(Name)]
+public class ShopWithGrafanaOnRabbitMQCollection: ICollectionFixture<ShopWithGrafanaOnRabbitMQ>
+{
+    public const string Name = "Shop with Grafana on RabbitMQ";
 }

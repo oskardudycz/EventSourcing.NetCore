@@ -97,7 +97,7 @@ This task is about what another module sees of a cart's changes.
 
 1. Log in, add two products, remove one, and check out. You don't need to pay: after 5 minutes the payment times out, and the order records that too.
 2. Read your cart's stream with the [saved query](../README.md#stored-events-views-and-checkpoints-pgweb) "Events of one stream, with their metadata" in [pgweb](http://localhost:8081) and `'urn:ecommerce:cart:<customer id>-<n>'`. Which events are there?
-3. On Kafka, read what the orders module received on [`shopping_carts-external`](http://localhost:8090/ui/clusters/e-commerce/all-topics/shopping_carts-external/messages) in [Kafbat UI](http://localhost:8090). On RabbitMQ, find the span that handled it in the orders module: the span doesn't show what a message carries, so read its schema in the carts module's messages document in Scalar (<http://localhost:8080/carts/scalar>) and the values in the order's `OrderPlaced`. How many messages, and what do they carry?
+3. On Kafka, read what the orders module received on [`shopping_carts-external`](http://localhost:8090/ui/clusters/e-commerce/all-topics/shopping_carts-external/messages) in [Kafbat UI](http://localhost:8090). On RabbitMQ, find the span that handled it in the orders module: the span doesn't show what a message carries, so read its schema in the carts module's messages document in Scalar (<http://localhost:8080/carts/scalar/>) and the values in the order's `OrderPlaced`. How many messages, and what do they carry?
 4. What would break if the cart published each add and each remove instead?
 
 <details>

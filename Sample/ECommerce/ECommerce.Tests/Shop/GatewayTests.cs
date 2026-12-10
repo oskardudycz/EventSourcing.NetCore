@@ -65,6 +65,16 @@ public class GatewayTests(ECommerceApps apps)
     }
 
     [Theory]
+    [InlineData("/carts/scalar", "/carts/scalar/")]
+    [InlineData("/orders/scalar", "/orders/scalar/")]
+    [InlineData("/payments/scalar", "/payments/scalar/")]
+    [InlineData("/shipments/scalar", "/shipments/scalar/")]
+    public Task OpeningTheScalarPageWithoutATrailingSlash_RedirectsToTheTrailingSlash(string page, string target) =>
+        gateway.Given()
+            .When(Get(page))
+            .Then([ExpectResponse(Found, RedirectsTo(target))], ct);
+
+    [Theory]
     [InlineData("/carts/scalar/", "openapi/shopping_carts.json")]
     [InlineData("/orders/scalar/", "openapi/orders.json")]
     [InlineData("/payments/scalar/", "openapi/payments.json")]

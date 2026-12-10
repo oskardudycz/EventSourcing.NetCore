@@ -2,6 +2,9 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 var useVolumes = builder.Configuration["UseVolumes"] != "false";
 var useDevTools = builder.Configuration["UseDevTools"] != "false";
+var useGrafana = builder.Configuration["UseGrafana"] is { Length: > 0 } grafanaSetting
+    ? grafanaSetting != "false"
+    : useDevTools;
 
 var postgres = builder.AddPostgres("postgres-db", password: builder.CreateStablePassword("sqlpassword", minLower: 1, minUpper: 1, minNumeric: 1, minSpecial: 0))
     .WithImageTag("18.7-alpine")
@@ -9,9 +12,6 @@ var postgres = builder.AddPostgres("postgres-db", password: builder.CreateStable
     .WithBindMount(
         "../docker/mcp/postgres",
         "/docker-entrypoint-initdb.d");
-
-if (useDevTools)
-    postgres.WithPgAdmin(pgAdmin => pgAdmin.WithImageTag("9.19"));
 
 if (useVolumes)
     postgres.WithDataVolume();
@@ -41,7 +41,7 @@ var workshopScenario = builder.AddParameter("workshop-scenario", "");
 IResourceBuilder<ContainerResource>? grafana = null;
 IResourceBuilder<ContainerResource>? eventCatalog = null;
 
-if (useDevTools)
+if (useGrafana)
 {
     grafana = builder.AddContainer("grafana", "grafana/otel-lgtm", "0.41.0")
         .WithEnvironment("GF_PLUGINS_PREINSTALL_AUTO_UPDATE", "false")
@@ -59,7 +59,10 @@ if (useDevTools)
         .WithUrlForEndpoint("http", url => url.DisplayText = "Grafana")
         .WithUrlForEndpoint("otlp-grpc", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
         .WithUrlForEndpoint("otlp-http", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly);
+}
 
+if (useDevTools)
+{
     eventCatalog = builder.AddContainer("eventcatalog", "oskardudycz/eventsourcing.netcore/e-commerce-eventcatalog",
             builder.Configuration["ECOMMERCE_IMAGE_TAG"] ?? "latest")
         .WithImageRegistry("ghcr.io")
@@ -86,13 +89,14 @@ if (useDevTools)
         .WithUrlForEndpoint("http", url => url.DisplayText = "Kafbat UI")
         .WaitFor(kafka);
 
-    builder.AddContainer("grafana-mcp", "grafana/mcp-grafana", "2.4.0")
-        .WithArgs("-t", "streamable-http", "--address=0.0.0.0:8000", "--allowed-hosts=localhost:8091,127.0.0.1:8091",
-            "--disable-write")
-        .WithEnvironment("GRAFANA_URL", grafana.GetEndpoint("http"))
-        .WithHttpEndpoint(port: 8091, targetPort: 8000, name: "mcp")
-        .WithUrlForEndpoint("mcp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
-        .WaitFor(grafana);
+    if (grafana is not null)
+        builder.AddContainer("grafana-mcp", "grafana/mcp-grafana", "2.4.0")
+            .WithArgs("-t", "streamable-http", "--address=0.0.0.0:8000", "--allowed-hosts=localhost:8091,127.0.0.1:8091",
+                "--disable-write")
+            .WithEnvironment("GRAFANA_URL", grafana.GetEndpoint("http"))
+            .WithHttpEndpoint(port: 8091, targetPort: 8000, name: "mcp")
+            .WithUrlForEndpoint("mcp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
+            .WaitFor(grafana);
 
     var postgresMcp = builder.AddContainer("postgres-mcp", "crystaldba/postgres-mcp", "0.3.0")
         .WithArgs("--access-mode=restricted", "--transport=sse", "--sse-host=0.0.0.0", "--sse-port=8000")
@@ -191,7 +195,8 @@ var gateway = builder.AddProject<Projects.ECommerce_Gateway>("gateway")
         url.DisplayText = "Shop";
     })
     .WithUrlForEndpoint("http", _ => new() { Url = "/sandbox/warehouse", DisplayText = "Sandbox warehouse" })
-    .WithUrlForEndpoint("http", _ => new() { Url = "/sandbox/payments", DisplayText = "Sandbox payments" });
+    .WithUrlForEndpoint("http", _ => new() { Url = "/sandbox/payments", DisplayText = "Sandbox payments" })
+    .WithUrlForEndpoint("http", _ => new() { Url = "/developer-tools", DisplayText = "Developer tools" });
 
 if (grafana is not null)
 {
@@ -210,7 +215,11 @@ if (useDevTools)
     builder.AddProject<Projects.ECommerce_Shopper>("shopper")
         .WithEnvironment("Shop__Url", gateway.GetEndpoint("http"))
         .WithEnvironment("Workshop__Scenario", workshopScenario)
-        .WaitFor(gateway);
+        .WaitFor(gateway)
+        .WaitFor(shoppingCarts)
+        .WaitFor(orders)
+        .WaitFor(payments)
+        .WaitFor(shipments);
 
 if (builder.Configuration["APPS_ENVIRONMENT"] is { Length: > 0 } appsEnvironment)
     foreach (var app in (IResourceBuilder<ProjectResource>[])[shoppingCarts, payments, shipments, orders])

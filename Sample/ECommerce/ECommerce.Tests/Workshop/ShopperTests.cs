@@ -224,3 +224,49 @@ public abstract class ShopperTests(ECommerceApps apps): IAsyncLifetime
         }
     }
 }
+
+public class ShopperWaitingTests
+{
+    private readonly CancellationToken ct = TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task TimingOutWhileWaitingForTheShop_KeepsWaiting()
+    {
+        using var http = new HttpClient(new HangingHandler())
+        {
+            BaseAddress = new Uri("http://shop"),
+            Timeout = TimeSpan.FromMilliseconds(50)
+        };
+        var shopper = new BackgroundShopper(new ShopClient(http, TimeProvider.System), null,
+            () => DateTimeOffset.UtcNow, NullLogger.Instance);
+
+        (await shopper.ShopAnswers(ct)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task StoppingWhileWaitingForTheShop_Cancels()
+    {
+        using var stopping = new CancellationTokenSource();
+        using var http = new HttpClient(new HangingHandler())
+        {
+            BaseAddress = new Uri("http://shop"),
+            Timeout = TimeSpan.FromSeconds(5)
+        };
+        var shopper = new BackgroundShopper(new ShopClient(http, TimeProvider.System), null,
+            () => DateTimeOffset.UtcNow, NullLogger.Instance);
+
+        stopping.Cancel();
+
+        await Should.ThrowAsync<OperationCanceledException>(() => shopper.ShopAnswers(stopping.Token));
+    }
+
+    private sealed class HangingHandler: HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            return new HttpResponseMessage();
+        }
+    }
+}

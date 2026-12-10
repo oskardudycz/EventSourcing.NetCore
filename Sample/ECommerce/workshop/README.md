@@ -127,7 +127,7 @@ Check that nothing is left with `docker compose -f docker/docker-compose.yml --p
 | Developer tools: scenario and faults | <http://localhost:8080/developer-tools> | The running scenario, and the switches of the faults an exercise turns on or off. A fault that's always on, as in the incidents, has no switch |
 | Sandbox payment provider | <http://localhost:8080/sandbox/payments> | Each payment's calls, and faults you switch on for one payment |
 | Sandbox warehouse | <http://localhost:8080/sandbox/warehouse> | Send or reject packages, change the stock |
-| Scalar | <http://localhost:8080/carts/scalar>, <http://localhost:8080/orders/scalar>, <http://localhost:8080/payments/scalar>, <http://localhost:8080/shipments/scalar> | Each module's web API, with `ETag`, `If-Match` and `If-None-Match`, and its channels and messages |
+| Scalar | <http://localhost:8080/carts/scalar/>, <http://localhost:8080/orders/scalar/>, <http://localhost:8080/payments/scalar/>, <http://localhost:8080/shipments/scalar/> | Each module's web API, with `ETag`, `If-Match` and `If-None-Match`, and its channels and messages |
 | EventCatalog | <http://localhost:3001> | Who sends and receives what, the teams, the flows and each module's language |
 | Grafana | <http://localhost:3000> | Traces in Tempo, metrics in Prometheus, logs in Loki, the dashboards and the alerts |
 | Tempo | [Grafana › Explore › Tempo][tempo] | Traces: search them with TraceQL, open one, read a span's attributes |

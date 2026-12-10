@@ -49,7 +49,7 @@ The deadlines are short in the workshop: a payment times out after 5 minutes, th
 This task is about a step that fails after another one succeeded.
 
 1. Buy **Limited edition trail shoes**, which are out of stock from the start. What does the order page offer? Read the order stream, with the [saved query](../README.md#stored-events-views-and-checkpoints-pgweb) "Events of one stream, with their metadata" in [pgweb](http://localhost:8081) and `'Order-<customer id>-<n>'`.
-2. Pay for that order through the checkout-session endpoint in the orders module's Scalar API reference (<http://localhost:8080/orders/scalar>), `CreateCheckoutSession`. What happens to the order and the payment?
+2. Pay for that order through the checkout-session endpoint in the orders module's Scalar API reference (<http://localhost:8080/orders/scalar/>), `CreateCheckoutSession`. What happens to the order and the payment?
 3. Buy it again and don't pay. What happens when the payment times out?
 4. Buy and pay for something else, then click **Reject** for it on the sandbox warehouse page. What happens, and what does `OrderCanceled` say?
 5. Which part of the shop decided what to undo in each case?
@@ -97,7 +97,7 @@ Read `CaptureBefore` in Kim's payment stream, and search [Tempo][tempo] for span
 
 This task is about what happens when the thing that wakes a process up comes twice, or too early.
 
-1. Publish `ExpirePaymentAuthorization` (`Payments.Messaging.ExpirePaymentAuthorization`) for Kim's payment again with `POST /messages` in the payments module's Scalar API reference (<http://localhost:8080/payments/scalar>), with the current time in `expiredAt`, the way the shop sends it itself when the provider's hold has passed. What is appended?
+1. Publish `ExpirePaymentAuthorization` (`Payments.Messaging.ExpirePaymentAuthorization`) for Kim's payment again with `POST /messages` in the payments module's Scalar API reference (<http://localhost:8080/payments/scalar/>), with the current time in `expiredAt`, the way the shop sends it itself when the provider's hold has passed. What is appended?
 2. Publish it for an authorized payment whose `CaptureBefore` hasn't passed yet, again with the current time in `expiredAt`. What is appended? What would a command with a later `expiredAt` do?
 
 <details>

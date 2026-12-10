@@ -1,4 +1,4 @@
--- pgweb: host="postgres(-db)?" title="Events of one purchase" mode="readonly"
+-- pgweb: host=".*" title="Events of one purchase" mode="readonly"
 -- Shows the events of the latest order's purchase: its cart, order, payments and shipment, in the order they were stored.
 -- To see another purchase, put the end of its order id, after the last ':', in place of the select in the line that starts with 'picked'.
 -- The order page shows the order id, for example: picked(tail) as (values ('<customer id>-1'))

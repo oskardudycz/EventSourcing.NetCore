@@ -1,6 +1,8 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -47,6 +49,22 @@ public abstract class AppHostTests(ECommerceAppHost appHost)
 
         links.ShouldNotBeEmpty();
         notOpening.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task PgwebLoadsEverySavedQuery()
+    {
+        await appHost.App.ResourceNotifications.WaitForResourceHealthyAsync("pgweb", ct)
+            .WaitAsync(HealthyTimeout, ct);
+        using var browser = new HttpClient { BaseAddress = appHost.App.GetEndpoint("pgweb", "http") };
+
+        var savedQueries = JsonNode.Parse(await browser.GetStringAsync("/api/local_queries", ct))!.AsArray()
+            .Select(query => query!["id"]!.GetValue<string>())
+            .ToList();
+
+        savedQueries.ShouldBe(
+            ["correlation-events", "order-views", "purchase-events", "stream-events", "subscription-checkpoints"],
+            ignoreOrder: true);
     }
 
     private async Task<string?> WhyNotHealthy(IResource resource)

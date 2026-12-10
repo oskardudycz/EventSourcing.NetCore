@@ -59,7 +59,7 @@ Read your cart's stream before and after, with the [saved query](../README.md#st
 
 This task shows how a client of the web API learns which version it read, and what an old one gets.
 
-In the carts module's Scalar API reference (<http://localhost:8080/carts/scalar>):
+In the carts module's Scalar API reference (<http://localhost:8080/carts/scalar/>):
 
 1. Read your current cart, and note the response headers.
 2. Add a product. Which `ETag` does the add answer? Read the cart right after it: does the read answer the same? In Scalar a read comes a second later at best, so also add and read in one go from a terminal, with your customer id and a product id from step 1:
@@ -83,7 +83,7 @@ Compare the header value with the cart stream's last `version`, from the [saved 
 This task shows what a client sees while a view is behind, and where it waits.
 
 1. On the Developer tools page (<http://localhost:8080/developer-tools>), turn on the slow order statuses. It slows by 10 seconds the order statuses of the customer you're logged in as.
-2. Check out a cart, and as soon as the order is placed, call `OrderStatus` (`GET /customers/{customerId}/orders/{orderId}`) in the orders module's [Scalar API reference](http://localhost:8080/orders/scalar). The order id is in your order page's address, after `/orders/`. Call it again a few times. What does it answer, with which headers, and how long does each call take?
+2. Check out a cart, and as soon as the order is placed, call `OrderStatus` (`GET /customers/{customerId}/orders/{orderId}`) in the orders module's [Scalar API reference](http://localhost:8080/orders/scalar/). The order id is in your order page's address, after `/orders/`. Call it again a few times. What does it answer, with which headers, and how long does each call take?
 3. When it answers the order, call it again with its `ETag` in `If-None-Match`. What does it answer? Call it also for an order that doesn't exist: your order id with `-99` at the end instead of `-1`. What does that answer, and after how long?
 4. Look at your order page in the shop while the view is slow. What does it say, and does it change on its own?
 5. Watch **Subscription lag** on the [Purchases](http://localhost:3000/d/purchases) dashboard. Which subscriptions are slowed besides the order statuses? What in your purchase waits because of it?

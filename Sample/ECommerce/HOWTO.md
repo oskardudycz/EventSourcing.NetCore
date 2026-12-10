@@ -49,7 +49,7 @@ One setting changes that. Set it on the command line, for example `dotnet run --
 
 PostgreSQL and Kafka keep their data in Docker volumes between starts. If you ran an older version of the sample, its queues, tables and stored events have an older shape. Remove the volumes once in the Aspire dashboard or with `docker volume ls` and `docker volume rm`, or start once with `-- --UseVolumes=false`, which keeps no data.
 
-When you stop the AppHost with Ctrl+C, Aspire stops everything it started.
+When you stop the AppHost with Ctrl+C, Aspire stops the applications, the shopper and the dev-tool containers (Grafana, EventCatalog, pgweb, Kafbat UI and the MCP servers), while `postgres-db`, `kafka` and `rabbitmq` stay running so the next start is fast. Stop or remove those three containers in Docker (or with `docker rm -f`) when you want a clean slate.
 
 The payment provider and the warehouse are *sandboxes*: small stand-ins for the real services, built into the shop. The sandbox payment provider shows a payment page like Stripe's and accepts Stripe's test card numbers. The sandbox warehouse has a page where you send packages and change the stock. They let you go through a whole purchase without an account at a real provider.
 
@@ -291,10 +291,11 @@ The applications report what they do as *traces*, *metrics* and *logs*. A trace 
 
 Aspire and the Docker-only way run Grafana LGTM: Grafana, with Tempo for the traces, Prometheus for the metrics and Loki for the logs. After a purchase, open Grafana at <http://localhost:3000>. It needs no login. If Grafana doesn't run, the shop works the same.
 
-Under Aspire, the applications send the same traces, metrics and logs to the Aspire dashboard too:
+Under Aspire, the applications send the same traces, metrics and logs to both Grafana LGTM (Tempo, Loki and Prometheus, unless started with `-- --UseDevTools=false`) and the Aspire dashboard. Open the dashboard address printed in the terminal when the AppHost starts (by default `https://localhost:17004`, or `http://localhost:15060` with `--launch-profile workshop`, with its login token):
 
-- **Traces** lists every trace, with the same spans as Tempo. Filter by resource, such as `orders`, or open a trace from a log line.
-- **Structured logs** lists the log lines of all applications, with their `traceId` and `correlationId`. Filter by resource and level, or search for text, such as `Subscription`.
+- **Resources** and **Console** show each app and container's state, links and live console output, including the `shopper` log.
+- **Traces** lists every trace, with the same spans as Tempo. Filter by resource, such as `orders`, search by span name or attribute (such as `PlaceOrder`, `Order-<order id>`, `customerId` or `correlationId`), click a trace to inspect its span tree and attributes, or jump to its logs.
+- **Structured logs** lists the log lines of all applications, with their `traceId` and `correlationId`. Filter by resource and level, search for text such as `Subscription` or a `customerId`, and click a log line's trace id to open its trace.
 - **Metrics** shows each application's metrics. Pick a resource, such as `orders`, then the `eventsourcing.net` meter: it holds the business metrics, such as `ecommerce.order.revenue`, `ecommerce.order.lead.time`, `ecommerce.orders.in.progress` and `ecommerce.orders.awaiting.payment`, and the metrics of the commands, the message handlers, the dead letters and the subscriptions' lag. Marten's own metrics are under the `Marten` meter.
 
 The dashboard keeps what it gets in memory only, and it has no dashboards across applications and no alert rules. Grafana has both, so the rest of this step uses Grafana.
@@ -359,7 +360,7 @@ One of them shops on Kafka and PostgreSQL, where the views catch up after the wr
 dotnet test --project ECommerce.AppHost.Tests
 ```
 
-These tests start the shop with the Aspire AppHost, once on Kafka and once on RabbitMQ, and go through the purchase on it. The purchase tests start only the shop; the tests of the health checks, the links and the dashboards start Grafana and the browser tools too. They reuse the AppHost's containers between runs and are marked `SkipCI`, as they take several minutes.
+These tests start the shop with the Aspire AppHost, once on Kafka and once on RabbitMQ, and go through the purchase on it. The purchase tests start only the shop, the dashboard tests start the shop with Grafana, and the health, link and saved-query tests start Grafana, the browser tools and the shopper too. They reuse the AppHost's containers between runs and are marked `SkipCI`, as they take several minutes.
 
 ```shell
 dotnet test --project ECommerce.WorkshopKit.Tests
