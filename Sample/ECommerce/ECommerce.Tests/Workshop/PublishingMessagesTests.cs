@@ -15,7 +15,7 @@ public class PublishingMessagesTests(ECommerceApps apps)
     private readonly CancellationToken ct = TestContext.Current.CancellationToken;
 
     [Fact]
-    public Task TheWebApiDocumentOffersPublishingAMessage() =>
+    public Task ReadingWebApiDocument_OffersPublishingMessage() =>
         apps.Payments.Given()
             .When(Get("/openapi/payments.json"))
             .Then([

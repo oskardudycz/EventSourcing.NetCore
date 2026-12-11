@@ -194,7 +194,7 @@ public static class McpScenarioTests
         : OnTheWorkshopServices(apps, workshop, null)
     {
         [Fact]
-        public async Task TheAgentFindsAPurchaseThroughTheShippedServers()
+        public async Task QueryingShippedServers_FindsPurchase()
         {
             var purchase = AnotherCustomersPurchase();
 
@@ -224,7 +224,7 @@ public static class McpScenarioTests
         : OnTheWorkshopServices(apps, workshop, "observability")
     {
         [Fact]
-        public async Task TheAgentFindsTheIdsOfAPurchaseAndWhereBensTraceBreaks()
+        public async Task QueryingBensPurchase_FindsIdsAndWhereTraceBreaks()
         {
             var bensPurchase = NamedPurchase("observability", "Ben");
             var anotherPurchase = AnotherCustomersPurchase();
@@ -262,7 +262,7 @@ public static class McpScenarioTests
         : OnTheWorkshopServices(apps, workshop, "idempotency")
     {
         [Fact]
-        public async Task TheAgentProvesThatARepeatedCommandChangedNothing()
+        public async Task QueryingRepeatedCommand_ProvesNothingChanged()
         {
             var purchase = AnotherCustomersPurchase();
             var lastVersion =
@@ -283,7 +283,7 @@ public static class McpScenarioTests
         }
 
         [Fact]
-        public async Task TheAgentProvesThatALateFailureOfAnOldPaymentChangedNothing()
+        public async Task QueryingLateFailureOfOldPayment_ProvesNothingChanged()
         {
             var purchase = AnotherCustomersPurchase();
             var lastVersion =
@@ -306,7 +306,7 @@ public static class McpScenarioTests
         }
 
         [Fact]
-        public async Task TheAgentProvesThatARepeatedCheckoutPlacedOneOrder()
+        public async Task QueryingRepeatedCheckout_ProvesOneOrderWasPlaced()
         {
             var purchase = AnotherCustomersPurchase();
             var orders =
@@ -327,7 +327,7 @@ public static class McpScenarioTests
         }
 
         [Fact]
-        public async Task TheAgentProvesThatChloeWasChargedOnce()
+        public async Task QueryingChloesPurchase_ProvesSheWasChargedOnce()
         {
             var chloesPurchase = NamedPurchase("idempotency", "Chloe");
 
@@ -353,7 +353,7 @@ public static class McpScenarioTests
         : OnTheWorkshopServices(apps, workshop, "delivery-guarantees")
     {
         [Fact]
-        public async Task TheAgentFindsWhyDansAuthorizationCameTwice()
+        public async Task QueryingDansAuthorization_FindsWhyItCameTwice()
         {
             var dansPurchase = NamedPurchase("delivery-guarantees", "Dan");
 
@@ -370,7 +370,7 @@ public static class McpScenarioTests
         }
 
         [Fact]
-        public async Task TheAgentReadsEvasDeadLetterWithItsReason()
+        public async Task QueryingEvasDeadLetter_ReadsDeadLetterWithReason()
         {
             var evasPurchase = NamedPurchase("delivery-guarantees", "Eva");
 
@@ -383,7 +383,7 @@ public static class McpScenarioTests
         }
 
         [Fact]
-        public async Task TheAgentReadsTheDeadLetterOfTheOrderStatusesWithItsReason()
+        public async Task QueryingOrderStatusesDeadLetter_ReadsDeadLetterWithReason()
         {
             var finnsPurchase = NamedPurchase("delivery-guarantees", "Finn");
 
@@ -407,7 +407,7 @@ public static class McpScenarioTests
         }
 
         [Fact]
-        public async Task TheAgentSeesTheForwardersWaitWhileTheBrokerIsUnreachable()
+        public async Task QueryingBrokerOutage_SeesForwardersWaiting()
         {
             var purchase = AnotherCustomersPurchase();
             var anotherPurchase = AnotherCustomersPurchase();
@@ -457,7 +457,7 @@ public static class McpScenarioTests
         : OnTheWorkshopServices(apps, workshop, "ordering")
     {
         [Fact]
-        public async Task TheAgentFindsInWhichOrderGabysAnswersCameAndWhyHerOrderWasConfirmed()
+        public async Task QueryingGabysOrder_FindsAnswerOrderAndWhyItConfirmed()
         {
             var gabysPurchase = NamedPurchase("ordering", "Gaby");
 
@@ -480,7 +480,7 @@ public static class McpScenarioTests
         }
 
         [Fact]
-        public async Task TheAgentFindsThatHugosHoldWasReleasedAndTheMoneyLostRuleIsNotFiring()
+        public async Task QueryingHugosOrder_FindsHoldReleasedAndMoneyLostNotFiring()
         {
             var hugosPurchase = NamedPurchase("ordering", "Hugo");
 
@@ -496,7 +496,7 @@ public static class McpScenarioTests
         }
 
         [Fact]
-        public async Task TheAgentFindsThatIvysProductsAreNoLongerHeld()
+        public async Task QueryingIvysOrder_FindsProductsNoLongerHeld()
         {
             var ivysPurchase = NamedPurchase("ordering", "Ivy");
 
@@ -515,7 +515,7 @@ public static class McpScenarioTests
         }
 
         [Fact]
-        public async Task TheAgentComparesTheCartsStreamWithTheRecordTheOrdersModuleReceivedAndReadsTheStreamPositions()
+        public async Task ComparingCartStreamWithOrdersRecord_ReadsStreamPositions()
         {
             var purchase = AnotherCustomersPurchase();
 
@@ -534,7 +534,7 @@ public static class McpScenarioTests
         }
 
         [Fact]
-        public async Task TheAgentFindsWhyIgorsPackageIsDeliveredAfterTheSlowSend()
+        public async Task QueryingIgorsPackage_FindsWhyDeliveryFollowedSlowSend()
         {
             var igorsPurchase = NamedPurchase("ordering", "Igor");
 
@@ -567,7 +567,7 @@ public static class McpScenarioTests
         : OnTheWorkshopServices(apps, workshop, "compensation-and-deadlines")
     {
         [Fact]
-        public async Task TheAgentFindsWhyARejectedOrderWasCanceledAndWhatWasReleased()
+        public async Task QueryingRejectedOrder_FindsWhyItCanceledAndWhatReleased()
         {
             var purchase = AnotherCustomersPurchase();
 
@@ -583,7 +583,7 @@ public static class McpScenarioTests
         }
 
         [Fact]
-        public async Task TheAgentFindsWhyJansOrderIsNotCompleted()
+        public async Task QueryingJansOrder_FindsWhyItIsNotCompleted()
         {
             var jansPurchase = NamedPurchase("compensation-and-deadlines", "Jan");
 
@@ -599,7 +599,7 @@ public static class McpScenarioTests
         }
 
         [Fact]
-        public async Task TheAgentFindsWhyKimsOrderWasCanceled()
+        public async Task QueryingKimsOrder_FindsWhyItWasCanceled()
         {
             var kimsPurchase = NamedPurchase("compensation-and-deadlines", "Kim");
 
@@ -625,7 +625,7 @@ public static class McpScenarioTests
     public class InIncident01(ECommerceApps apps, McpWorkshop workshop): OnAnIncident(apps, workshop, "incident-01")
     {
         [Fact]
-        public async Task EachEvidenceOfMiasBrokenTraceIsReachable()
+        public async Task QueryingMiasIncident_ReachesAllBrokenTraceEvidence()
         {
             var mias = CustomersPurchase;
 
@@ -646,7 +646,7 @@ public static class McpScenarioTests
     public class InIncident02(ECommerceApps apps, McpWorkshop workshop): OnAnIncident(apps, workshop, "incident-02")
     {
         [Fact]
-        public async Task EachEvidenceOfNoahsTwoDeliveriesIsReachable()
+        public async Task QueryingNoahsIncident_ReachesAllTwoDeliveriesEvidence()
         {
             var noahs = CustomersPurchase;
 
@@ -665,7 +665,7 @@ public static class McpScenarioTests
     public class InIncident03(ECommerceApps apps, McpWorkshop workshop): OnAnIncident(apps, workshop, "incident-03")
     {
         [Fact]
-        public async Task EachEvidenceOfOlgasDeadLetteredPackageIsReachable()
+        public async Task QueryingOlgasIncident_ReachesAllDeadLetteredPackageEvidence()
         {
             var olgas = CustomersPurchase;
 
@@ -690,7 +690,7 @@ public static class McpScenarioTests
     public class InIncident04(ECommerceApps apps, McpWorkshop workshop): OnAnIncident(apps, workshop, "incident-04")
     {
         [Fact]
-        public async Task EachEvidenceOfPiasSlowViewIsReachable()
+        public async Task QueryingPiasIncident_ReachesAllSlowViewEvidence()
         {
             var pias = CustomersPurchase;
 
@@ -709,7 +709,7 @@ public static class McpScenarioTests
     public class InIncident05(ECommerceApps apps, McpWorkshop workshop): OnAnIncident(apps, workshop, "incident-05")
     {
         [Fact]
-        public async Task EachEvidenceOfQuinnsRefusedCaptureIsReachable()
+        public async Task QueryingQuinnsIncident_ReachesAllRefusedCaptureEvidence()
         {
             var quinns = CustomersPurchase;
 
@@ -728,7 +728,7 @@ public static class McpScenarioTests
     public class InIncident06(ECommerceApps apps, McpWorkshop workshop): OnAnIncident(apps, workshop, "incident-06")
     {
         [Fact]
-        public async Task EachEvidenceOfLeasDatabaseErrorsIsReachable()
+        public async Task QueryingLeasIncident_ReachesAllDatabaseErrorEvidence()
         {
             var leas = CustomersPurchase;
 

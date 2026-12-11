@@ -38,7 +38,7 @@ public class ObservabilityScenarioTests(ECommerceApps apps): ScenarioSpecificati
     private TestStep WorkshopRuns => TheWorkshopRuns("observability");
 
     [Fact]
-    public async Task APurchase_HasTwoCorrelationIdsAndAChainOfCausation()
+    public async Task Purchase_HasTwoCorrelationIdsAndChainOfCausation()
     {
         var purchase = AnotherCustomersPurchase();
 
@@ -66,7 +66,7 @@ public class ObservabilityScenarioTests(ECommerceApps apps): ScenarioSpecificati
     }
 
     [Fact]
-    public async Task TheOuterConfirmationSpan_CarriesAThirdId()
+    public async Task OuterConfirmationSpan_CarriesThirdId()
     {
         var purchase = AnotherCustomersPurchase();
 

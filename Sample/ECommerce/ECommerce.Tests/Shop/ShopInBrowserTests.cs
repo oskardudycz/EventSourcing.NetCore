@@ -22,7 +22,7 @@ public class ShopInBrowserTests: IClassFixture<Chromium>, IAsyncLifetime
     public ValueTask InitializeAsync() => new(shop.Open());
 
     [Fact]
-    public async Task ACustomerLogsInBuysTwoProductsAndPaysOnTheSandboxPage()
+    public async Task BuyingTwoProductsAndPayingOnSandbox_CompletesOrder()
     {
         await marty.TypesTheirName();
         await shop.Screenshot("1-login");
@@ -50,7 +50,7 @@ public class ShopInBrowserTests: IClassFixture<Chromium>, IAsyncLifetime
     }
 
     [Fact]
-    public async Task ACustomerOpensTheIdsOfTheirOrderAndCopiesTheOrderId()
+    public async Task OpeningOrderIdsPanel_CopiesOrderId()
     {
         await marty.LogsIn();
         await marty.AddsToCart(0);
@@ -70,7 +70,7 @@ public class ShopInBrowserTests: IClassFixture<Chromium>, IAsyncLifetime
     }
 
     [Fact]
-    public async Task ScalarShowsTheWebApiOfEachModule()
+    public async Task OpeningScalarWebApi_ShowsEachModuleDocument()
     {
         await shop.Page.GotoAsync(shop.Url("/orders/scalar/"));
 
@@ -80,7 +80,7 @@ public class ShopInBrowserTests: IClassFixture<Chromium>, IAsyncLifetime
     }
 
     [Fact]
-    public async Task ScalarShowsTheChannelsAndMessagesOfEachModule()
+    public async Task OpeningScalarMessages_ShowsEachModuleChannelsAndMessages()
     {
         await shop.Page.GotoAsync(shop.Url("/orders/scalar/"));
         await shop.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "orders: web API", Exact = true })

@@ -164,7 +164,7 @@ public static class IncidentScenarioTests
         }
 
         [Fact]
-        public async Task TheOrderStatuses_FailOnceWithPostgreSQLsSerializationFailureAndContinue()
+        public async Task OrderStatusesSubscription_FailsOnceWithPostgresSerializationFailureAndContinues()
         {
             var leasPurchase = await NamedCustomersPurchase();
 

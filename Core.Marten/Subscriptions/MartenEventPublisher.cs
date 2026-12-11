@@ -116,19 +116,19 @@ public class MartenEventPublisher(
             (ulong)@event.Sequence
         );
 
-        try
+        await MessageContext.Handle($"handle {eventType.Name}", metadata, async () =>
         {
-            await MessageContext.Handle($"handle {eventType.Name}", metadata, async () =>
+            try
             {
                 await using var scope = serviceProvider.CreateAsyncScope();
 
                 await Process(scope.ServiceProvider, @event, metadata, ct).ConfigureAwait(false);
-            }).ConfigureAwait(false);
-        }
-        finally
-        {
-            EventStoreObservations.Delivered(Name, @event.Timestamp);
-        }
+            }
+            finally
+            {
+                EventStoreObservations.Delivered(Name, @event.Timestamp);
+            }
+        }).ConfigureAwait(false);
     }
 
     protected virtual Task Process(

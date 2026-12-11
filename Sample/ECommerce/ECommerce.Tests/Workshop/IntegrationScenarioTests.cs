@@ -22,7 +22,7 @@ public class IntegrationScenarioTests(ECommerceApps apps): ScenarioSpecification
     private TestStep WorkshopRuns => TheWorkshopRuns("integration");
 
     [Fact]
-    public async Task APurchasesPrivateEvents_StayInTheStoreAndItsPublicEventsGoToTheOrdersQueueByTheOrdersRoutingKey()
+    public async Task PurchasePrivateEvents_StayInStoreWhilePublicEventsGoToOrdersQueueByRoutingKey()
     {
         var purchase = AnotherCustomersPurchase();
 

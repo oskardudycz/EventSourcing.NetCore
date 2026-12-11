@@ -134,7 +134,7 @@ public abstract class PurchaseTests: IAsyncDisposable
     private FaultyMessageBus FaultyBus => shipments.Services.GetRequiredService<FaultyMessageBus>();
 
     [Fact]
-    public async Task CheckingOutTheCartPlacesTheOrderHoldsTheStockAndWaitsForTheCustomerToPay()
+    public async Task CheckingOutCart_PlacesOrderHoldsStockAndWaitsForPayment()
     {
         await carts.Given(cartWithShoes)
             .When(CheckOut(customerId, WeakETag(1)))
@@ -183,7 +183,7 @@ public abstract class PurchaseTests: IAsyncDisposable
     }
 
     [Fact]
-    public Task TheFirstProductAddedThroughTheWebApiCarriesTheCustomerIdOfTheRequest() =>
+    public Task AddingFirstProductThroughWebApi_CarriesCustomerIdOfRequest() =>
         carts.Given()
             .When(AddProductItem(customerId, shoes.ProductId, shoes.Quantity))
             .Then([
@@ -194,7 +194,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public Task TheFirstProductAddedOnTheShopPageCarriesTheCustomerIdOfTheRequest() =>
+    public Task AddingFirstProductOnShopPage_CarriesCustomerIdOfRequest() =>
         carts.Given()
             .When(AddToCartOnPage(customerId, shoes.ProductId, shoes.Quantity))
             .Then([
@@ -205,7 +205,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public Task EveryMessageOfACheckoutCarriesTheCustomerIdOfTheRequest() =>
+    public Task CheckingOut_CarriesCustomerIdOnEveryMessage() =>
         carts.Given(cartWithShoes)
             .When(CheckOut(customerId, WeakETag(1)))
             .Then([
@@ -221,7 +221,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public Task ACheckoutIsCountedOnItsChannelAndOnTheQueueThatHandlesIt() =>
+    public Task CheckingOut_CountsMessagesOnChannelAndHandlingQueue() =>
         carts.Given(cartWithShoes)
             .When(CheckOut(customerId, WeakETag(1)))
             .Then([
@@ -233,7 +233,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public Task MessagesCausedByTheProvidersConfirmationTakeTheCustomerIdOverFromThePayment() =>
+    public Task ProviderConfirmingPayment_CarriesCustomerIdFromPayment() =>
         payments.Given(orderWithOpenCheckout)
             .When(ProviderConfirms(paymentId))
             .Then([
@@ -245,7 +245,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public Task CartPaymentAndShipmentCommandsRecordNoOrderMetrics() =>
+    public Task CartPaymentAndShipmentCommands_RecordNoOrderMetrics() =>
         carts.Given(cartWithShoes)
             .When(CheckOut(customerId, WeakETag(1)))
             .Then([
@@ -278,7 +278,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public async Task PayingNowOpensACheckoutSessionAtTheProviderAndPublishesNothing()
+    public async Task PayingNow_OpensCheckoutSessionAtProviderAndPublishesNothing()
     {
         await orders.Given(checkedOutCart)
             .When(PayNow(customerId, orderId, paymentId))
@@ -288,7 +288,7 @@ public abstract class PurchaseTests: IAsyncDisposable
     }
 
     [Fact]
-    public async Task TheProvidersConfirmationConfirmsTheOrderAndRequestsFulfillmentInThePayNowTrace()
+    public async Task ProviderConfirmingPayment_ConfirmsOrderAndRequestsFulfillmentInPayNowTrace()
     {
         await payments.Given(orderWithOpenCheckout)
             .When(ProviderConfirms(paymentId))
@@ -308,7 +308,7 @@ public abstract class PurchaseTests: IAsyncDisposable
     }
 
     [Fact]
-    public async Task TheCustomerIsChargedOnlyAfterThePackageWasSentAndThatCompletesTheOrder()
+    public async Task WarehouseSendingPackage_ChargesCustomerAndCompletesOrder()
     {
         await shipments.Given(paidOrder)
             .When(WarehouseSendsThePackage(shipmentId))
@@ -335,13 +335,13 @@ public abstract class PurchaseTests: IAsyncDisposable
     }
 
     [Fact]
-    public Task TheDeliveryIsRecordedByTheShipmentOnlyBecauseTheOrderAlreadyCompleted() =>
+    public Task WarehouseDeliveringPackage_RecordsDeliveryOnShipmentOnly() =>
         shipments.Given(sentOrder)
             .When(WarehouseDeliversThePackage(shipmentId))
             .Then([ExpectPublished(new ShipmentMessages.DeliverPackage(shipmentId.Value, null))], ct);
 
     [Fact]
-    public Task ProductsOutOfStockAreRecordedAtCheckoutWhileThePaymentIsStillPending() =>
+    public Task CheckingOutOutOfStockProducts_RecordsOutOfStockWhilePaymentIsPending() =>
         carts.Given(
                 On(shipments, WarehouseIsOutOf(shoes.ProductId)),
                 On(carts, AddProductItem(customerId, shoes.ProductId, shoes.Quantity)))
@@ -360,7 +360,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public async Task ProductsOutOfStockWaitForThePaymentThenCancelTheOrderAndTheHoldWithoutCharging()
+    public async Task ProviderConfirmingPaymentForOutOfStockOrder_CancelsOrderAndHoldWithoutCharging()
     {
         await payments.Given(
                 On(shipments, WarehouseIsOutOf(shoes.ProductId)),
@@ -380,7 +380,7 @@ public abstract class PurchaseTests: IAsyncDisposable
     }
 
     [Fact]
-    public async Task ARejectedFulfillmentCancelsTheOrderCancelsTheHoldAndReleasesTheStock()
+    public async Task WarehouseRejectingFulfillment_CancelsOrderHoldAndStock()
     {
         await shipments.Given(paidOrder)
             .When(WarehouseRejectsTheRequest(shipmentId))
@@ -400,7 +400,7 @@ public abstract class PurchaseTests: IAsyncDisposable
     }
 
     [Fact]
-    public async Task ACustomerWhoNeverPaysLeavesTheOrderUnpaidWithTheStockStillHeld()
+    public async Task PaymentTimingOut_LeavesOrderUnpaidWithStockStillHeld()
     {
         var timedOutAt = now + PaymentValidity;
 
@@ -424,7 +424,7 @@ public abstract class PurchaseTests: IAsyncDisposable
     }
 
     [Fact]
-    public Task AnAuthorizationArrivingAfterTheTimeoutChangesNothing() =>
+    public Task AuthorizationArrivingAfterTimeout_ChangesNothing() =>
         payments.Given(orderWithTimedOutPayment)
             .When(ProviderConfirms(paymentId))
             .Then([
@@ -433,7 +433,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public Task RetryingAnUnpaidOrderAndPayingTheNewPaymentConfirmsIt()
+    public Task RetryingUnpaidOrderAndPayingNewPayment_ConfirmsOrder()
     {
         var paidAgainAt = now + PaymentValidity;
 
@@ -454,7 +454,7 @@ public abstract class PurchaseTests: IAsyncDisposable
     }
 
     [Fact]
-    public Task AnOrderStillUnpaidBeforeConfirmationWhenThePaymentIsDueIsCanceledAndTheStockReleased() =>
+    public Task PaymentDeadlinePassingBeforeConfirmation_CancelsUnpaidOrderAndReleasesStock() =>
         orders.Given(orderWithTimedOutPayment)
             .When(time.Passes(TimeToPay))
             .Then([
@@ -471,7 +471,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public Task TwoOrdersStillUnpaidWhenThePaymentIsDueAreCanceledEachInItsOwnFlow() =>
+    public Task PaymentDeadlinePassingForTwoUnpaidOrders_CancelsEachInItsOwnFlow() =>
         orders.Given(
                 orderWithTimedOutPayment,
                 On(carts, AddProductItem(customerId, shoes.ProductId, shoes.Quantity)),
@@ -481,7 +481,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             .Then([ExpectCorrelatedTrace()], ct);
 
     [Fact]
-    public Task TheCustomerCancelingAnUnpaidOrderReleasesTheStock() =>
+    public Task CustomerCancelingUnpaidOrder_ReleasesStock() =>
         orders.Given(orderWithTimedOutPayment)
             .When(CancelOrder(customerId, orderId))
             .Then([
@@ -490,7 +490,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public async Task CancelingBeforeTheAuthorizationAndThenPayingCancelsThePayment()
+    public async Task PayingAfterOrderWasCanceled_CancelsPayment()
     {
         await payments.Given(orderCanceledBeforeThePayment)
             .When(ProviderConfirms(paymentId))
@@ -507,7 +507,7 @@ public abstract class PurchaseTests: IAsyncDisposable
     }
 
     [Fact]
-    public Task AStockReservationThatArrivesAfterTheOrderWasCanceledIsReleased() =>
+    public Task StockReservationArrivingAfterOrderWasCanceled_ReleasesStock() =>
         shipments.Given(orderCanceledWhileTheStockIsPending)
             .When(time.Passes(stockReservationDelay.By))
             .Then([
@@ -518,13 +518,13 @@ public abstract class PurchaseTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public Task APaymentCanceledAfterTheOrderWasCanceledIsNotLeftToExpire() =>
+    public Task PaymentCanceledAfterOrderWasCanceled_DoesNotExpireLater() =>
         payments.Given(orderCanceledBeforeThePayment, On(payments, ProviderConfirms(paymentId)))
             .When(time.Passes(AuthorizationValidity))
             .Then([ExpectNothingPublished(), ExpectNothingAppendedIn(payments.Appended)], ct);
 
     [Fact]
-    public async Task AnAuthorizationDeliveredTwiceForACanceledOrderReleasesThePaymentOnce()
+    public async Task AuthorizationDeliveredTwiceForCanceledOrder_ReleasesPaymentOnce()
     {
         await orders.Given(orderCanceledBeforeThePayment, On(payments, ProviderConfirms(paymentId)))
             .When(Publish(new OrderMessages.PaymentAuthorized(orderReference, paymentId.Value, now)))
@@ -539,7 +539,7 @@ public abstract class PurchaseTests: IAsyncDisposable
     }
 
     [Fact]
-    public Task AFailedCaptureAfterThePackageWasSentWaitsForTheCustomerToPayAgain() =>
+    public Task FailedCaptureAfterPackageSent_WaitsForCustomerToPayAgain() =>
         shipments.Given(paidOrder, On(payments, ProviderRefusesEverythingAfterAuthorizing(paymentId)))
             .When(WarehouseSendsThePackage(shipmentId))
             .Then([
@@ -557,7 +557,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public Task TheCustomerPayingAgainAfterAFailedCaptureCompletesTheOrder() =>
+    public Task CustomerPayingAgainAfterFailedCapture_CompletesOrder() =>
         payments.Given(
                 Scenario(
                     paidOrder,
@@ -579,7 +579,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public Task AnOrderStillUnpaidAfterShippingWhenThePaymentIsDueIsClosedUnpaid() =>
+    public Task PaymentDeadlinePassingAfterShipping_ClosesUnpaidOrder() =>
         orders.Given(
                 paidOrder,
                 On(payments, ProviderRefusesEverythingAfterAuthorizing(paymentId)),
@@ -588,7 +588,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             .Then([ExpectPublished(new OrderMessages.CloseUnpaidOrder(orderId.Value, null))], ct);
 
     [Fact]
-    public async Task PayingAfterTheOrderWasClosedUnpaidCapturesAndCompletesIt()
+    public async Task PayingAfterOrderWasClosedUnpaid_CapturesAndCompletesOrder()
     {
         var paidAt = now + TimeToPay;
 
@@ -610,7 +610,7 @@ public abstract class PurchaseTests: IAsyncDisposable
     }
 
     [Fact]
-    public Task APaymentWhoseCaptureFailedDoesNotTimeOutLater() =>
+    public Task PaymentWhoseCaptureFailed_DoesNotTimeOutLater() =>
         payments.Given(
                 paidOrder,
                 On(payments, ProviderRefusesEverythingAfterAuthorizing(paymentId)),
@@ -619,7 +619,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             .Then([ExpectNothingPublished()], ct);
 
     [Fact]
-    public Task AnOrderIsNotClosedBeforeThePaymentIsDue() =>
+    public Task TimePassingBeforePaymentDeadline_DoesNotCloseOrder() =>
         orders.Given(
                 paidOrder,
                 On(payments, ProviderRefusesEverythingAfterAuthorizing(paymentId)),

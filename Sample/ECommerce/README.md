@@ -717,7 +717,7 @@ The purchases across the modules are scenarios in [PurchaseTests](./ECommerce.Te
 
 ```csharp
 [Fact]
-public async Task TheProvidersConfirmationConfirmsTheOrderAndRequestsFulfillmentInThePayNowTrace()
+public async Task ProviderConfirmingPayment_ConfirmsOrderAndRequestsFulfillmentInPayNowTrace()
 {
     await payments.Given(orderWithOpenCheckout)
         .When(ProviderConfirms(paymentId))
@@ -778,7 +778,7 @@ The browser tests use [Playwright](https://playwright.dev/dotnet/) and Chromium 
 
 ```csharp
 [Fact]
-public async Task ACustomerLogsInBuysTwoProductsAndPaysOnTheSandboxPage()
+public async Task BuyingTwoProductsAndPayingOnSandbox_CompletesOrder()
 {
     await marty.TypesTheirName();
     await marty.PressesLogIn();

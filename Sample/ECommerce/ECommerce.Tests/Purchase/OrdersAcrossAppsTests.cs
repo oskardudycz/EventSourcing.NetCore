@@ -65,7 +65,7 @@ public class OrdersAcrossAppsTests: IAsyncDisposable
             .When(Action(_ => Task.CompletedTask)).Then([], ct);
 
     [Fact]
-    public async Task PayNow_Succeeds_WithSeeOtherToTheProvidersPage_ForASessionThatTheProviderOpened()
+    public async Task PayingNow_RedirectsToProviderCheckoutSession()
     {
         var orderStatusPage = $"http://localhost{order}";
         var expiresAt = shop.Time.Now + CheckoutSessionLifetime;
@@ -81,7 +81,7 @@ public class OrdersAcrossAppsTests: IAsyncDisposable
     }
 
     [Fact]
-    public async Task PayNow_Succeeds_WithTheSameSession_WhileItIsOpen()
+    public async Task PayingNowWhileSessionIsOpen_ReusesExistingSession()
     {
         await shop.Orders.Given(orderWithOpenCheckout, shop.Time.Passes(CheckoutSessionLifetime - TimeSpan.FromMinutes(1)))
             .When(PayNow(customerId, orderId, paymentId))
@@ -91,7 +91,7 @@ public class OrdersAcrossAppsTests: IAsyncDisposable
     }
 
     [Fact]
-    public async Task PayNow_Succeeds_WithANewSessionForTheSamePayment_OnceTheOpenOneExpired()
+    public async Task PayingNowAfterOpenSessionExpired_OpensNewSessionForSamePayment()
     {
         await shop.Orders.Given(orderWithOpenCheckout, shop.Time.Passes(CheckoutSessionLifetime))
             .When(PayNow(customerId, orderId, paymentId))
@@ -101,19 +101,19 @@ public class OrdersAcrossAppsTests: IAsyncDisposable
     }
 
     [Fact]
-    public Task PayNow_Fails_WithConflict_ForPaidPayment() =>
+    public Task PayingNowForPaidPayment_IsConflict() =>
         shop.Orders.Given(paidOrder)
             .When(PayNow(customerId, orderId, paymentId))
             .Then([ExpectError(Conflict), ExpectNothingPublished()], ct);
 
     [Fact]
-    public Task PayNow_Fails_WithBadGatewayAndRecordsNothing_WhenTheProviderIsUnreachable() =>
+    public Task PayingNowWhileProviderIsUnreachable_IsBadGatewayAndRecordsNothing() =>
         shop.Orders.Given(placedOrder, ProviderIsUnreachable())
             .When(PayNow(customerId, orderId, paymentId))
             .Then([ExpectError(BadGateway), ExpectNothingPublished()], ct);
 
     [Fact]
-    public Task PayNow_Fails_WithNotFound_ForPaymentOfAnotherOrder()
+    public Task PayingNowForPaymentOfAnotherOrder_IsNotFound()
     {
         var otherCustomerId = Guid.NewGuid();
         var otherPaymentId = PaymentMessages.PaymentId.DerivedFrom(
@@ -125,13 +125,13 @@ public class OrdersAcrossAppsTests: IAsyncDisposable
     }
 
     [Fact]
-    public Task PayNow_Fails_WithNotFound_ForUnknownOrder() =>
+    public Task PayingNowForUnknownOrder_IsNotFound() =>
         shop.Orders.Given()
             .When(PayNow(customerId, orderId, paymentId))
             .Then([ExpectError(NotFound)], ct);
 
     [Fact]
-    public Task CancelOrder_Succeeds_WithAcceptedAndReleasesTheStock_ForUnpaidOrder() =>
+    public Task CancelingUnpaidOrder_AcceptsAndReleasesStock() =>
         shop.Orders.Given(placedOrder)
             .When(CancelOrder(customerId, orderId))
             .Then([
@@ -140,19 +140,19 @@ public class OrdersAcrossAppsTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public Task CancelOrder_Succeeds_WithAcceptedButChangesNothing_ForCompletedOrder() =>
+    public Task CancelingCompletedOrder_AcceptsAndChangesNothing() =>
         shop.Orders.Given(completedOrder)
             .When(CancelOrder(customerId, orderId))
             .Then([ExpectResponse(Accepted), ExpectNothingPublished()], ct);
 
     [Fact]
-    public Task CancelOrder_Succeeds_WithAcceptedButChangesNothing_ForPaidOrderNotSentYet() =>
+    public Task CancelingPaidOrderNotSentYet_AcceptsAndChangesNothing() =>
         shop.Orders.Given(paidOrder)
             .When(CancelOrder(customerId, orderId))
             .Then([ExpectResponse(Accepted), ExpectNothingAppendedIn(shop.Orders.Appended), ExpectNothingPublished()], ct);
 
     [Fact]
-    public Task GetCustomerOrders_Succeeds_WithTheNewestOrderFirst()
+    public Task ListingCustomerOrders_ReturnsNewestOrderFirst()
     {
         var secondOrderId = OrderMessages.OrderId.DerivedFrom(CartMessages.ShoppingCartId.Of(customerId, 2).Value);
 
@@ -172,13 +172,13 @@ public class OrdersAcrossAppsTests: IAsyncDisposable
     }
 
     [Fact]
-    public Task GetOrderStatus_Succeeds_WithOutOfStockAndOnlyCancel_WhenAProductIsOutOfStock() =>
+    public Task ReadingStatusOfOutOfStockOrder_ShowsOutOfStockAndOnlyCancel() =>
         shop.Orders.Given([On(shop.Shipments, WarehouseIsOutOf(shoes.ProductId)), .. placedOrder])
             .When(GetOrderStatus(customerId, orderId))
             .Then([ExpectResponse(OK, Body(new { progress = "OutOfStock", actions = new[] { "CancelOrder" } }))], ct);
 
     [Fact]
-    public Task GetOrderStatus_Succeeds_WithPayNowStill_AfterTheProviderFailedToOpenTheSession() =>
+    public Task ReadingStatusAfterProviderFailedToOpenSession_StillOffersPayNow() =>
         shop.Orders.Given([
                 .. placedOrder,
                 ProviderIsUnreachable(),
@@ -188,7 +188,7 @@ public class OrdersAcrossAppsTests: IAsyncDisposable
             .Then([ExpectResponse(OK, Body(new { actions = new[] { "PayNow", "CancelOrder" } }))], ct);
 
     [Fact]
-    public Task GetOrderStatus_Succeeds_WithTheCarrierAndNoActions_ForCompletedOrder() =>
+    public Task ReadingStatusOfCompletedOrder_ShowsCarrierAndNoActions() =>
         shop.Orders.Given(completedOrder)
             .When(GetOrderStatus(customerId, orderId))
             .Then([
@@ -202,13 +202,13 @@ public class OrdersAcrossAppsTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public Task TheOrderPageOfACompletedOrderStopsChecking() =>
+    public Task OpeningCompletedOrderPage_StopsPolling() =>
         shop.Orders.Given(completedOrder)
             .When(OrderPage(customerId, orderId))
             .Then([ExpectResponse(OK, HtmlNotContaining("hx-trigger"))], ct);
 
     [Fact]
-    public Task TheOrderPageOfAnOrderOutOfStockSaysSoAndOffersOnlyToCancel() =>
+    public Task OpeningOutOfStockOrderPage_ShowsOutOfStockAndOnlyCancel() =>
         shop.Orders.Given([On(shop.Shipments, WarehouseIsOutOf(shoes.ProductId)), .. placedOrder])
             .When(OrderPage(customerId, orderId))
             .Then([
@@ -218,31 +218,31 @@ public class OrdersAcrossAppsTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public Task TheOrderPageOfACompletedOrderShowsItsCarrier() =>
+    public Task OpeningCompletedOrderPage_ShowsCarrier() =>
         shop.Orders.Given(completedOrder)
             .When(OrderPage(customerId, orderId))
             .Then([ExpectResponse(OK, HtmlContaining("Completed", Carrier))], ct);
 
     [Fact]
-    public Task TheOrdersPageLinksEachOrderWithItsProgress() =>
+    public Task OpeningOrdersPage_LinksEachOrderWithItsProgress() =>
         shop.Orders.Given(completedOrder)
             .When(OrdersPage(customerId))
             .Then([ExpectResponse(OK, HtmlContaining("Completed", $"href=\"{order}\""))], ct);
 
     [Fact]
-    public Task TheOrdersPageNamesEachOrderByTheCustomersOrderNumber() =>
+    public Task OpeningOrdersPage_NamesEachOrderByCustomerOrderNumber() =>
         shop.Orders.Given(completedOrder)
             .When(OrdersPage(customerId))
             .Then([ExpectResponse(OK, HtmlContaining("Order #1"), HtmlNotContaining($">{orderId.Tail}<"))], ct);
 
     [Fact]
-    public Task TheOrderPageNamesTheOrderByTheCustomersOrderNumber() =>
+    public Task OpeningOrderPage_NamesOrderByCustomerOrderNumber() =>
         shop.Orders.Given(completedOrder)
             .When(OrderPage(customerId, orderId))
             .Then([ExpectResponse(OK, HtmlContaining("Order #1"), HtmlNotContaining($"Order {orderId.Tail}"))], ct);
 
     [Fact]
-    public async Task AReplyForAnotherRequesterNeverReachesOrders()
+    public async Task ReplyForAnotherRequester_NeverReachesOrders()
     {
         var invoice = $"urn:ecommerce:invoice:{customerId}";
         var reply = new PaymentMessages.PaymentAuthorized(invoice,
