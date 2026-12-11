@@ -61,7 +61,8 @@ public class OrdersAcrossAppsTests: IAsyncDisposable
     }
 
     public async ValueTask DisposeAsync() =>
-        await shop.Payments.Given(shop.Time.Passes(PastEveryDeadline)).When(Action(_ => Task.CompletedTask)).Then([], ct);
+        await shop.Payments.Given(shop.Time.Passes(PastEveryDeadline), shop.Time.Passes(PastEveryDeadline))
+            .When(Action(_ => Task.CompletedTask)).Then([], ct);
 
     [Fact]
     public async Task PayNow_Succeeds_WithSeeOtherToTheProvidersPage_ForASessionThatTheProviderOpened()
