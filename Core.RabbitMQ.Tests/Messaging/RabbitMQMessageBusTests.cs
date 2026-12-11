@@ -286,6 +286,30 @@ public class RabbitMQMessageBusTests(RabbitMQContainerFixture rabbitMQ): BrokerM
     }
 
     [Fact]
+    public async Task StoppingAfterTheConnectionCloses_FinishesWithoutError()
+    {
+        var queue = $"closing-{Id}";
+        var services = new ServiceCollection();
+        services.AddLogging().AddSingleton(Mapping()).AddSingleton(OrdersRoutes())
+            .AddSingleton(new MessageChannel(Orders))
+            .AddRabbitMQMessageBus(RabbitMQBus.Configuration(rabbitMQ),
+                queues => RabbitMQBus.Listen(queues, [new Listener(queue, Orders)]))
+            .AddMessageBus(RabbitMQBus.Configuration(rabbitMQ))
+            .AddMessageHandler<OrderPlaced>(Messages.Catch);
+        var appServices = new AppServices();
+        await using var app = BusTestApp<RabbitMQBus>.Specification(services).Use(appServices);
+        await app.Given().When(Action(_ => Task.CompletedTask)).Then([], Ct);
+
+        var bus = (RabbitMQMessageBus)appServices.Services.GetRequiredService<IMessageBus>();
+        await bus.WaitUntilStarted(Ct);
+        var connection = appServices.Services.GetRequiredService<RabbitMQConnection>().Connection;
+        var close = connection.CloseAsync(Ct);
+        var stop = bus.StopAsync(Ct);
+
+        await Task.WhenAll(close, stop);
+    }
+
+    [Fact]
     public void ARabbitMQBusSettingSelectsTheRabbitMQBus()
     {
         using var provider = new ServiceCollection()

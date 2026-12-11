@@ -1,17 +1,11 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Text;
-using Core.Commands;
-using Core.Events;
-using Core.Kafka.Messaging;
 using Core.Marten.Subscriptions.Faults;
 using Core.Messaging;
 using Core.Messaging.Faults;
 using Core.Testing;
 using Core.Testing.Messaging;
 using Core.Testing.Subscriptions;
-using Marten;
-using Marten.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -19,17 +13,19 @@ using Microsoft.Extensions.DependencyInjection;
 using Ogooreck.API;
 using Ogooreck.Kafka;
 using Ogooreck.Marten;
-using OpenTelemetry;
+using Ogooreck.RabbitMQ;
 using static Ogooreck.API.ApiSpecification;
 
 namespace ECommerce.Tests;
 
 public sealed class ShopApps
 {
+    private static readonly MessageHeaders Headers = new() { MessageType = "__TypeId__" };
+
     private readonly ISpecificationPlugin broker;
     private readonly Dictionary<string, Func<CancellationToken, Task>> catchUps = [];
 
-    public ShopApps(string bus, Func<ShopApps, ISpecificationPlugin> broker,
+    private ShopApps(string bus, Func<ShopApps, ISpecificationPlugin> broker,
         IReadOnlyDictionary<string, string?>? settings = null)
     {
         Bus = bus;
@@ -48,6 +44,18 @@ public sealed class ShopApps
         catchUps["orders"] = ct => NothingHappens(Orders, ct);
     }
 
+    public static ShopApps OnKafka(IReadOnlyDictionary<string, string?>? settings = null) =>
+        new("kafka", shop => KafkaPlugin.Decorating<string, byte[]>()
+            .Headers(Headers)
+            .Json(MessageSerializer.JsonOptions)
+            .MessageTypes(shop.MessageType), settings);
+
+    public static ShopApps OnRabbitMQ(IReadOnlyDictionary<string, string?>? settings = null) =>
+        new("rabbitmq", shop => RabbitMQPlugin.Decorating()
+            .Headers(Headers)
+            .Json(MessageSerializer.JsonOptions)
+            .MessageTypes(shop.MessageType), settings);
+
     public string Bus { get; }
 
     public IReadOnlyDictionary<string, string?> Settings { get; }
@@ -58,35 +66,30 @@ public sealed class ShopApps
 
     public SubscriptionFaults SubscriptionFaults { get; }
 
-    public Recorded<Observed> Published { get; } = new();
-
     public Recorded<KafkaMessage<string, byte[]>> ProducedToKafka =>
         (broker as KafkaPlugin<string, byte[]>)?.Published
         ?? throw new InvalidOperationException($"The shop on {Bus} does not produce to Kafka");
 
-    public MessagesForCustomers Customers { get; } = new();
-
     public ConcurrentQueue<string> PaymentRepliesReadByOrders { get; } = new();
 
-    private string? about;
-
-    public void RecordOnlyMessagesAbout(string text) => about = text;
-
-    private bool IsAbout(object message) =>
-        about is not { } text || message.ToString()!.Contains(text, StringComparison.Ordinal);
-
-    internal Observed Observe(KafkaMessage<string, byte[]> produced)
+    private Type? MessageType(string typeName)
     {
-        var headers = produced.Message.Headers;
-        string? Header(string name) =>
-            headers.TryGetLastBytes(name, out var value) ? Encoding.UTF8.GetString(value) : null;
-        var typeName = Header(KafkaMessageBus.TypeId)!;
-        var serializer = new[] { Carts.Services, Payments.Services, Shipments.Services, Orders.Services }
-            .Select(services => services.GetRequiredService<MessageSerializer>())
-            .First(serializer => serializer.IsKnown(typeName));
+        var owner = typeName.Split(':')[0] switch
+        {
+            "shopping_carts" => Carts.Services,
+            "orders" => Orders.Services,
+            "payments" => Payments.Services,
+            "shipments" => Shipments.Services,
+            _ => null
+        };
 
-        return new Observed(serializer.Read(typeName, produced.Message.Value), Activity.Current?.Id,
-            Header(KafkaMessageBus.MessageId), Header(MessageContext.CorrelationId), Header(MessageContext.CausationId));
+        IServiceProvider[] modules = owner is not null
+            ? [owner, Carts.Services, Orders.Services, Payments.Services, Shipments.Services]
+            : [Carts.Services, Orders.Services, Payments.Services, Shipments.Services];
+
+        return modules
+            .Select(services => services.GetRequiredService<MessageSerializer>().TypeMapper.ToType(typeName))
+            .FirstOrDefault(type => type is not null);
     }
 
     public CartsApi Carts { get; }
@@ -121,11 +124,14 @@ public sealed class ShopApps
         where TProgram : class =>
         app.Use(broker)
             .Use(marten ?? new MartenPlugin())
-            .Use(new PublishedThroughTheBus(this))
-            .Use(new AppendedForCustomers(Customers))
             .Use(new MessageFaultsPlugin(Faults))
             .Use(new SubscriptionFaultsPlugin(SubscriptionFaults))
-            .Use(new OtherAppsCatchUp(this, name));
+            .Use(new OtherAppsCatchUp(this, name))
+            .PublishingWith<IMessageBus>(async (bus, request, ct) =>
+            {
+                using var activity = new Activity("publish").SetParentId(request.Traceparent).Start();
+                await bus.Publish(request.Messages, ct);
+            });
 
     private Task CatchUpExcept(string name, CancellationToken ct) =>
         Task.WhenAll(catchUps.Where(app => app.Key != name).Select(app => app.Value(ct)));
@@ -147,116 +153,6 @@ public sealed class ShopApps
                 CatchingUp.Value = true;
                 await shop.CatchUpExcept(name, ct);
             });
-    }
-
-    private sealed class PublishedThroughTheBus(ShopApps shop): ISpecificationPlugin
-    {
-        public void Register(SpecificationPluginRegistration registration)
-        {
-            registration.Services(services =>
-            {
-                var faultyTransport = services.LastOrDefault(service =>
-                    service.ServiceType == typeof(IMessageBus) && Equals(service.ServiceKey, Core.Messaging.Faults.Config.Transport));
-                if (faultyTransport != null)
-                {
-                    services.Add(ServiceDescriptor.KeyedSingleton<IMessageBus>(Core.Messaging.Faults.Config.Transport, (sp, key) =>
-                        new RecordingMessageBus((IMessageBus)faultyTransport.KeyedImplementationFactory!(sp, key),
-                            shop)));
-                    return;
-                }
-
-                var transport = services.Last(service => service.ServiceType == typeof(IMessageBus));
-                services.Add(ServiceDescriptor.Singleton<IMessageBus>(sp =>
-                    new RecordingMessageBus((IMessageBus)Resolve(sp, transport), shop)));
-            });
-            registration.Recording(shop.Published, observed => observed, _ => Task.CompletedTask);
-            registration.Publishing(async (request, ct) =>
-            {
-                using var activity = new Activity("publish").SetParentId(request.Traceparent).Start();
-                await registration.AppServices.GetRequiredService<IMessageBus>().Publish(request.Messages, ct);
-            });
-        }
-
-        private static object Resolve(IServiceProvider sp, ServiceDescriptor descriptor) =>
-            descriptor.ImplementationInstance
-            ?? descriptor.ImplementationFactory?.Invoke(sp)
-            ?? ActivatorUtilities.GetServiceOrCreateInstance(sp, descriptor.ImplementationType!);
-    }
-
-    private sealed class AppendedForCustomers(MessagesForCustomers customers): ISpecificationPlugin
-    {
-        public void Register(SpecificationPluginRegistration registration) =>
-            registration.Services(services =>
-                services.ConfigureMarten(options => options.Listeners.Add(new Listener(customers))));
-
-        private sealed class Listener(MessagesForCustomers customers): DocumentSessionListenerBase
-        {
-            public override Task AfterCommitAsync(IDocumentSession session, IChangeSet commit, CancellationToken token)
-            {
-                foreach (var @event in commit.GetEvents())
-                    customers.Add(@event.Data, @event.GetHeader(MessageContext.CustomerId)?.ToString());
-
-                return Task.CompletedTask;
-            }
-        }
-    }
-
-    private sealed class RecordingMessageBus(IMessageBus bus, ShopApps shop): IMessageBus, IEventBus, ICommandBus
-    {
-        public Task Publish(IReadOnlyList<object> messages, CancellationToken ct)
-        {
-            Record(messages, Baggage.Current.GetBaggage(MessageContext.CustomerId));
-            return bus.Publish(messages, ct);
-        }
-
-        Task IEventBus.Publish(IMessageEnvelope @event, CancellationToken ct)
-        {
-            Record([@event.Message],
-                @event.Metadata.CustomerId ?? Baggage.Current.GetBaggage(MessageContext.CustomerId));
-            return ((IEventBus)bus).Publish(@event, ct);
-        }
-
-        Task ICommandBus.Send<TCommand>(TCommand command, CancellationToken ct)
-        {
-            Record([command], Baggage.Current.GetBaggage(MessageContext.CustomerId));
-            return ((ICommandBus)bus).Send(command, ct);
-        }
-
-        private void Record(IReadOnlyList<object> messages, string? customerId)
-        {
-            foreach (var message in messages)
-            {
-                if (shop.IsAbout(message))
-                    shop.Published.Add(new Observed(message, Activity.Current?.Id));
-                shop.Customers.Add(message, customerId);
-            }
-        }
-    }
-}
-
-public sealed class MessagesForCustomers
-{
-    private readonly List<(object Message, string? CustomerId)> published = [];
-
-    public int Count
-    {
-        get
-        {
-            lock (published)
-                return published.Count;
-        }
-    }
-
-    public void Add(object message, string? customerId)
-    {
-        lock (published)
-            published.Add((message, customerId));
-    }
-
-    public IReadOnlyList<(object Message, string? CustomerId)> Since(int position)
-    {
-        lock (published)
-            return published.Skip(position).ToList();
     }
 }
 

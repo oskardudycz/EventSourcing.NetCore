@@ -192,7 +192,18 @@ public sealed class RabbitMQMessageBus(
         await stopping.CancelAsync().ConfigureAwait(false);
         await starting.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         foreach (var (channel, tag) in consumers.Concat(secondConsumers).Where(consumer => consumer.Channel.IsOpen))
-            await channel.BasicCancelAsync(tag, cancellationToken: cancellationToken).ConfigureAwait(false);
+        {
+            try
+            {
+                await channel.BasicCancelAsync(tag, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch (AlreadyClosedException)
+            {
+            }
+            catch (OperationInterruptedException) when (!channel.IsOpen)
+            {
+            }
+        }
         await Task.WhenAll(handling.Keys).WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 

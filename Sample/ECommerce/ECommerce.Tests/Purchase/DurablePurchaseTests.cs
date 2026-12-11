@@ -12,9 +12,12 @@ using static ECommerce.Tests.Purchase.ShipmentRequests;
 using static ECommerce.Tests.Purchase.ShoppingCartRequests;
 using static Ogooreck.API.ApiSpecification;
 using CartMessages = Carts.Messaging;
+using OrderCompleted = Orders.Messaging.OrderEvent.OrderCompleted;
 using OrderFacade = Orders.Messaging.OrderFacade;
 using OrderMessages = Orders.Messaging;
+using OrderPackageSent = Orders.Messaging.OrderEvent.OrderPackageSent;
 using OrderPaymentCaptured = Orders.Messaging.OrderEvent.OrderPaymentCaptured;
+using OrderPaymentDue = Orders.Messaging.OrderEvent.OrderPaymentDue;
 using ShipmentMessages = Shipments.Messaging;
 
 namespace ECommerce.Tests.Purchase;
@@ -24,11 +27,17 @@ public abstract class DurablePurchaseTests(ShopApps shop): PurchaseTests(shop)
     [Fact]
     public async Task ASubscriptionFailingOnceAfterTheCaptureStillCountsTheRevenueOnce()
     {
-        await shipments.Given(Scenario(paidOrder, EverySubscriptionFailsOnceAfterHandlingTheCapture(), MessagesFromHere()))
+        await shipments.Given(Scenario(paidOrder, EverySubscriptionFailsOnceAfterHandlingTheCapture()))
             .When(WarehouseSendsThePackage(shipmentId))
-            .Then([ExpectMetric("ecommerce.order.revenue", new Dictionary<string, string>(), 1)], ct);
+            .Then([
+                ExpectAppendedIn(orders.Appended,
+                    new OrderPackageSent(orderId, Carrier, TrackingNumber, now),
+                    new OrderPaymentDue(orderId, paymentId.Value, now),
+                    new OrderPaymentCaptured(orderId, paymentId.Value, totalPrice, now),
+                    new OrderCompleted(orderId, now)),
+                ExpectMetric("ecommerce.order.revenue", new Dictionary<string, string>(), 1)
+            ], ct);
 
-        ExpectSentSinceTheMarker(new OrderPaymentCaptured(orderId, paymentId.Value, totalPrice, now));
         var handling = shop.SubscriptionFaults.SubscriptionsHandling(typeof(OrderPaymentCaptured));
         handling.ShouldNotBeEmpty();
         handling.ShouldAllBe(subscription => shop.SubscriptionFaults.DeliveriesOf(
