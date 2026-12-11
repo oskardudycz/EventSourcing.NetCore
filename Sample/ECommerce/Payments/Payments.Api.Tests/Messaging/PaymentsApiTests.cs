@@ -155,7 +155,7 @@ public abstract class PaymentsApiTests
     {
         public ValueTask DisposeAsync() => api.DisposeAsync();
 
-        [Fact(Skip = "TODO: unskip once Ogooreck counts the work that a worker command, started in its own trace linked to the step, goes on to do")]
+        [Fact]
         public async Task APaymentTheCustomerNeverPaysTimesOutAndFails_OnceItsValidityPasses()
         {
             var timedOutAt = requestedAt + PaymentValidity;
@@ -172,7 +172,7 @@ public abstract class PaymentsApiTests
             PaymentGateway.CallsFor(paymentId).ShouldContain("expire-checkout-session");
         }
 
-        [Fact(Skip = "TODO: unskip once Ogooreck counts the work that a worker command, started in its own trace linked to the step, goes on to do")]
+        [Fact]
         public Task APaymentTimesOut_EvenWhenTheProviderRefusesToExpireTheCheckoutSession()
         {
             var timedOutAt = requestedAt + PaymentValidity;
@@ -210,7 +210,7 @@ public abstract class PaymentsApiTests
     {
         public ValueTask DisposeAsync() => api.DisposeAsync();
 
-        [Fact(Skip = "TODO: unskip once Ogooreck counts the work that a worker command, started in its own trace linked to the step, goes on to do")]
+        [Fact]
         public Task AHoldThatIsNeverCapturedExpiresAndFailsThePayment_OnceItsDeadlinePasses() =>
             api.Given(authorizedPayment)
                 .When(time.Passes(AuthorizationValidity))

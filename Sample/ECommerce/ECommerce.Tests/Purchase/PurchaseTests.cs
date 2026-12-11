@@ -398,7 +398,7 @@ public abstract class PurchaseTests: IAsyncDisposable
         PaymentGateway.CallsFor(paymentId).ShouldContain("cancel");
     }
 
-    [Fact(Skip = "TODO: unskip once Ogooreck counts the work that a worker command, started in its own trace linked to the step, goes on to do")]
+    [Fact]
     public async Task ACustomerWhoNeverPaysLeavesTheOrderUnpaidWithTheStockStillHeld()
     {
         var timedOutAt = now + PaymentValidity;
@@ -452,7 +452,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             ], ct);
     }
 
-    [Fact(Skip = "TODO: unskip once Ogooreck counts the work that a worker command, started in its own trace linked to the step, goes on to do")]
+    [Fact]
     public Task AnOrderStillUnpaidBeforeConfirmationWhenThePaymentIsDueIsCanceledAndTheStockReleased() =>
         orders.Given(orderWithTimedOutPayment)
             .When(time.Passes(TimeToPay))
@@ -640,7 +640,7 @@ public abstract class PurchaseTests: IAsyncDisposable
     private static string Capture(double amount) =>
         string.Create(CultureInfo.InvariantCulture, $"capture:{amount}");
 
-    private TestStep ProviderConfirms(PaymentMessages.PaymentId paymentId) =>
+    protected TestStep ProviderConfirms(PaymentMessages.PaymentId paymentId) =>
         Publish(new PaymentMessages.ConfirmPaymentAuthorization(paymentId.Value, now + AuthorizationValidity, null));
 
     protected CartMessages.ShoppingCartCheckedOut CartCheckedOut() =>

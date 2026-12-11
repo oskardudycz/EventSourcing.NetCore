@@ -1,12 +1,11 @@
-using System.Diagnostics.Metrics;
 using Core.Messaging.Faults;
-using Core.OpenTelemetry;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using Ogooreck.API;
 using Shouldly;
 using Xunit;
 using static Core.Marten.Subscriptions.Faults.SubscriptionFaults;
+using static ECommerce.Tests.Purchase.OrderRequests;
 using static ECommerce.Tests.Purchase.PaymentRequests;
 using static ECommerce.Tests.Purchase.ShipmentRequests;
 using static ECommerce.Tests.Purchase.ShoppingCartRequests;
@@ -47,15 +46,20 @@ public abstract class DurablePurchaseTests(ShopApps shop): PurchaseTests(shop)
     [Fact]
     public async Task ThereIsNoOrderMetricsSubscription()
     {
-        await shipments.Given(Scenario(paidOrder, On(payments, ProviderRefusesEverythingAfterAuthorizing(paymentId))))
+        await carts.Given(cartWithShoes)
+            .When(CheckOut(customerId, WeakETag(1)))
+            .Then([ExpectMetric("ecommerce.orders.in.progress", new Dictionary<string, string>(), 1)], ct);
+
+        await shipments.Given(
+                On(orders, PayNow(customerId, orderId, paymentId)),
+                On(payments, ProviderConfirms(paymentId)),
+                On(payments, ProviderRefusesEverythingAfterAuthorizing(paymentId)))
             .When(WarehouseSendsThePackage(shipmentId))
-            .Then([], ct);
+            .Then([ExpectMetric("ecommerce.orders.awaiting.payment", new Dictionary<string, string>(), 1)], ct);
 
         var progress = await orders.Services.GetRequiredService<IDocumentStore>().Advanced
             .AllProjectionProgress(token: ct);
         progress.ShouldNotContain(shard => shard.ShardName.StartsWith("order-metrics", StringComparison.Ordinal));
-        OrdersGauge("ecommerce.orders.in.progress").ShouldHaveSingleItem().ShouldBeGreaterThan(0);
-        OrdersGauge("ecommerce.orders.awaiting.payment").ShouldHaveSingleItem().ShouldBeGreaterThan(0);
     }
 
     [Fact]
@@ -91,22 +95,4 @@ public abstract class DurablePurchaseTests(ShopApps shop): PurchaseTests(shop)
                 EventMatch.InEverySubscription(typeof(OrderPaymentCaptured), customerId.ToString())));
             return Task.CompletedTask;
         });
-
-    private List<double> OrdersGauge(string name)
-    {
-        var ordersMeter = orders.Services.GetRequiredService<IMeterFactory>().Create(ActivitySourceProvider.DefaultSourceName);
-        var values = new List<double>();
-        using var listener = new MeterListener();
-        listener.InstrumentPublished = (instrument, meterListener) =>
-        {
-            if (instrument.Meter == ordersMeter && instrument.Name == name)
-                meterListener.EnableMeasurementEvents(instrument);
-        };
-        listener.SetMeasurementEventCallback<long>((_, value, _, _) => values.Add(value));
-        listener.Start();
-        listener.RecordObservableInstruments();
-
-        values.ShouldNotBeEmpty($"Gauge {name}");
-        return values;
-    }
 }
