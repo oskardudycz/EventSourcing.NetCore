@@ -111,7 +111,8 @@ public abstract class PurchaseTests: IAsyncDisposable
     }
 
     public async ValueTask DisposeAsync() =>
-        await payments.Given(time.Passes(PastEveryDeadline)).When(Action(_ => Task.CompletedTask)).Then([], ct);
+        await payments.Given(time.Passes(PastEveryDeadline), time.Passes(PastEveryDeadline))
+            .When(Action(_ => Task.CompletedTask)).Then([], ct);
 
     private TestStep TheStockReservationDelayIsOn() =>
         Action(_ =>
