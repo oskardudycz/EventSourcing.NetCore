@@ -44,7 +44,6 @@ public class OrdersAcrossAppsTests: IAsyncDisposable
     public OrdersAcrossAppsTests(ECommerceApps apps)
     {
         shop = apps.OnKafka;
-        shop.RecordOnlyMessagesAbout(customerId.ToString());
 
         totalPrice = shoes.Quantity * UnitPrice;
         var cartId = CartMessages.ShoppingCartId.Of(customerId, 1);
@@ -258,12 +257,6 @@ public class OrdersAcrossAppsTests: IAsyncDisposable
 
     private SandboxPaymentGateway PaymentGateway =>
         shop.Payments.Services.GetRequiredService<SandboxPaymentGateway>();
-
-    private Expectation ExpectPublished(params object[] expected) =>
-        ExpectPublishedIn(shop.Published, expected);
-
-    private Expectation ExpectNothingPublished() =>
-        ExpectNothingPublishedIn(shop.Published);
 
     private TestStep[] CheckedOut(Guid customer) =>
     [

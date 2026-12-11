@@ -36,7 +36,6 @@ public abstract class PurchaseTests: IAsyncDisposable
     private readonly Time time;
     private readonly MessageFaults messageFaults;
     protected readonly CancellationToken ct = TestContext.Current.CancellationToken;
-    private int messagesFrom;
 
     protected readonly Guid customerId = Guid.NewGuid();
     private readonly CartMessages.ProductItem shoes = new(Guid.NewGuid(), 2);
@@ -71,7 +70,6 @@ public abstract class PurchaseTests: IAsyncDisposable
         shipments = shop.Shipments;
         time = shop.Time;
         messageFaults = shop.Faults;
-        shop.RecordOnlyMessagesAbout(customerId.ToString());
 
         totalPrice = shoes.Quantity * UnitPrice;
         cartId = CartMessages.ShoppingCartId.Of(customerId, 1);
@@ -134,12 +132,6 @@ public abstract class PurchaseTests: IAsyncDisposable
 
     private FaultyMessageBus FaultyBus => shipments.Services.GetRequiredService<FaultyMessageBus>();
 
-    protected Expectation ExpectPublished(params object[] expected) =>
-        ExpectPublishedIn(shop.Published, expected);
-
-    protected Expectation ExpectNothingPublished() =>
-        ExpectNothingPublishedIn(shop.Published);
-
     [Fact]
     public async Task CheckingOutTheCartPlacesTheOrderHoldsTheStockAndWaitsForTheCustomerToPay()
     {
@@ -190,34 +182,42 @@ public abstract class PurchaseTests: IAsyncDisposable
     }
 
     [Fact]
-    public async Task TheFirstProductAddedThroughTheWebApiCarriesTheCustomerIdOfTheRequest()
-    {
-        await carts.Given(MessagesFromHere())
+    public Task TheFirstProductAddedThroughTheWebApiCarriesTheCustomerIdOfTheRequest() =>
+        carts.Given()
             .When(AddProductItem(customerId, shoes.ProductId, shoes.Quantity))
-            .Then([], ct);
-
-        ExpectEveryMessageForTheCustomer();
-    }
+            .Then([
+                ExpectTrace(Span(
+                    "POST /customers/{customerId}/shopping-carts/current/product-items",
+                    Span("command.handle", ForTheCustomer(),
+                        Span("eventStore.appendToStream", ForTheCustomer()))))
+            ], ct);
 
     [Fact]
-    public async Task TheFirstProductAddedOnTheShopPageCarriesTheCustomerIdOfTheRequest()
-    {
-        await carts.Given(MessagesFromHere())
+    public Task TheFirstProductAddedOnTheShopPageCarriesTheCustomerIdOfTheRequest() =>
+        carts.Given()
             .When(AddToCartOnPage(customerId, shoes.ProductId, shoes.Quantity))
-            .Then([], ct);
-
-        ExpectEveryMessageForTheCustomer();
-    }
+            .Then([
+                ExpectTrace(Span(
+                    "POST shop/customers/{customerId:guid}/cart/items",
+                    Span("command.handle", ForTheCustomer(),
+                        Span("eventStore.appendToStream", ForTheCustomer()))))
+            ], ct);
 
     [Fact]
-    public async Task EveryMessageOfACheckoutCarriesTheCustomerIdOfTheRequest()
-    {
-        await carts.Given(cartWithShoes, MessagesFromHere())
+    public Task EveryMessageOfACheckoutCarriesTheCustomerIdOfTheRequest() =>
+        carts.Given(cartWithShoes)
             .When(CheckOut(customerId, WeakETag(1)))
-            .Then([], ct);
-
-        ExpectEveryMessageForTheCustomer();
-    }
+            .Then([
+                ExpectTrace(Span(
+                    "POST /customers/{customerId}/shopping-carts/current/checkout",
+                    Span("handle ShoppingCartCheckedOut", ForTheCustomer(),
+                        Span("handle PlaceOrder", ForTheCustomer(),
+                            Span("handle OrderPlaced", ForTheCustomer(),
+                                Span("handle AuthorizePayment", ForTheCustomer()),
+                                Span("handle ReserveStock", ForTheCustomer(),
+                                    Span("handle StockReserved", ForTheCustomer(),
+                                        Span("handle RecordOrderStockReservation", ForTheCustomer()))))))))
+            ], ct);
 
     [Fact]
     public Task ACheckoutIsCountedOnItsChannelAndOnTheQueueThatHandlesIt() =>
@@ -232,15 +232,16 @@ public abstract class PurchaseTests: IAsyncDisposable
             ], ct);
 
     [Fact]
-    public async Task MessagesCausedByTheProvidersConfirmationTakeTheCustomerIdOverFromThePayment()
-    {
-        await payments.Given(orderWithOpenCheckout, MessagesFromHere())
+    public Task MessagesCausedByTheProvidersConfirmationTakeTheCustomerIdOverFromThePayment() =>
+        payments.Given(orderWithOpenCheckout)
             .When(ProviderConfirms(paymentId))
-            .Then([], ct);
-
-        ExpectNoCustomerIdOn(typeof(PaymentMessages.ConfirmPaymentAuthorization));
-        ExpectEveryMessageForTheCustomer(typeof(PaymentMessages.ConfirmPaymentAuthorization));
-    }
+            .Then([
+                ExpectTrace(Span(
+                    "handle ConfirmPaymentAuthorization",
+                    Span("handle PaymentAuthorized", ForTheCustomer(),
+                        Span("handle RecordOrderPaymentAuthorization", ForTheCustomer(),
+                            Span("handle RequestFulfillment", ForTheCustomer())))))
+            ], ct);
 
     [Fact]
     public Task CartPaymentAndShipmentCommandsRecordNoOrderMetrics() =>
@@ -505,27 +506,21 @@ public abstract class PurchaseTests: IAsyncDisposable
     }
 
     [Fact]
-    public async Task AStockReservationThatArrivesAfterTheOrderWasCanceledIsReleased()
-    {
-        await shipments.Given(orderCanceledWhileTheStockIsPending, MessagesFromHere())
+    public Task AStockReservationThatArrivesAfterTheOrderWasCanceledIsReleased() =>
+        shipments.Given(orderCanceledWhileTheStockIsPending)
             .When(time.Passes(stockReservationDelay.By))
-            .Then([], ct);
-
-        ExpectSentSinceTheMarker(
-            new ShipmentMessages.StockReserved(shipmentId.Value, orderReference, now),
-            new OrderMessages.RecordOrderStockReservation(orderId.Value, shipmentId.Value, now),
-            new OrderMessages.ReleaseStock(shipmentId.Value, null));
-    }
+            .Then([
+                ExpectTrace(Span(
+                    "handle StockReserved",
+                    Span("handle RecordOrderStockReservation",
+                        Span("handle ReleaseStock", Handled("ReleaseStock")))))
+            ], ct);
 
     [Fact]
-    public async Task APaymentCanceledAfterTheOrderWasCanceledIsNotLeftToExpire()
-    {
-        await payments.Given(orderCanceledBeforeThePayment, On(payments, ProviderConfirms(paymentId)), MessagesFromHere())
+    public Task APaymentCanceledAfterTheOrderWasCanceledIsNotLeftToExpire() =>
+        payments.Given(orderCanceledBeforeThePayment, On(payments, ProviderConfirms(paymentId)))
             .When(time.Passes(AuthorizationValidity))
             .Then([ExpectNothingPublished(), ExpectNothingAppendedIn(payments.Appended)], ct);
-
-        ExpectNothingSentSinceTheMarker();
-    }
 
     [Fact]
     public async Task AnAuthorizationDeliveredTwiceForACanceledOrderReleasesThePaymentOnce()
@@ -534,7 +529,7 @@ public abstract class PurchaseTests: IAsyncDisposable
             .When(Publish(new OrderMessages.PaymentAuthorized(orderReference, paymentId.Value, now)))
             .Then([
                 ExpectPublished(
-                    new OrderMessages.PaymentAuthorized(orderReference, paymentId.Value, now),
+                    new PaymentMessages.PaymentAuthorized(orderReference, paymentId.Value, now),
                     new OrderMessages.RecordOrderPaymentAuthorization(orderId.Value, paymentId.Value, now)),
                 ExpectNothingAppendedIn(orders.Appended)
             ], ct);
@@ -631,41 +626,8 @@ public abstract class PurchaseTests: IAsyncDisposable
             .When(time.Passes(TimeToPay - TimeSpan.FromMinutes(1)))
             .Then([ExpectNothingPublished()], ct);
 
-    protected TestStep MessagesFromHere() =>
-        Action(_ =>
-        {
-            messagesFrom = shop.Customers.Count;
-            return Task.CompletedTask;
-        });
-
-    private void ExpectEveryMessageForTheCustomer(params Type[] sentFromOutside)
-    {
-        var messages = shop.Customers.Since(messagesFrom)
-            .Where(published => IsAbout(published.Message))
-            .Where(published => !sentFromOutside.Any(type => type.IsInstanceOfType(published.Message)))
-            .ToList();
-
-        messages.ShouldNotBeEmpty();
-        messages.Where(published => published.CustomerId != customerId.ToString()).ShouldBeEmpty();
-    }
-
-    protected void ExpectSentSinceTheMarker(params object[] expected) =>
-        shop.Customers.Since(messagesFrom)
-            .Select(sent => sent.Message)
-            .Where(message => IsAbout(message) && expected.Any(one => one.GetType() == message.GetType()))
-            .ShouldBe(expected);
-
-    private void ExpectNothingSentSinceTheMarker() =>
-        shop.Customers.Since(messagesFrom).Select(sent => sent.Message).Where(IsAbout).ShouldBeEmpty();
-
-    private void ExpectNoCustomerIdOn(Type messageType) =>
-        shop.Customers.Since(messagesFrom)
-            .Where(published => IsAbout(published.Message))
-            .Where(published => messageType.IsInstanceOfType(published.Message))
-            .ShouldHaveSingleItem().CustomerId.ShouldBeNull();
-
-    private bool IsAbout(object message) =>
-        message.ToString()!.Contains(customerId.ToString(), StringComparison.Ordinal);
+    private Dictionary<string, string> ForTheCustomer() =>
+        new() { ["customerId"] = customerId.ToString() };
 
     private static ExpectedSpan Handled(string commandType) =>
         Span("command.handle",
@@ -683,10 +645,6 @@ public abstract class PurchaseTests: IAsyncDisposable
 
     protected CartMessages.ShoppingCartCheckedOut CartCheckedOut() =>
         new(cartId.Value, customerId, [new CartMessages.PricedProductItem(shoes, UnitPrice)], totalPrice, now);
-
-    private OrderMessages.OrderEvent.OrderPlaced OrderPlaced() =>
-        new(orderId, cartId.Value, customerId,
-            [new OrderItems.PricedProductItem(shoes.ProductId, shoes.Quantity, UnitPrice)], totalPrice, now);
 
     protected OrderMessages.PlaceOrder PlaceOrder() =>
         new(orderId.Value, cartId.Value, customerId,

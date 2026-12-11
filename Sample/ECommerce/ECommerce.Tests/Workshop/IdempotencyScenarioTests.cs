@@ -4,7 +4,6 @@ using Xunit;
 using static System.Net.HttpStatusCode;
 using static ECommerce.Tests.Purchase.OrderRequests;
 using static Ogooreck.API.ApiSpecification;
-using CartMessages = Carts.Messaging;
 using OrderMessages = Orders.Messaging;
 using OrderRequests = ECommerce.Tests.Purchase.OrderRequests;
 using ShoppingCartRequests = ECommerce.Tests.Purchase.ShoppingCartRequests;
@@ -26,10 +25,9 @@ public class IdempotencyScenarioTests(ECommerceApps apps): ScenarioSpecification
         await Payments.Given([WorkshopRuns, .. WaitingForThePayment(purchase)])
             .When(PayOnTheCheckoutPage(purchase.PaymentId))
             .Then([], Ct);
-        var recorded = PublishedFor<OrderMessages.RecordOrderPaymentAuthorization>(purchase);
 
         await Orders.Given()
-            .When(Publish(recorded))
+            .When(Publish(AuthorizationRecordedFor(purchase)))
             .Then([ExpectNothingAppended()], Ct);
 
         CommandsHandled(purchase.OrderStream, "RecordOrderPaymentAuthorization")
@@ -60,7 +58,7 @@ public class IdempotencyScenarioTests(ECommerceApps apps): ScenarioSpecification
 
         await Orders.Given([WorkshopRuns, .. Paid(purchase)])
             .When(CancelOrder(purchase.CustomerId, purchase.OrderId))
-            .Then([ExpectResponse(Accepted), ExpectNothingAppended()], Ct);
+            .Then([ExpectResponse(Accepted), ExpectNothingAppendedIn(Orders.Appended)], Ct);
 
         (await EventsOf(purchase, "OrderConfirmed")).Count.ShouldBe(1);
     }
@@ -77,7 +75,7 @@ public class IdempotencyScenarioTests(ECommerceApps apps): ScenarioSpecification
                 On(Payments, PayOnTheCheckoutPage(purchase.RetriedPaymentId))
             ])
             .When(Publish(new OrderMessages.PaymentFailed(purchase.OrderId.Value, purchase.PaymentId.Value, Time.Now)))
-            .Then([ExpectNothingAppended()], Ct);
+            .Then([ExpectNothingAppendedIn(Orders.Appended)], Ct);
 
         (await EventsOf(purchase, "OrderConfirmed")).Count.ShouldBe(1);
     }
@@ -90,10 +88,9 @@ public class IdempotencyScenarioTests(ECommerceApps apps): ScenarioSpecification
         await Carts.Given([WorkshopRuns, .. Cart(purchase)])
             .When(CheckOut(purchase))
             .Then([], Ct);
-        var checkedOut = PublishedFor<CartMessages.ShoppingCartCheckedOut>(purchase);
 
         await Carts.Given()
-            .When(Publish(checkedOut))
+            .When(Publish(CheckedOutMessageOf(purchase)))
             .Then([ExpectNothingAppended()], Ct);
 
         (await EventsOf(purchase, "OrderPlaced")).Count.ShouldBe(1);

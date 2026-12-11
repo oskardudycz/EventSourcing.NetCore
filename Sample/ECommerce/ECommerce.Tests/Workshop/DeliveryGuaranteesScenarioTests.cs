@@ -100,7 +100,6 @@ public class DeliveryGuaranteesScenarioTests(ECommerceApps apps): ScenarioSpecif
                     new Dictionary<string, string> { ["messaging.destination.name"] = "shipments-requests" }, 1)
             ], Ct);
 
-        var reservation = PublishedFor<Orders.Messaging.ReserveStock>(evasPurchase);
         Warehouse.RequestsFor(evasPurchase.ShipmentId).Count(request => request.StartsWith("stock-check:"))
             .ShouldBe(3);
         AnswersAbout(evasPurchase, "shipments-requests-dlt").ShouldHaveSingleItem()
@@ -113,7 +112,7 @@ public class DeliveryGuaranteesScenarioTests(ECommerceApps apps): ScenarioSpecif
         (await ProgressOf(evasPurchase)).ShouldBe("Processing");
 
         await Orders.Given(SwitchFault("eva-stock-check-fails", false))
-            .When(Publish(reservation))
+            .When(Publish(StockReservationOf(evasPurchase)))
             .Then([], Ct);
         (await EventsOf(evasPurchase, "OrderConfirmed")).Count.ShouldBe(1);
     }

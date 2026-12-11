@@ -2,13 +2,11 @@ using System.Text.RegularExpressions;
 using ECommerce.WorkshopKit.Tests;
 using ModelContextProtocol.Client;
 using Ogooreck.API;
-using Ogooreck.Kafka;
 using Shouldly;
 using Xunit;
 using static ECommerce.Tests.Purchase.OrderRequests;
 using static ECommerce.WorkshopKit.Tests.AgentConfigs;
 using static Ogooreck.API.ApiSpecification;
-using CartMessages = Carts.Messaging;
 using OrderMessages = Orders.Messaging;
 using OrderRequests = ECommerce.Tests.Purchase.OrderRequests;
 
@@ -32,7 +30,7 @@ public sealed class McpWorkshop: IAsyncLifetime
             "postgres-mcp", "postgres-mcp-bridge", "kafbat-mcp-bridge", "rabbitmq-mcp");
 
         var postgres = $"Host=localhost;Port={Ports.Postgres};{Database}";
-        Shop = new ShopApps("kafka", shop => KafkaPlugin.Decorating<string, byte[]>().Read(shop.Observe),
+        Shop = ShopApps.OnKafka(
             new Dictionary<string, string?>
             {
                 ["ConnectionStrings:carts"] = postgres,
@@ -273,11 +271,10 @@ public static class McpScenarioTests
             await Payments.Given([WorkshopRuns, .. WaitingForThePayment(purchase)])
                 .When(PayOnTheCheckoutPage(purchase.PaymentId))
                 .Then([], Ct);
-            var recorded = PublishedFor<OrderMessages.RecordOrderPaymentAuthorization>(purchase);
             var before = NumberOf(await Sql(lastVersion), "last_version");
 
             await Orders.Given()
-                .When(Publish(recorded))
+                .When(Publish(AuthorizationRecordedFor(purchase)))
                 .Then([], Ct);
 
             NumberOf(await Sql(lastVersion), "last_version").ShouldBe(before);
@@ -318,10 +315,9 @@ public static class McpScenarioTests
             await Carts.Given([WorkshopRuns, .. Cart(purchase)])
                 .When(CheckOut(purchase))
                 .Then([], Ct);
-            var checkedOut = PublishedFor<CartMessages.ShoppingCartCheckedOut>(purchase);
 
             await Carts.Given()
-                .When(Publish(checkedOut))
+                .When(Publish(CheckedOutMessageOf(purchase)))
                 .Then([], Ct);
 
             NumberOf(await Sql(orders), "orders").ShouldBe(1);

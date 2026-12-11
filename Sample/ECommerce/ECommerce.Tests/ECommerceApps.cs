@@ -1,7 +1,5 @@
 using ECommerce.Tests.Grafana;
 using ECommerce.Tests.Shop;
-using Ogooreck.Kafka;
-using Ogooreck.RabbitMQ;
 using Xunit;
 
 namespace ECommerce.Tests;
@@ -19,9 +17,9 @@ public sealed class ECommerceApps: IAsyncLifetime
         Grafana = new GrafanaApi(() => grafana.Url);
     }
 
-    public ShopApps OnKafka { get; } = new("kafka", shop => KafkaPlugin.Decorating<string, byte[]>().Read(shop.Observe));
+    public ShopApps OnKafka { get; } = ShopApps.OnKafka();
 
-    public ShopApps OnRabbitMQ { get; } = new("rabbitmq", _ => RabbitMQPlugin.Decorating());
+    public ShopApps OnRabbitMQ { get; } = ShopApps.OnRabbitMQ();
 
     public CartsApi Carts => OnKafka.Carts;
 

@@ -160,12 +160,18 @@ public abstract class ScenarioSpecification(ECommerceApps apps): IAsyncLifetime
     protected TestStep SwitchTwoConsumersPerQueue(bool on) =>
         On(Carts, WorkshopRequests.SwitchTwoConsumersPerQueue(on));
 
-    protected T PublishedFor<T>(Purchase purchase) =>
-        Shop.Customers.Since(0)
-            .Where(published => published.CustomerId == purchase.CustomerId.ToString())
-            .Select(published => published.Message)
-            .OfType<T>()
-            .LastOrDefault() ?? throw new Xunit.Sdk.XunitException($"No {typeof(T).Name} published");
+    protected OrderMessages.RecordOrderPaymentAuthorization AuthorizationRecordedFor(Purchase purchase) =>
+        new(purchase.OrderId.Value, purchase.PaymentId.Value, Time.Now);
+
+    protected CartMessages.ShoppingCartCheckedOut CheckedOutMessageOf(Purchase purchase) =>
+        new(purchase.CartId.Value, purchase.CustomerId,
+            purchase.ProductIds.Select(id => new CartMessages.PricedProductItem(new(id, 1), DefaultPrices.UnitPrice))
+                .ToArray(),
+            purchase.ProductIds.Count * DefaultPrices.UnitPrice, Time.Now);
+
+    protected OrderMessages.ReserveStock StockReservationOf(Purchase purchase) =>
+        new(purchase.OrderId.Value,
+            purchase.ProductIds.Select(id => new OrderMessages.ProductItem(id, 1)).ToArray(), null, null);
 
     public sealed record StoredEvent(
         string StreamId,

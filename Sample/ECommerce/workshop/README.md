@@ -228,7 +228,7 @@ The sample ships a config file for each agent, so the agent connects to all of t
 - Claude Code reads [.mcp.json](../.mcp.json) and asks you to approve the project's servers. Check them with `/mcp`.
 - Codex reads [.codex/config.toml](../.codex/config.toml), but only after you trust the folder. Check the servers with `/mcp`.
 - OpenCode reads [opencode.json](../opencode.json). Check the servers with `opencode mcp list`.
-- Antigravity discovers the workspace plugin in [.agents/plugins/ecommerce-workshop/mcp_config.json](../.agents/plugins/ecommerce-workshop/mcp_config.json). Check the servers under **Additional Options (...) > MCP Servers**.
+- Antigravity discovers the workspace plugin in [.agents/plugins/ecommerce-workshop/mcp_config.json](../.agents/plugins/ecommerce-workshop/mcp_config.json). Check the servers under **Skills & Customizations**.
 
 Codex, OpenCode and Antigravity speak only Streamable HTTP, and Postgres MCP Pro and Kafbat UI only SSE, so their configs go through the two bridges. Claude Code connects to both directly.
 
