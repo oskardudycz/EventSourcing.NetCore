@@ -24,6 +24,7 @@ This guide takes you through one purchase in the sample shop, step by step. Afte
 ## What you need
 
 - The .NET 10 SDK.
+- The [Aspire CLI](https://get.aspire.dev) (version matching `Aspire.Hosting.AppHost` in [Directory.Packages.props](../../Directory.Packages.props), currently 17.0.1), to start the shop with Aspire.
 - Docker. Aspire starts PostgreSQL, Kafka, RabbitMQ, Grafana and the other tools in it. The tests start their servers in it too.
 - PowerShell (`pwsh`), only to install the browser for the browser tests (step 12).
 
@@ -37,7 +38,19 @@ Run all commands in this folder, `Sample/ECommerce`.
 dotnet run --project ECommerce.AppHost
 ```
 
-[Aspire](https://aspire.dev) starts everything the shop needs, and the console prints the address of the Aspire dashboard. The dashboard lists every resource with its state, its logs and its links. The first start pulls the images, which takes a few minutes.
+[Aspire](https://aspire.dev) starts everything the shop needs, and the console prints the address of the Aspire dashboard. The dashboard lists every resource with its state, its logs and its links. The first start pulls the images, which takes a few minutes. You can also start the AppHost with `aspire run` from `Sample/ECommerce`, which uses [aspire.config.json](./aspire.config.json).
+
+If building or starting the AppHost fails with `ASPIRE009` (for example, `Unrecognized command or argument 'setup'`), the Aspire CLI on your `PATH` is older than the Aspire packages the AppHost uses, and MSBuild's `dnx` fallback is not available on `PATH`. Install or update the Aspire CLI, verify it with `aspire --version`, and run the AppHost again:
+
+```shell
+# Linux / macOS
+curl -sSL https://aspire.dev/install.sh | bash
+
+# Windows (PowerShell)
+irm https://aspire.dev/install.ps1 | iex
+```
+
+If you manage the .NET SDK with `dnvm` on Linux or macOS and want MSBuild's automatic `dnx` fallback to work as well, mark `dnx` executable and symlink it next to `dotnet` (for example, `chmod +x ~/.local/share/dnvm/dn/dnx && ln -sf ~/.local/share/dnvm/dn/dnx ~/.local/share/dnvm/dnx`).
 
 Aspire runs the shop's four modules (shopping carts, orders, payments and shipments) as four applications, `carts`, `orders`, `payments` and `shipments`, with the `gateway` in front of them on port 8080. The gateway also serves a payment provider and a warehouse. Kafka carries the messages between the modules, and PostgreSQL keeps their events and the views of the events, with Marten. Next to them, Aspire starts Grafana LGTM, EventCatalog, the browser tools, the read-only MCP servers and the shopper, all described in [Start it with Docker only](#start-it-with-docker-only). Start with `-- --UseDevTools=false` to leave those out.
 

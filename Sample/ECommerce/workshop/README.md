@@ -61,7 +61,7 @@ An incident has only a ticket: a symptom, a customer and a question, with no tas
 - Docker, with Docker Compose. Nothing else: the shop, the shopper, the brokers, the databases, the browser tools and the MCP servers all run in containers.
 - A browser.
 - For the "Ask the agent" parts: Claude Code, Codex, OpenCode or Antigravity.
-- Optional: the .NET 10 SDK, if you want to run the shop from your own code with Aspire (see below) or run the tests.
+- Optional: the .NET 10 SDK and the [Aspire CLI](https://get.aspire.dev) (matching the AppHost's Aspire version, currently 17.0.1), if you want to run the shop from your own code with Aspire (see below) or run the tests. If the AppHost fails to build with `ASPIRE009`, update the Aspire CLI as shown in [HOWTO.md](../HOWTO.md#1-start-the-application).
 
 Open only this sample's folder, `Sample/ECommerce`, in your terminal and in your agent. Everything the kit needs is there.
 

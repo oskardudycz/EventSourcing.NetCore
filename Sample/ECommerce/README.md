@@ -654,6 +654,8 @@ The shop runs on real infrastructure: each application keeps its events and view
 - the [ECommerce.AppHost](./ECommerce.AppHost/Program.cs) starts everything with Aspire: PostgreSQL with pgweb, Kafka, RabbitMQ, Grafana, EventCatalog, the four applications and the gateway. Its dashboard shows their traces, metrics and logs, and links to the shop, the sandbox pages, each application's Scalar page, Grafana and EventCatalog;
 - without Aspire, Docker Compose starts PostgreSQL and Kafka from [docker/docker-compose.yml](./docker/docker-compose.yml), and you start each application and the gateway with `dotnet run`.
 
+Running `ECommerce.AppHost` requires the [Aspire CLI](https://get.aspire.dev) matching the AppHost's Aspire version (currently `17.0.1`). If `dotnet run --project ECommerce.AppHost` fails with `ASPIRE009` (such as `Unrecognized command or argument 'setup'`), update the Aspire CLI (`curl -sSL https://aspire.dev/install.sh | bash` on Linux/macOS or `irm https://aspire.dev/install.ps1 | iex` in Windows PowerShell) and verify `aspire --version`; [the HOWTO](./HOWTO.md#1-start-the-application) also explains how to enable the `dnx` fallback under `dnvm`.
+
 Each application reads these settings, with their defaults in its `appsettings.json`:
 
 | Setting | Values | Default |
