@@ -57,6 +57,7 @@ Set up the state the way it comes about in production:
 - `Publish(...)`, when the state comes from another module or system the app listens to.
 - `Action(...)`, for what's outside the app, such as advancing a fake clock.
 - `Attempt(...)`, for a Given request that may fail.
+- `WithoutCatchUp(step)`, to run a step without waiting for the app's catch-ups afterwards.
 - `On(otherApp, step)`, for a step on another app of the same test, such as the app that sends the message the tested app handles. The run waits until no app records anything new, and counts the messages, traces and metrics of every app.
 
 Never write into the app's storage or call its services from a test: production can't reach that state, and it skips the code under test.
@@ -93,10 +94,10 @@ Then lists the expectations of the When step, run in order; the first that fails
 | Events the app appended | `ExpectAppended(...)`; `ExpectNothingAppended()` |
 | Which caused which | `ExpectCausation(Published(message, Sent(command)))`, nodes `Published`, `Sent`, `Appended` |
 | A message a consumer failed on | The plugin's check, listed in [A message a consumer failed on](#a-message-a-consumer-failed-on) |
-| Spans, metrics | `ExpectTrace(...)`, `ExpectCorrelatedTrace()`, `ExpectMetric(name, tags, increase)` |
+| Spans, metrics | `ExpectTrace(...)`, `ExpectCorrelatedTrace()`, `ExpectMetric(name, tags, increase)`, `ExpectGauge(name, tags, value)` |
 | Business logic result | `Then(events...)`, `Then(state)`, `Then(assertions...)`, `ThenThrows<TException>(...)` |
 
-Telemetry is an output too: when alerts, dashboards or an investigation need a span or an attribute, check it with `ExpectTrace`, so a change that drops it fails a test. For an app in process, `ExpectTrace`, `ExpectCorrelatedTrace` and `ExpectMetric` wait until no span of the test's steps is open, then check once; a background worker that records a metric outside a request needs its own catch-up. With several recorders, name one with `ExpectPublishedIn(...)` or `ExpectAppendedIn(...)`. For a read model with no idle signal, wrap the When request in `Eventually(...)`.
+Telemetry is an output too: when alerts, dashboards or an investigation need a span or an attribute, check it with `ExpectTrace`, so a change that drops it fails a test. For an app in process, `ExpectTrace`, `ExpectCorrelatedTrace`, `ExpectMetric` and `ExpectGauge` wait until no span of the test's steps is open, then check once; a background worker that records a metric outside a request needs its own catch-up. With several recorders, name one with `ExpectPublishedIn(...)` or `ExpectAppendedIn(...)`. For a read model with no idle signal, wrap the request in `Eventually(...)` (in When to repeat until the response checks pass, or in Given to repeat until it succeeds).
 
 - Check only what the When step caused. Ogooreck leaves Given messages and events out of `ExpectPublished` and `ExpectAppended` on purpose, so don't look for Given's messages in Then, or check that they're absent. If the reaction to a message is the behaviour, publish it in When.
 - Check the app's reaction, not your input. After `When(Publish(new OrderPlaced(id)))`, check the `ShipOrder` the app sent, or `ExpectCausation(Published(new OrderPlaced(id), Sent(new ShipOrder(id))))`, never that `OrderPlaced` was published.
@@ -439,7 +440,7 @@ public Task ReadingACheckedOutOrder_EventuallyShowsItPlaced() =>
 
 ### What the plugins need from you
 
-- Kafka: set a low `fetch.wait.max.ms` on the app's consumers in the test app. Otherwise each step waits that long for the consumers' next poll.
+- Kafka: set a low `fetch.wait.max.ms` on the app's consumers in the test app. Otherwise each step waits that long for the consumers' next poll. If a consumer subscribes to a topic that doesn't exist at startup, pass `NotWaitingAtStartFor(topics...)` on the Kafka plugin so startup doesn't wait for it before the test creates the topic.
 - Kafka with `Consuming(...)`, for an app in another process: Ogooreck can't know when the app is done, so `ExpectNothingPublished` always fails.
 - Wolverine: run the tests that expect failed or dead-lettered messages one at a time.
 - To wait for only some consumers, use `WaitingOnlyFor(...)` on the plugin, for example `EventStore.Marten.WaitingOnlyFor<CartView>()`, or `WaitingOnlyFor("KafkaProducer")` for a Marten subscription. To skip some, such as a subscription that forwards events to a broker the tests don't read, use `EventStore.Marten.NotWaitingFor("KafkaProducer")`. The choice holds for every test of the specification; for one test class of a shared app, pass it to `api.With(spec => spec.Use(EventStore.Marten.NotWaitingFor("KafkaProducer")))`, and the other tests still wait for all of them.
@@ -511,7 +512,7 @@ Ask which test takes longest, whether it always does, what makes it long, and wh
 - `slowestTests` in the run result, with `SpanSeconds`: how much of each test its spans cover. The rest is time no span explains.
 - `ogooreck_critical_path`, without a pattern for the whole run or with a test's name: the chain of spans that set the time, and Self segments for time no span covers, such as a build, an app start or a wait for a lock. Shortening a span off the path doesn't help.
 - `ogooreck_slowest_steps`: the slowest steps, catch-ups, app starts and expectations, with what each waited on.
-- `repeat` with a filter shows whether the time is stable.
+- `repeat` with a filter shows whether the time is stable, and flags `DurationOutliers` when an attempt is over 10x slower than the median.
 - Usual causes: an app started per test class (share it through a fixture), a catch-up waiting for a consumer's poll (a low `fetch.wait.max.ms` for Kafka), and work without spans. Add a span for unexplained time before guessing.
 
 ### A flaky test
