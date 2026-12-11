@@ -17,7 +17,7 @@ public class GatewayTests(ECommerceApps apps)
     private readonly CancellationToken ct = TestContext.Current.CancellationToken;
 
     [Fact]
-    public Task AShopperLoggedInOnTheCartPagesSeesTheirOrdersThroughTheGateway() =>
+    public Task ShopperLoggedInOnCartPages_SeesOrdersThroughGateway() =>
         gateway.Given(
                 marty.LogsIn(),
                 Shopper.AddsToCart(DemoProducts.All()[0].Id),
@@ -32,7 +32,7 @@ public class GatewayTests(ECommerceApps apps)
     [InlineData("/shop/customers/7d3e5a1c-0f0e-4c41-9d1b-0f6c1a2b3c4d/orders", "<h1>Orders</h1>")]
     [InlineData("/sandbox/payments", "<title>Payments · Sandbox</title>")]
     [InlineData("/sandbox/warehouse", "<title>Warehouse · Sandbox</title>")]
-    public Task TheGatewaySendsOrderPagesToOrdersAndCartPagesToCarts(string page, string content) =>
+    public Task RequestingShopPageThroughGateway_RoutesToOwningApp(string page, string content) =>
         gateway.Given()
             .When(Get(page))
             .Then([ExpectResponse(OK, HtmlContaining(content))], ct);
@@ -102,7 +102,7 @@ public class GatewayTests(ECommerceApps apps)
     [InlineData("/orders/openapi/orders.json", "/orders")]
     [InlineData("/payments/openapi/payments.json", "/payments")]
     [InlineData("/shipments/openapi/shipments.json", "/shipments")]
-    public Task TheWebApiDocumentReadThroughTheGateway_SendsMessagesToItsApp(string document, string app) =>
+    public Task WebApiDocumentReadThroughGateway_SendsMessagesToOwningApp(string document, string app) =>
         gateway.Given()
             .When(Get(document))
             .Then([

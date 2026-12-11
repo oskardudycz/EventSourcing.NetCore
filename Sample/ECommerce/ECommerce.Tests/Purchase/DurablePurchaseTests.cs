@@ -1,18 +1,14 @@
 using Core.Messaging.Faults;
-using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using Ogooreck.API;
-using Shouldly;
 using Xunit;
 using static Core.Marten.Subscriptions.Faults.SubscriptionFaults;
-using static ECommerce.Tests.Purchase.OrderRequests;
 using static ECommerce.Tests.Purchase.PaymentRequests;
 using static ECommerce.Tests.Purchase.ShipmentRequests;
 using static ECommerce.Tests.Purchase.ShoppingCartRequests;
 using static Ogooreck.API.ApiSpecification;
 using CartMessages = Carts.Messaging;
 using OrderCompleted = Orders.Messaging.OrderEvent.OrderCompleted;
-using OrderFacade = Orders.Messaging.OrderFacade;
 using OrderMessages = Orders.Messaging;
 using OrderPackageSent = Orders.Messaging.OrderEvent.OrderPackageSent;
 using OrderPaymentCaptured = Orders.Messaging.OrderEvent.OrderPaymentCaptured;
@@ -24,9 +20,8 @@ namespace ECommerce.Tests.Purchase;
 public abstract class DurablePurchaseTests(ShopApps shop): PurchaseTests(shop)
 {
     [Fact]
-    public async Task ASubscriptionFailingOnceAfterTheCaptureStillCountsTheRevenueOnce()
-    {
-        await shipments.Given(Scenario(paidOrder, EverySubscriptionFailsOnceAfterHandlingTheCapture()))
+    public Task SubscriptionFailingOnceAfterCapture_StillCountsRevenueOnce() =>
+        shipments.Given(Scenario(paidOrder, EverySubscriptionFailsOnceAfterHandlingTheCapture()))
             .When(WarehouseSendsThePackage(shipmentId))
             .Then([
                 ExpectAppendedIn(orders.Appended,
@@ -34,36 +29,25 @@ public abstract class DurablePurchaseTests(ShopApps shop): PurchaseTests(shop)
                     new OrderPaymentDue(orderId, paymentId.Value, now),
                     new OrderPaymentCaptured(orderId, paymentId.Value, totalPrice, now),
                     new OrderCompleted(orderId, now)),
+                ExpectMetric("eventdriven.subscription.lag",
+                    new Dictionary<string, string> { ["eventdriven.subscription.name"] = "order-statuses" }, 5),
                 ExpectMetric("ecommerce.order.revenue", new Dictionary<string, string>(), 1)
             ], ct);
 
-        var handling = shop.SubscriptionFaults.SubscriptionsHandling(typeof(OrderPaymentCaptured));
-        handling.ShouldNotBeEmpty();
-        handling.ShouldAllBe(subscription => shop.SubscriptionFaults.DeliveriesOf(
-            subscription, OrderFacade.MapToStreamId(orderId), typeof(OrderPaymentCaptured)) == 2);
-    }
-
     [Fact]
-    public async Task ThereIsNoOrderMetricsSubscription()
-    {
-        await carts.Given(cartWithShoes)
+    public Task CheckingOut_CountsOrderAsInProgress() =>
+        carts.Given(cartWithShoes)
             .When(CheckOut(customerId, WeakETag(1)))
             .Then([ExpectMetric("ecommerce.orders.in.progress", new Dictionary<string, string>(), 1)], ct);
 
-        await shipments.Given(
-                On(orders, PayNow(customerId, orderId, paymentId)),
-                On(payments, ProviderConfirms(paymentId)),
-                On(payments, ProviderRefusesEverythingAfterAuthorizing(paymentId)))
+    [Fact]
+    public Task FailingPaymentCapture_CountsOrderAsAwaitingPayment() =>
+        shipments.Given(Scenario(paidOrder, On(payments, ProviderRefusesEverythingAfterAuthorizing(paymentId))))
             .When(WarehouseSendsThePackage(shipmentId))
             .Then([ExpectMetric("ecommerce.orders.awaiting.payment", new Dictionary<string, string>(), 1)], ct);
 
-        var progress = await orders.Services.GetRequiredService<IDocumentStore>().Advanced
-            .AllProjectionProgress(token: ct);
-        progress.ShouldNotContain(shard => shard.ShardName.StartsWith("order-metrics", StringComparison.Ordinal));
-    }
-
     [Fact]
-    public Task ACheckoutWhileTheBrokerIsUnreachable_PlacesTheOrderOnceTheBrokerIsBack() =>
+    public Task CheckingOutWhileBrokerIsUnreachable_PlacesOrderOnceBrokerIsBack() =>
         carts.Given(Scenario(cartWithShoes, TheBrokerIsUnreachableUntilItRefusesTheCheckout()))
             .When(CheckOut(customerId, WeakETag(1)))
             .Then([

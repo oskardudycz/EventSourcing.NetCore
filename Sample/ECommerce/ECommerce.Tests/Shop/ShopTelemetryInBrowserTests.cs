@@ -24,7 +24,7 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
     public ValueTask InitializeAsync() => new(shop.Open());
 
     [Fact]
-    public async Task CheckingOutShowsTheOrderAwaitingPaymentOnceTheSagaPlacedIt()
+    public async Task CheckingOut_ShowsOrderAwaitingPaymentOnceSagaPlacesIt()
     {
         await CartWithTwoProducts();
 
@@ -36,7 +36,7 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
     }
 
     [Fact]
-    public async Task PayingReturnsToTheOrderWhichWaitsForTheWarehouseToSendThePackage()
+    public async Task Paying_ReturnsToOrderWaitingForWarehouse()
     {
         await PaymentPage();
 
@@ -48,7 +48,7 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
     }
 
     [Fact]
-    public async Task TheWarehouseSendingThePackageCompletesTheOrderOnTheCustomersPageInPlace()
+    public async Task WarehouseSendingPackage_CompletesOrderPageInPlace()
     {
         await PaidOrder();
         await shop.MarkThePage();
@@ -62,7 +62,7 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
     }
 
     [Fact]
-    public async Task TheWarehouseRejectingThePackageCancelsTheOrder()
+    public async Task WarehouseRejectingPackage_CancelsOrder()
     {
         await PaidOrder();
 
@@ -73,7 +73,7 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
     }
 
     [Fact]
-    public async Task TheSoldOutProductLeavesTheOrderOutOfStockWithOnlyTheWayToCancelIt()
+    public async Task CheckingOutSoldOutProduct_LeavesOrderOutOfStockWithOnlyCancel()
     {
         await customer.LogsIn();
         await customer.AddsToCart(4);
@@ -86,7 +86,7 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
     }
 
     [Fact]
-    public async Task TheOrdersPageListsTheCompletedOrder()
+    public async Task OpeningOrdersPage_ListsCompletedOrder()
     {
         await PaidOrder();
         await warehouse.SendsThePackageOf(customer);
@@ -99,7 +99,7 @@ public class ShopTelemetryInBrowserTests: IClassFixture<Chromium>, IAsyncLifetim
     }
 
     [Fact]
-    public async Task APurchaseReachesGrafanaAsOneTraceAsMetricsAndAsLogs()
+    public async Task CompletedPurchase_ReachesGrafanaAsTraceMetricsAndLogs()
     {
         await PaidOrder();
 

@@ -18,7 +18,7 @@ public class IdempotencyScenarioTests(ECommerceApps apps): ScenarioSpecification
     private TestStep WorkshopRuns => TheWorkshopRuns("idempotency");
 
     [Fact]
-    public async Task ARepeatedAuthorizationRecord_AppendsNothing()
+    public async Task RepeatedAuthorizationRecord_AppendsNothing()
     {
         var purchase = AnotherCustomersPurchase();
 
@@ -64,7 +64,7 @@ public class IdempotencyScenarioTests(ECommerceApps apps): ScenarioSpecification
     }
 
     [Fact]
-    public async Task ALateFailureForAnOldPayment_AppendsNothing()
+    public async Task LateFailureForOldPayment_AppendsNothing()
     {
         var purchase = AnotherCustomersPurchase();
 
@@ -81,7 +81,7 @@ public class IdempotencyScenarioTests(ECommerceApps apps): ScenarioSpecification
     }
 
     [Fact]
-    public async Task ARepeatedCheckout_PlacesOneOrder()
+    public async Task RepeatedCheckout_PlacesOneOrder()
     {
         var purchase = AnotherCustomersPurchase();
 
@@ -127,7 +127,7 @@ public class IdempotencyScenarioTests(ECommerceApps apps): ScenarioSpecification
     }
 
     [Fact]
-    public Task AStaleCartCommand_Answers412()
+    public Task StaleCartCommand_Answers412()
     {
         var purchase = AnotherCustomersPurchase();
 

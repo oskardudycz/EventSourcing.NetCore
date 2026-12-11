@@ -27,12 +27,11 @@ public static class Config
         var name = configuration["Workshop:Scenario"];
         var scenario = string.IsNullOrWhiteSpace(name) ? null : Scenarios.Named(name.Trim(), timings);
 
-        return services
+        services
             .AddSingleton(timings)
             .AddMessageFaults(new MessageFaults(TimeProvider.System))
             .AddSubscriptionFaults(new SubscriptionFaults(TimeProvider.System))
             .AddSingleton<SequenceGaps>()
-            .AddHostedService(sp => sp.GetRequiredService<SequenceGaps>())
             .AddSingleton(sp =>
             {
                 if (scenario != null)
@@ -48,6 +47,11 @@ public static class Config
                     sp.GetService<DatabaseFaults>()
                 );
             });
+
+        if (configuration.GetValue("Workers:Scheduled", true))
+            services.AddHostedService(sp => sp.GetRequiredService<SequenceGaps>());
+
+        return services;
     }
 
     public static IServiceCollection AddOrderStatusDatabaseFaults(this IServiceCollection services) =>

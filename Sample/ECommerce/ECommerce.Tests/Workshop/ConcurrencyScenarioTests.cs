@@ -34,7 +34,7 @@ public class ConcurrencyScenarioTests(ECommerceApps apps): ScenarioSpecification
             .Then([ExpectResponse(OK, HtmlContaining("Your cart has changed. Check it and try again."))], Ct);
 
     [Fact]
-    public Task ACheckoutOnAnOldCartVersion_CountsOnAppendConflicts()
+    public Task CheckingOutOnOldCartVersion_CountsOnAppendConflicts()
     {
         var customerId = Guid.NewGuid();
 
@@ -51,7 +51,7 @@ public class ConcurrencyScenarioTests(ECommerceApps apps): ScenarioSpecification
     }
 
     [Fact]
-    public async Task AnAppendConflict_LeavesNoGapInTheGlobalPosition()
+    public async Task AppendConflict_LeavesNoGapInGlobalPosition()
     {
         var customerId = Guid.NewGuid();
         long positionBefore = 0;
@@ -69,7 +69,7 @@ public class ConcurrencyScenarioTests(ECommerceApps apps): ScenarioSpecification
     }
 
     [Fact]
-    public Task AnOldIfMatch_Answers412()
+    public Task StaleIfMatch_Answers412()
     {
         var customerId = Guid.NewGuid();
 
@@ -79,7 +79,7 @@ public class ConcurrencyScenarioTests(ECommerceApps apps): ScenarioSpecification
     }
 
     [Fact]
-    public Task TheCartsETag_ShowsTheCurrentVersion()
+    public Task CartETag_ShowsCurrentVersion()
     {
         var customerId = Guid.NewGuid();
 
@@ -89,13 +89,13 @@ public class ConcurrencyScenarioTests(ECommerceApps apps): ScenarioSpecification
     }
 
     [Fact]
-    public Task AViewThatIsBehind_Answers503WithRetryAfter() =>
+    public Task LaggingView_Answers503WithRetryAfter() =>
         OrdersNotWaitingForTheirStatuses.Given(IdaCheckedOutWithTheSlowViewOn())
             .When(Attempt(GetOrderStatus(ida, OrderOf(ida))))
             .Then([ExpectResponse(ServiceUnavailable, Headers(("Retry-After", "1")))], Ct);
 
     [Fact]
-    public async Task TheOrder_IsAnsweredOnceTheViewHasCaughtUp()
+    public async Task OrderRequest_SucceedsOnceViewHasCaughtUp()
     {
         await OrdersNotWaitingForTheirStatuses.Given(IdaCheckedOutWithTheSlowViewOn())
             .When(Time.Passes(Timings.SlowWrite))
@@ -105,13 +105,13 @@ public class ConcurrencyScenarioTests(ECommerceApps apps): ScenarioSpecification
     }
 
     [Fact]
-    public Task TheCaughtUpOrder_CarriesAnETag() =>
+    public Task CaughtUpOrder_CarriesETag() =>
         Orders.Given([.. IdaCheckedOutWithTheSlowViewOn(), Time.Passes(Timings.SlowWrite)])
             .When(GetOrderStatus(ida, OrderOf(ida)))
             .Then([ExpectResponse(OK, Satisfying(response => response.Headers.ETag.ShouldNotBeNull()))], Ct);
 
     [Fact]
-    public async Task AnUnchangedOrder_Answers304WithTheSameETag()
+    public async Task UnchangedOrder_Answers304WithSameETag()
     {
         string? seenETag = null;
 
@@ -126,7 +126,7 @@ public class ConcurrencyScenarioTests(ECommerceApps apps): ScenarioSpecification
     }
 
     [Fact]
-    public Task TheOrderPage_SaysTheOrderIsBeingPlacedAndAsksAgainByItself() =>
+    public Task OrderPageWhilePlacing_PollsUntilReady() =>
         OrdersNotWaitingForTheirStatuses.Given(IdaCheckedOutWithTheSlowViewOn())
             .When(OrderPage(ida, OrderOf(ida)))
             .Then([ExpectResponse(OK, HtmlContaining("Your order is being placed", "hx-trigger=\"every 1s\""))], Ct);
@@ -158,7 +158,7 @@ public class ConcurrencyScenarioTests(ECommerceApps apps): ScenarioSpecification
     }
 
     [Fact]
-    public Task ThePage_OffersOnlyTheSlowView() =>
+    public Task DeveloperToolsPage_OffersOnlySlowView() =>
         Carts.Given(WorkshopRuns)
             .When(WorkshopRequests.DeveloperToolsPage(ida))
             .Then([

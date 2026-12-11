@@ -70,7 +70,7 @@ public sealed class ScenarioTests: IAsyncDisposable
 
     [Theory]
     [MemberData(nameof(AllScenarios))]
-    public async Task AScenarioTurnsOnItsFaultsOnlyForItsNamedCustomers(string name)
+    public async Task StartingScenario_TurnsOnFaultsOnlyForItsNamedCustomers(string name)
     {
         var scenario = Scenarios.Named(name, Timings);
 
@@ -92,7 +92,7 @@ public sealed class ScenarioTests: IAsyncDisposable
 
     [Theory]
     [MemberData(nameof(IncidentScenarios))]
-    public void AnIncidentTurnsOnItsFaultWithoutNamingItsExercise(string name)
+    public void StartingIncident_TurnsOnFaultWithoutNamingExercise(string name)
     {
         var scenario = Scenarios.Named(name, Timings);
 
@@ -108,7 +108,7 @@ public sealed class ScenarioTests: IAsyncDisposable
     }
 
     [Fact]
-    public void TheTrainerSwitchesTheBrokerOutageEvasStockCheckAndFinnsTrackingNumbersInDeliveryGuarantees()
+    public void DeliveryGuaranteesScenario_ExposesBrokerOutageStockCheckAndTrackingNumberSwitches()
     {
         var running = Start(Scenarios.Named("delivery-guarantees", Timings));
 
@@ -121,7 +121,7 @@ public sealed class ScenarioTests: IAsyncDisposable
     }
 
     [Fact]
-    public void OrderingDelaysTheStockOfGabyAndIvyAndHoldsTheQueueBehindIgorsSend()
+    public void OrderingScenario_DelaysStockAndHoldsQueueBehindIgorsSend()
     {
         var scenario = Scenarios.Named("ordering", Timings);
 
@@ -135,7 +135,7 @@ public sealed class ScenarioTests: IAsyncDisposable
     }
 
     [Fact]
-    public void ConcurrencyAndConsistencyHasNoNamedCustomersAndOnlyTheSlowView()
+    public void ConcurrencyAndConsistencyScenario_HasNoNamedCustomersAndOnlySlowView()
     {
         var scenario = Scenarios.Named("concurrency-and-consistency", Timings);
 
@@ -146,7 +146,7 @@ public sealed class ScenarioTests: IAsyncDisposable
     }
 
     [Fact]
-    public async Task WithoutAScenarioNoFaultIsOn()
+    public async Task StartingWithoutScenario_LeavesNoFaultOn()
     {
         var running = new WorkshopScenario(
             null, messageFaults, subscriptionFaults, paymentGateway, warehouse, databaseFaults);
@@ -157,7 +157,7 @@ public sealed class ScenarioTests: IAsyncDisposable
     }
 
     [Fact]
-    public void NamedCustomersHaveTheSameIdsInEveryRun()
+    public void NamedCustomers_HaveSameIdsInEveryRun()
     {
         Scenarios.Named("observability").Customer("Ben")!.Id
             .ShouldBe(Guid.Parse("de5ea32a-c6a2-45b7-8ad2-c8dec11c76d1"));
@@ -165,7 +165,7 @@ public sealed class ScenarioTests: IAsyncDisposable
     }
 
     [Fact]
-    public void AnUnknownScenarioStopsTheStartAndNamesTheAllowedOnes() =>
+    public void UnknownScenario_StopsStartAndNamesAllowedScenarios() =>
         Should.Throw<InvalidOperationException>(() => Scenarios.Named("observabilty"))
             .Message.ShouldContain("observability");
 

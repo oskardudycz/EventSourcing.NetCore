@@ -16,7 +16,7 @@ public class ToolsScenarioTests(ECommerceApps apps): ScenarioSpecification(apps)
     private TestStep WorkshopRuns => TheWorkshopRuns("tools");
 
     [Fact]
-    public async Task APurchase_ShowsInEveryStore()
+    public async Task Purchase_ShowsInEveryStore()
     {
         var purchase = AnotherCustomersPurchase();
 

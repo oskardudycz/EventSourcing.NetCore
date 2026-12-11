@@ -82,7 +82,7 @@ public abstract class DeveloperToolsTests(ECommerceApps apps): IAsyncLifetime
                 .Then([ExpectResponse(OK, HtmlContaining(Row(FinnsTrackingNumbers, false)))], Ct);
 
         [Fact]
-        public Task ThePage_NamesTheScenarioAndShowsWhichOfItsFaultsAreOn() =>
+        public Task DeveloperToolsPage_NamesScenarioAndShowsActiveFaults() =>
             Carts.Given(TheScenarioRuns())
                 .When(DeveloperToolsPage())
                 .Then([
@@ -104,7 +104,7 @@ public abstract class DeveloperToolsTests(ECommerceApps apps): IAsyncLifetime
     public class InAnIncident(ECommerceApps apps): DeveloperToolsTests(apps)
     {
         [Fact]
-        public Task ThePage_NamesNoExerciseAndOffersNoSwitch() =>
+        public Task DeveloperToolsPageForIncident_NamesNoExerciseAndOffersNoSwitch() =>
             Carts.Given(TheWorkshopRuns(Shop, "incident-03"))
                 .When(DeveloperToolsPage())
                 .Then([
@@ -140,7 +140,7 @@ public abstract class DeveloperToolsTests(ECommerceApps apps): IAsyncLifetime
     public class WithoutAScenario(ECommerceApps apps): DeveloperToolsTests(apps)
     {
         [Fact]
-        public Task ThePage_SaysNoScenarioRunsAndOffersNoSwitch() =>
+        public Task DeveloperToolsPageWithoutScenario_SaysNoScenarioRunsAndOffersNoSwitch() =>
             Carts.Given(TheWorkshopRuns(Shop, null))
                 .When(DeveloperToolsPage())
                 .Then([
@@ -150,7 +150,7 @@ public abstract class DeveloperToolsTests(ECommerceApps apps): IAsyncLifetime
                 ], Ct);
 
         [Fact]
-        public Task TheSlowView_IsNotFoundOutsideTheScenarioThatOffersIt() =>
+        public Task TogglingSlowViewOutsideScenario_IsNotFound() =>
             Carts.Given(TheWorkshopRuns(Shop, null))
                 .When(SwitchTheSlowView(true, Guid.NewGuid()))
                 .Then([ExpectResponse(NotFound)], Ct);
@@ -167,7 +167,7 @@ public abstract class DeveloperToolsTests(ECommerceApps apps): IAsyncLifetime
                 Shop.Orders.Services.GetRequiredService<FaultTimings>().SlowWrite));
 
         [Fact]
-        public Task TheSlowViewFault_AppliesOnlyToTheLoggedInCustomer() =>
+        public Task SlowViewFault_AppliesOnlyToLoggedInCustomer() =>
             Carts.Given(TheScenarioRuns())
                 .When(SwitchTheSlowView(true, customerId))
                 .Then([
@@ -192,7 +192,7 @@ public abstract class DeveloperToolsTests(ECommerceApps apps): IAsyncLifetime
                     Ct);
 
         [Fact]
-        public Task AVisitorWhoIsNotLoggedIn_IsSentToTheLoginToSlowTheView() =>
+        public Task VisitorNotLoggedIn_IsRedirectedToLoginToSlowView() =>
             Carts.Given(TheScenarioRuns())
                 .When(SwitchTheSlowView(true))
                 .Then([ExpectResponse(SeeOther, RedirectsTo("/shop/login"))], Ct);
@@ -205,7 +205,7 @@ public abstract class DeveloperToolsTests(ECommerceApps apps): IAsyncLifetime
         private int ConsumersPerQueue => Shop.Shipments.Services.GetRequiredService<IConsumersPerQueue>().ConsumersPerQueue;
 
         [Fact]
-        public Task ThePage_OffersTwoConsumersPerQueueOffAtStart() =>
+        public Task DeveloperToolsPage_OffersTwoConsumersPerQueueOffAtStart() =>
             Carts.Given(TheScenarioRuns())
                 .When(DeveloperToolsPage())
                 .Then([

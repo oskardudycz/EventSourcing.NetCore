@@ -93,7 +93,7 @@ public abstract class ShopperTests(ECommerceApps apps): IAsyncLifetime
         }
 
         [Fact]
-        public async Task TheShopper_LeavesOtherCustomersPackagesAlone()
+        public async Task Shopper_LeavesOtherCustomersPackagesAlone()
         {
             var customerId = Guid.NewGuid();
             var shopper = ShopperFor(null);
@@ -113,7 +113,7 @@ public abstract class ShopperTests(ECommerceApps apps): IAsyncLifetime
         }
 
         [Fact]
-        public Task TheNamedCustomersLogin_IsOffWithoutAScenario() =>
+        public Task NamedCustomersLogin_IsOffWithoutScenario() =>
             Shop.Carts.Given(TheWorkshopRuns(Shop, null))
                 .When(LogInAsNamedCustomer("Ben"))
                 .Then([ExpectResponse(NotFound)], Ct);
@@ -125,7 +125,7 @@ public abstract class ShopperTests(ECommerceApps apps): IAsyncLifetime
         private static readonly Scenario.NamedCustomer Jan = Scenario.Customer("Jan")!;
 
         [Fact]
-        public async Task ANamedCustomer_ShopsAtItsMoment()
+        public async Task NamedCustomer_ShopsAtScheduledMoment()
         {
             var shopper = ShopperFor(Scenario);
 
@@ -145,7 +145,7 @@ public abstract class ShopperTests(ECommerceApps apps): IAsyncLifetime
         }
 
         [Fact]
-        public Task ANamedCustomer_LogsInWithItsFixedIdThroughTheNamedCustomersLogin() =>
+        public Task NamedCustomer_LogsInWithFixedIdThroughNamedCustomersLogin() =>
             Shop.Carts.Given(TheWorkshopRuns(Shop, Scenario.Name))
                 .When(LogInAsNamedCustomer("Jan"))
                 .Then([ExpectResponse(SeeOther, RedirectsTo($"/shop/customers/{Jan.Id}/products"))], Ct);

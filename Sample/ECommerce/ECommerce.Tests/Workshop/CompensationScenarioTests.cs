@@ -26,7 +26,7 @@ public class CompensationScenarioTests(ECommerceApps apps): ScenarioSpecificatio
     private SandboxPaymentGateway PaymentGateway => Payments.Services.GetRequiredService<SandboxPaymentGateway>();
 
     [Fact]
-    public Task AnOutOfStockOrder_OffersOnlyToCancelIt()
+    public Task OutOfStockOrder_OffersOnlyToCancelIt()
     {
         var purchase = AnotherCustomersPurchase().Of(SoldOut);
 
@@ -51,7 +51,7 @@ public class CompensationScenarioTests(ECommerceApps apps): ScenarioSpecificatio
     }
 
     [Fact]
-    public async Task AnOutOfStockOrderNobodyPaysFor_IsCanceledWhenThePaymentTimesOutWithNothingToCancel()
+    public async Task OutOfStockOrderNobodyPaysFor_IsCanceledWhenPaymentTimesOutWithNothingToCancel()
     {
         var purchase = AnotherCustomersPurchase().Of(SoldOut);
 
@@ -65,7 +65,7 @@ public class CompensationScenarioTests(ECommerceApps apps): ScenarioSpecificatio
     }
 
     [Fact]
-    public async Task ARejectedPackage_CancelsTheOrderTheHoldAndTheStock()
+    public async Task RejectedPackage_CancelsOrderHoldAndStock()
     {
         var purchase = AnotherCustomersPurchase();
 
@@ -157,7 +157,7 @@ public class CompensationScenarioTests(ECommerceApps apps): ScenarioSpecificatio
     }
 
     [Fact]
-    public async Task ARepeatedExpiry_AppendsNothing()
+    public async Task RepeatedExpiry_AppendsNothing()
     {
         var kimsPurchase = await PurchaseOf(Kim);
 
@@ -167,7 +167,7 @@ public class CompensationScenarioTests(ECommerceApps apps): ScenarioSpecificatio
     }
 
     [Fact]
-    public Task AnEarlyExpiry_AppendsNothing()
+    public Task EarlyExpiry_AppendsNothing()
     {
         var early = AnotherCustomersPurchase();
 

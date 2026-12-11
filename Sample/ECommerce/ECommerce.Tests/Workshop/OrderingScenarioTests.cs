@@ -98,7 +98,7 @@ public class OrderingScenarioTests(ECommerceApps apps): ScenarioSpecification(ap
     }
 
     [Fact]
-    public async Task TheStreamPositionOfACart_HasNoGaps()
+    public async Task CartStreamPosition_HasNoGaps()
     {
         var purchase = AnotherCustomersPurchase();
 
@@ -112,7 +112,7 @@ public class OrderingScenarioTests(ECommerceApps apps): ScenarioSpecification(ap
     }
 
     [Fact]
-    public async Task TheGlobalPositionOfACart_HasGapsWhereOtherStreamsWrote()
+    public async Task CartGlobalPosition_HasGapsWhereOtherStreamsWrote()
     {
         var purchase = AnotherCustomersPurchase();
 
@@ -161,7 +161,7 @@ public class OrderingScenarioTests(ECommerceApps apps): ScenarioSpecification(ap
     }
 
     [Fact]
-    public async Task TheCart_SendsOneSummaryEventForItsChanges()
+    public async Task CheckingOutCart_SendsOneSummaryEventForItsChanges()
     {
         var purchase = AnotherCustomersPurchase();
 

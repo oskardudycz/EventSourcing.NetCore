@@ -34,11 +34,11 @@ The tests send their telemetry to it when `OTEL_EXPORTER_OTLP_ENDPOINT` points a
 
 This task is about what a test of one purchase checks.
 
-1. Read `TheProvidersConfirmationConfirmsTheOrderAndRequestsFulfillmentInThePayNowTrace` in `ECommerce.Tests/Purchase/PurchaseTests.cs`. What does each check in `Then([...])` check?
+1. Read `ProviderConfirmingPayment_ConfirmsOrderAndRequestsFulfillmentInPayNowTrace` in `ECommerce.Tests/Purchase/PurchaseTests.cs`. What does each check in `Then([...])` check?
 2. Run it on Kafka:
 
    ```shell
-   OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317 dotnet test --project ECommerce.Tests/ECommerce.Tests.csproj --filter 'FullyQualifiedName~PurchaseOnKafkaTests.TheProvidersConfirmationConfirmsTheOrderAndRequestsFulfillmentInThePayNowTrace'
+   OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317 dotnet test --project ECommerce.Tests/ECommerce.Tests.csproj --filter 'FullyQualifiedName~PurchaseOnKafkaTests.ProviderConfirmingPayment_ConfirmsOrderAndRequestsFulfillmentInPayNowTrace'
    ```
 
 3. Find its trace in [Tempo][tempo], in the Grafana from Docker Compose. Compare it with what `ExpectTrace` describes.
@@ -77,7 +77,7 @@ This task is about testing the telemetry of a purchase made the way a customer m
 1. Run the browser test, which shops in Chromium and then looks for the purchase in Grafana. It starts a Grafana of its own in Docker. Install Chromium first, as the sample's README describes in [Where the tests run](../../README.md#where-the-tests-run):
 
    ```shell
-   dotnet test --project ECommerce.Tests/ECommerce.Tests.csproj --filter 'FullyQualifiedName~ShopTelemetryInBrowserTests.APurchaseReachesGrafanaAsOneTraceAsMetricsAndAsLogs'
+   dotnet test --project ECommerce.Tests/ECommerce.Tests.csproj --filter 'FullyQualifiedName~ShopTelemetryInBrowserTests.CompletedPurchase_ReachesGrafanaAsTraceMetricsAndLogs'
    ```
 
 2. What does it find in Grafana, and how does it know it is this test's purchase?

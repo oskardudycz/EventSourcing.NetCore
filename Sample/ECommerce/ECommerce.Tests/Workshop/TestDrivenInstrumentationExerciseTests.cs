@@ -54,7 +54,7 @@ public class TestDrivenInstrumentationExerciseTests(ECommerceApps apps): Scenari
     }
 
     [Fact]
-    public Task TheTestStep_RemovesTheTraceparentOnlyFromThePurchaseOfTheTest()
+    public Task RemovingTraceparentForOneCustomer_LeavesOtherPurchasesWithTraceparent()
     {
         var anotherCustomerId = Guid.NewGuid();
         var anotherPaymentId = PaymentMessages.PaymentId.DerivedFrom(OrderOf(anotherCustomerId).Value);
